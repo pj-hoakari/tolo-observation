@@ -35,7 +35,7 @@ func TestHeartbeatLossHoldCountsAcrossTenants(t *testing.T) {
 		t.Fatalf("Create page: %v", err)
 	}
 
-	camera := newCamera(t, "tenant-hold-a", "hold-count-event", page.ObservationPoints[0].ID)
+	camera := newCamera(t, "tenant-hold-a", "hold-count-event", page.ID)
 	cameraHeartbeat := now.Add(-10 * time.Second)
 	camera.LastHeartbeatAt = &cameraHeartbeat
 

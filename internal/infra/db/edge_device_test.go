@@ -34,7 +34,7 @@ func newDevice(t *testing.T, tenantPublicID, eventID string, pointNames ...strin
 	return device
 }
 
-func newCamera(t *testing.T, tenantPublicID, eventID string, pointID domain.ObservationPointID) domain.EdgeDevice {
+func newCamera(t *testing.T, tenantPublicID, eventID string, pageID domain.EdgeDeviceID) domain.EdgeDevice {
 	t.Helper()
 
 	device, err := domain.NewEdgeDeviceWithKind(
@@ -42,7 +42,7 @@ func newCamera(t *testing.T, tenantPublicID, eventID string, pointID domain.Obse
 		eventID,
 		"camera-1",
 		domain.EdgeDeviceKindCamera,
-		string(pointID),
+		string(pageID),
 	)
 	if err != nil {
 		t.Fatalf("NewEdgeDeviceWithKind: %v", err)
@@ -300,7 +300,7 @@ func TestPostgresEdgeDeviceRepositoryCameraRoundTrip(t *testing.T) {
 		t.Fatalf("Create page: %v", err)
 	}
 
-	camera := newCamera(t, "tenant-camera", "event-camera", page.ObservationPoints[0].ID)
+	camera := newCamera(t, "tenant-camera", "event-camera", page.ID)
 
 	if err := repo.Create(ctx, camera); err != nil {
 		t.Fatalf("Create camera: %v", err)
@@ -319,8 +319,8 @@ func TestPostgresEdgeDeviceRepositoryCameraRoundTrip(t *testing.T) {
 	}
 
 	wantLink := domain.CameraLink{
-		CameraEdgeDeviceID: camera.ID,
-		ObservationPointID: page.ObservationPoints[0].ID,
+		CameraEdgeDeviceID:          camera.ID,
+		ObservationPageEdgeDeviceID: page.ID,
 	}
 	pageWant := page
 	pageWant.CameraLinks = []domain.CameraLink{wantLink}
@@ -378,7 +378,7 @@ func TestEdgeDeviceReadsUseOneSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	camera := newCamera(t, "tenant-camera-snapshot", "event-camera-snapshot", page.ObservationPoints[0].ID)
+	camera := newCamera(t, "tenant-camera-snapshot", "event-camera-snapshot", page.ID)
 
 	_, err := readSnapshot(ctx, testDB, func(snapshot context.Context) (struct{}, error) {
 		// Establish the snapshot before a camera is committed on another connection.
@@ -485,7 +485,7 @@ func TestPostgresEdgeDeviceRepositoryFindByObservationPointIDForUpdateSerializes
 	}
 }
 
-func TestPostgresEdgeDeviceRepositoryRejectsASecondCameraOnTheSamePoint(t *testing.T) {
+func TestPostgresEdgeDeviceRepositoryAllowsMultipleCamerasOnTheSamePage(t *testing.T) {
 	repo := NewPostgresEdgeDeviceRepository(testDB)
 	ctx := withTenant(context.Background(), "tenant-camera-unique")
 	page := newDevice(t, "tenant-camera-unique", "event-camera-unique", "north")
@@ -494,13 +494,22 @@ func TestPostgresEdgeDeviceRepositoryRejectsASecondCameraOnTheSamePoint(t *testi
 		t.Fatalf("Create page: %v", err)
 	}
 
-	first := newCamera(t, "tenant-camera-unique", "event-camera-unique", page.ObservationPoints[0].ID)
+	first := newCamera(t, "tenant-camera-unique", "event-camera-unique", page.ID)
 	if err := repo.Create(ctx, first); err != nil {
 		t.Fatalf("Create first camera: %v", err)
 	}
 
-	second := newCamera(t, "tenant-camera-unique", "event-camera-unique", page.ObservationPoints[0].ID)
-	if err := repo.Create(ctx, second); !errors.Is(err, domain.ErrObservationPointAlreadyLinked) {
-		t.Fatalf("Create second camera error = %v, want ErrObservationPointAlreadyLinked", err)
+	second := newCamera(t, "tenant-camera-unique", "event-camera-unique", page.ID)
+	if err := repo.Create(ctx, second); err != nil {
+		t.Fatalf("Create second camera: %v", err)
+	}
+
+	pageAfter, err := repo.FindByID(ctx, page.ID)
+	if err != nil {
+		t.Fatalf("FindByID page: %v", err)
+	}
+
+	if len(pageAfter.CameraLinks) != 2 {
+		t.Errorf("page camera links = %v, want two cameras", pageAfter.CameraLinks)
 	}
 }

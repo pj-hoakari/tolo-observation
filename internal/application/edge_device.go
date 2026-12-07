@@ -17,10 +17,10 @@ import (
 var ErrForeignEvent = errors.New("resource belongs to another event")
 
 type RegisterEdgeDeviceInput struct {
-	EventID                  string
-	Name                     string
-	Kind                     domain.EdgeDeviceKind
-	LinkedObservationPointID string
+	EventID                           string
+	Name                              string
+	Kind                              domain.EdgeDeviceKind
+	LinkedObservationPageEdgeDeviceID string
 }
 
 type EdgeDeviceView struct {
@@ -115,7 +115,7 @@ func (s *EdgeDeviceService) RegisterEdgeDevice(ctx context.Context, input Regist
 		input.EventID,
 		input.Name,
 		input.Kind,
-		input.LinkedObservationPointID,
+		input.LinkedObservationPageEdgeDeviceID,
 	)
 	if err != nil {
 		return RegisterEdgeDeviceOutput{}, err
@@ -154,27 +154,21 @@ func (s *EdgeDeviceService) RegisterEdgeDevice(ctx context.Context, input Regist
 }
 
 func (s *EdgeDeviceService) validateCameraLink(ctx context.Context, eventID string, link domain.CameraLink) error {
-	owner, err := s.devices.FindByObservationPointIDForUpdate(ctx, link.ObservationPointID)
+	page, err := s.devices.FindByIDForUpdate(ctx, link.ObservationPageEdgeDeviceID)
 	if err != nil {
-		return fmt.Errorf("find linked observation point: %w", err)
+		return fmt.Errorf("find linked observation page: %w", err)
 	}
 
-	if owner.EventID != eventID {
+	if page.EventID != eventID {
 		return ErrForeignEvent
 	}
 
-	if owner.Kind == domain.EdgeDeviceKindCamera {
-		return domain.ErrCameraLinkToCamera
+	if page.Kind != domain.EdgeDeviceKindObservationPage {
+		return domain.ErrCameraLinkTargetNotPage
 	}
 
-	if owner.Unregistered {
+	if page.Unregistered {
 		return domain.ErrEdgeDeviceUnregistered
-	}
-
-	for _, existing := range owner.CameraLinks {
-		if existing.ObservationPointID == link.ObservationPointID {
-			return domain.ErrObservationPointAlreadyLinked
-		}
 	}
 
 	return nil

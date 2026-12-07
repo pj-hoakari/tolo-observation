@@ -133,10 +133,10 @@ func (s *EdgeDeviceService) RegisterEdgeDevice(
 	}
 
 	output, err := s.useCases.RegisterEdgeDevice(ctx, application.RegisterEdgeDeviceInput{
-		EventID:                  req.GetEventId(),
-		Name:                     req.GetName(),
-		Kind:                     kind,
-		LinkedObservationPointID: req.GetLinkedObservationPointId(),
+		EventID:                           req.GetEventId(),
+		Name:                              req.GetName(),
+		Kind:                              kind,
+		LinkedObservationPageEdgeDeviceID: req.GetLinkedObservationPageEdgeDeviceId(),
 	})
 	if err != nil {
 		return nil, clientError(ctx, err)
@@ -280,8 +280,9 @@ func newProtoEdgeDevice(view application.EdgeDeviceView) *observationv1.EdgeDevi
 	links := make([]*observationv1.CameraLink, 0, len(device.CameraLinks))
 	for _, link := range device.CameraLinks {
 		links = append(links, &observationv1.CameraLink{
-			CameraEdgeDeviceId: string(link.CameraEdgeDeviceID),
-			ObservationPointId: string(link.ObservationPointID),
+			CameraEdgeDeviceId:          string(link.CameraEdgeDeviceID),
+			ObservationPointId:          "", //nolint:staticcheck // deprecated and stays empty for compatibility.
+			ObservationPageEdgeDeviceId: string(link.ObservationPageEdgeDeviceID),
 		})
 	}
 

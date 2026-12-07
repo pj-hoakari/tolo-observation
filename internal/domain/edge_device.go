@@ -11,20 +11,19 @@ import (
 )
 
 var (
-	ErrInvalidPublicID               = errors.New("invalid public ID")
-	ErrTenantRequired                = errors.New("tenant public ID is required")
-	ErrEventRequired                 = errors.New("event ID is required")
-	ErrEdgeDeviceNameRequired        = errors.New("edge device name is required")
-	ErrEdgeDeviceUnregistered        = errors.New("edge device is unregistered")
-	ErrEdgeDeviceKindInvalid         = errors.New("invalid edge device kind")
-	ErrEdgeDeviceCameraUnsupported   = errors.New("camera edge device does not support this operation")
-	ErrCameraLinkedPointRequired     = errors.New("camera edge device requires one linked observation point")
-	ErrPageLinkedPointNotAllowed     = errors.New("observation page edge device must not have a linked observation point")
-	ErrCameraLinkToCamera            = errors.New("a camera cannot be linked to another camera")
-	ErrObservationPointNameRequired  = errors.New("observation point name is required")
-	ErrObservationPointNotFound      = errors.New("observation point not found")
-	ErrObservationPointAlreadyLinked = errors.New("observation point is already linked to a camera")
-	ErrObservationPointNameTaken     = errors.New("observation point name is already used on the edge device")
+	ErrInvalidPublicID              = errors.New("invalid public ID")
+	ErrTenantRequired               = errors.New("tenant public ID is required")
+	ErrEventRequired                = errors.New("event ID is required")
+	ErrEdgeDeviceNameRequired       = errors.New("edge device name is required")
+	ErrEdgeDeviceUnregistered       = errors.New("edge device is unregistered")
+	ErrEdgeDeviceKindInvalid        = errors.New("invalid edge device kind")
+	ErrEdgeDeviceCameraUnsupported  = errors.New("camera edge device does not support this operation")
+	ErrCameraLinkedPageRequired     = errors.New("camera edge device requires one linked observation page")
+	ErrPageLinkedPageNotAllowed     = errors.New("observation page edge device must not have a linked observation page")
+	ErrCameraLinkTargetNotPage      = errors.New("a camera must be linked to an observation page")
+	ErrObservationPointNameRequired = errors.New("observation point name is required")
+	ErrObservationPointNotFound     = errors.New("observation point not found")
+	ErrObservationPointNameTaken    = errors.New("observation point name is already used on the edge device")
 )
 
 const (
@@ -131,8 +130,8 @@ func (k EdgeDeviceKind) String() string {
 }
 
 type CameraLink struct {
-	CameraEdgeDeviceID EdgeDeviceID
-	ObservationPointID ObservationPointID
+	CameraEdgeDeviceID          EdgeDeviceID
+	ObservationPageEdgeDeviceID EdgeDeviceID
 }
 
 type EdgeDevice struct {
@@ -154,7 +153,7 @@ func NewEdgeDevice(tenantPublicID, eventID, name string) (EdgeDevice, error) {
 func NewEdgeDeviceWithKind(
 	tenantPublicID, eventID, name string,
 	kind EdgeDeviceKind,
-	linkedObservationPointID string,
+	linkedObservationPageEdgeDeviceID string,
 ) (EdgeDevice, error) {
 	tenantPublicID = strings.TrimSpace(tenantPublicID)
 	if tenantPublicID == "" {
@@ -171,19 +170,19 @@ func NewEdgeDeviceWithKind(
 		return EdgeDevice{}, ErrEdgeDeviceNameRequired
 	}
 
-	linkedObservationPointID = strings.TrimSpace(linkedObservationPointID)
+	linkedObservationPageEdgeDeviceID = strings.TrimSpace(linkedObservationPageEdgeDeviceID)
 
 	switch kind {
 	case EdgeDeviceKindObservationPage:
-		if linkedObservationPointID != "" {
-			return EdgeDevice{}, ErrPageLinkedPointNotAllowed
+		if linkedObservationPageEdgeDeviceID != "" {
+			return EdgeDevice{}, ErrPageLinkedPageNotAllowed
 		}
 	case EdgeDeviceKindCamera:
-		if linkedObservationPointID == "" {
-			return EdgeDevice{}, ErrCameraLinkedPointRequired
+		if linkedObservationPageEdgeDeviceID == "" {
+			return EdgeDevice{}, ErrCameraLinkedPageRequired
 		}
 
-		linkedPointID, err := ParseObservationPointID(linkedObservationPointID)
+		linkedPageID, err := ParseEdgeDeviceID(linkedObservationPageEdgeDeviceID)
 		if err != nil {
 			return EdgeDevice{}, err
 		}
@@ -203,8 +202,8 @@ func NewEdgeDeviceWithKind(
 			Kind:              EdgeDeviceKindCamera,
 			ObservationPoints: []ObservationPoint{},
 			CameraLinks: []CameraLink{{
-				CameraEdgeDeviceID: id,
-				ObservationPointID: linkedPointID,
+				CameraEdgeDeviceID:          id,
+				ObservationPageEdgeDeviceID: linkedPageID,
 			}},
 		}, nil
 	default:

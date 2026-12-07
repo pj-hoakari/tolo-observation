@@ -413,30 +413,27 @@ func ptr(t time.Time) *time.Time {
 	return &t
 }
 
-const testCameraLinkedPointID = "99aabbccddeeff00"
+const testCameraLinkedPageID = "99aabbccddeeff00"
 
-func TestRegisterCameraEdgeDeviceLinksAnObservationPoint(t *testing.T) {
+func TestRegisterCameraEdgeDeviceLinksAnObservationPage(t *testing.T) {
 	t.Parallel()
 
 	service, devices := newService(t)
 	expectTransaction(devices)
 	devices.EXPECT().
-		FindByObservationPointIDForUpdate(inTransaction, domain.ObservationPointID(testCameraLinkedPointID)).
+		FindByIDForUpdate(inTransaction, domain.EdgeDeviceID(testCameraLinkedPageID)).
 		Return(domain.EdgeDevice{
-			ID:      "1122334455667788",
+			ID:      testCameraLinkedPageID,
 			EventID: testEventPublicID,
 			Kind:    domain.EdgeDeviceKindObservationPage,
-			ObservationPoints: []domain.ObservationPoint{
-				{ID: testCameraLinkedPointID, Name: "north", Enabled: true},
-			},
 		}, nil)
 	devices.EXPECT().Create(inTransaction, gomock.Any()).Return(nil)
 
 	output, err := service.RegisterEdgeDevice(withEventToken(testEventPublicID), application.RegisterEdgeDeviceInput{
-		EventID:                  testEventPublicID,
-		Name:                     "camera-1",
-		Kind:                     domain.EdgeDeviceKindCamera,
-		LinkedObservationPointID: testCameraLinkedPointID,
+		EventID:                           testEventPublicID,
+		Name:                              "camera-1",
+		Kind:                              domain.EdgeDeviceKindCamera,
+		LinkedObservationPageEdgeDeviceID: testCameraLinkedPageID,
 	})
 	if err != nil {
 		t.Fatalf("RegisterEdgeDevice() error = %v", err)
@@ -455,8 +452,8 @@ func TestRegisterCameraEdgeDeviceLinksAnObservationPoint(t *testing.T) {
 		t.Errorf("ObservationPoints = %v, want none", device.ObservationPoints)
 	}
 
-	if len(device.CameraLinks) != 1 || device.CameraLinks[0].ObservationPointID != testCameraLinkedPointID {
-		t.Errorf("CameraLinks = %v, want a link to %q", device.CameraLinks, testCameraLinkedPointID)
+	if len(device.CameraLinks) != 1 || device.CameraLinks[0].ObservationPageEdgeDeviceID != testCameraLinkedPageID {
+		t.Errorf("CameraLinks = %v, want a link to %q", device.CameraLinks, testCameraLinkedPageID)
 	}
 
 	if output.Device.Online {
@@ -473,19 +470,19 @@ func TestRegisterCameraEdgeDeviceRejectsAnInvalidKindAndLinkCombination(t *testi
 		want  error
 	}{
 		{
-			name: "camera without a linked point",
+			name: "camera without a linked page",
 			input: application.RegisterEdgeDeviceInput{
 				EventID: testEventPublicID, Name: "camera-1", Kind: domain.EdgeDeviceKindCamera,
 			},
-			want: domain.ErrCameraLinkedPointRequired,
+			want: domain.ErrCameraLinkedPageRequired,
 		},
 		{
-			name: "observation page with a linked point",
+			name: "observation page with a linked page",
 			input: application.RegisterEdgeDeviceInput{
 				EventID: testEventPublicID, Name: "gate-1", Kind: domain.EdgeDeviceKindObservationPage,
-				LinkedObservationPointID: testCameraLinkedPointID,
+				LinkedObservationPageEdgeDeviceID: testCameraLinkedPageID,
 			},
-			want: domain.ErrPageLinkedPointNotAllowed,
+			want: domain.ErrPageLinkedPageNotAllowed,
 		},
 	}
 
@@ -503,7 +500,7 @@ func TestRegisterCameraEdgeDeviceRejectsAnInvalidKindAndLinkCombination(t *testi
 	}
 }
 
-func TestRegisterCameraEdgeDeviceRejectsLinkedPointsItCannotUse(t *testing.T) {
+func TestRegisterCameraEdgeDeviceRejectsLinkedPagesItCannotUse(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -513,34 +510,22 @@ func TestRegisterCameraEdgeDeviceRejectsLinkedPointsItCannotUse(t *testing.T) {
 		want    error
 	}{
 		{
-			name:  "another event's observation point",
+			name:  "another event's observation page",
 			owner: domain.EdgeDevice{EventID: otherEventPublicID, Kind: domain.EdgeDeviceKindObservationPage},
 			want:  application.ErrForeignEvent,
 		},
 		{
-			name: "observation point already linked to a camera",
-			owner: domain.EdgeDevice{
-				EventID: testEventPublicID,
-				Kind:    domain.EdgeDeviceKindObservationPage,
-				CameraLinks: []domain.CameraLink{{
-					CameraEdgeDeviceID: "aabbccddeeff0011",
-					ObservationPointID: testCameraLinkedPointID,
-				}},
-			},
-			want: domain.ErrObservationPointAlreadyLinked,
-		},
-		{
-			name:  "observation point owned by an unregistered page",
+			name:  "unregistered observation page",
 			owner: domain.EdgeDevice{EventID: testEventPublicID, Kind: domain.EdgeDeviceKindObservationPage, Unregistered: true},
 			want:  domain.ErrEdgeDeviceUnregistered,
 		},
 		{
-			name:  "observation point owned by a camera",
+			name:  "camera edge device",
 			owner: domain.EdgeDevice{EventID: testEventPublicID, Kind: domain.EdgeDeviceKindCamera},
-			want:  domain.ErrCameraLinkToCamera,
+			want:  domain.ErrCameraLinkTargetNotPage,
 		},
 		{
-			name:    "unknown observation point",
+			name:    "unknown observation page",
 			findErr: repository.ErrEdgeDeviceNotFound,
 			want:    repository.ErrEdgeDeviceNotFound,
 		},
@@ -553,14 +538,14 @@ func TestRegisterCameraEdgeDeviceRejectsLinkedPointsItCannotUse(t *testing.T) {
 			service, devices := newService(t)
 			expectTransaction(devices)
 			devices.EXPECT().
-				FindByObservationPointIDForUpdate(inTransaction, domain.ObservationPointID(testCameraLinkedPointID)).
+				FindByIDForUpdate(inTransaction, domain.EdgeDeviceID(testCameraLinkedPageID)).
 				Return(tt.owner, tt.findErr)
 
 			_, err := service.RegisterEdgeDevice(withEventToken(testEventPublicID), application.RegisterEdgeDeviceInput{
-				EventID:                  testEventPublicID,
-				Name:                     "camera-1",
-				Kind:                     domain.EdgeDeviceKindCamera,
-				LinkedObservationPointID: testCameraLinkedPointID,
+				EventID:                           testEventPublicID,
+				Name:                              "camera-1",
+				Kind:                              domain.EdgeDeviceKindCamera,
+				LinkedObservationPageEdgeDeviceID: testCameraLinkedPageID,
 			})
 			if !errors.Is(err, tt.want) {
 				t.Fatalf("RegisterEdgeDevice() error = %v, want %v", err, tt.want)
@@ -581,8 +566,8 @@ func TestUnregisterCameraEdgeDeviceRemovesLinksWithoutDisablingPoints(t *testing
 			EventID: testEventPublicID,
 			Kind:    domain.EdgeDeviceKindCamera,
 			CameraLinks: []domain.CameraLink{{
-				CameraEdgeDeviceID: "1122334455667788",
-				ObservationPointID: testCameraLinkedPointID,
+				CameraEdgeDeviceID:          "1122334455667788",
+				ObservationPageEdgeDeviceID: testCameraLinkedPageID,
 			}},
 		}, nil)
 
@@ -651,11 +636,11 @@ func TestListEdgeDevicesReturnsKindAndCameraLinks(t *testing.T) {
 				EventID: testEventPublicID,
 				Kind:    domain.EdgeDeviceKindObservationPage,
 				ObservationPoints: []domain.ObservationPoint{
-					{ID: testCameraLinkedPointID, Name: "north", Enabled: true},
+					{ID: "99aabbccddeeff01", Name: "north", Enabled: true},
 				},
 				CameraLinks: []domain.CameraLink{{
-					CameraEdgeDeviceID: "aabbccddeeff0011",
-					ObservationPointID: testCameraLinkedPointID,
+					CameraEdgeDeviceID:          "aabbccddeeff0011",
+					ObservationPageEdgeDeviceID: "1122334455667788",
 				}},
 			},
 			{
@@ -663,8 +648,8 @@ func TestListEdgeDevicesReturnsKindAndCameraLinks(t *testing.T) {
 				EventID: testEventPublicID,
 				Kind:    domain.EdgeDeviceKindCamera,
 				CameraLinks: []domain.CameraLink{{
-					CameraEdgeDeviceID: "aabbccddeeff0011",
-					ObservationPointID: testCameraLinkedPointID,
+					CameraEdgeDeviceID:          "aabbccddeeff0011",
+					ObservationPageEdgeDeviceID: "1122334455667788",
 				}},
 			},
 		}, nil)
