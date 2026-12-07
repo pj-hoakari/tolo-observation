@@ -20,7 +20,7 @@ package: `tolo.observation.v1`
 
 | RPC | 説明（ユビキタス言語） | 呼び出し元 | 認可 | 関連ドメインイベント |
 |---|---|---|---|---|
-| RegisterEdgeDevice | エッジ端末を登録する。観測点は登録しない。観測ページ端末は観測点0個で登録し、観測点は AddObservationPoint で追加する | 管理 UI（オーナー／スタッフ） | `event_access` + events.manage | EdgeDeviceRegistered／CameraLinked |
+| RegisterEdgeDevice | エッジ端末を登録する。観測点は登録しない。観測ページ端末は観測点0個で登録し、観測点は AddObservationPoint で追加する。カメラ端末は観測ページ端末1つを紐づけ先として指定する | 管理 UI（オーナー／スタッフ） | `event_access` + events.manage | EdgeDeviceRegistered／CameraLinked |
 | UnregisterEdgeDevice | エッジ端末を登録解除する。撤去した端末を運用から外す操作。観測ページ端末の配下観測点は観測不能化する。カメラ端末の登録解除では、BFF が先に IdP のデバイス認可失効を記録してから登録解除を確定する | 管理 UI（オーナー／スタッフ） | `event_access` + events.manage | EdgeDeviceUnregistered／ObservationPointDisabled（観測ページ端末のみ）／CameraUnlinked |
 | ReportCameraTransport | カメラ端末の映像方式を記録する。管理 UI が初期設定のときに Web Serial で読み取ったファームウェアの申告を送る（ADR-0136） | 管理 UI（オーナー／スタッフ） | `event_access` + events.manage | CameraTransportReported |
 | ListEdgeDevices | イベント配下のエッジ端末と観測点、種別、映像方式、カメラの紐づけを返す（管理 UI の表示用。グラフ紐づけは Graph Authoring の GetGraph 側） | 管理 UI（オーナー／スタッフ） | `event_access` + events.read | （参照のみ） |
@@ -150,7 +150,7 @@ message EdgeDevice {
   google.protobuf.Timestamp last_heartbeat_at = 6;  // 最後に Heartbeat を受けた時刻。一度も受けていなければ未設定。カメラ端末は常に値を持たない
   optional bool online = 7;  // 稼働中（WebRTC で待ち受け中）。観測ページ端末だけに設定し、カメラ端末は値を持たない
   EdgeDeviceKind kind = 8;  // 観測ページ端末またはカメラ端末
-  repeated CameraLink camera_links = 10;  // 観測ページ端末が接続できるカメラ端末の紐づけ
+  repeated CameraLink camera_links = 10;  // 観測ページ端末とカメラ端末の紐づけ
   CameraTransport camera_transport = 11;  // カメラ端末の映像方式。観測ページ端末と未申告のカメラ端末は UNSPECIFIED
 }
 
@@ -168,8 +168,9 @@ enum CameraTransport {
 }
 
 message CameraLink {
-  string camera_edge_device_id = 1;  // カメラ端末の公開 ID
-  string observation_point_id = 2;   // このカメラが映像を供給する観測点
+  string camera_edge_device_id = 1;                  // カメラ端末の公開 ID
+  string observation_point_id = 2 [deprecated = true]; // 使用しない。常に空
+  string observation_page_edge_device_id = 3;        // このカメラが映像を供給する観測ページ端末
 }
 
 // 観測点: 計測対象（ポイント／ルート）ごとの計測単位。グラフ要素との関連はグラフ編集が保持
@@ -190,8 +191,9 @@ enum MeasurementMethod {
 message RegisterEdgeDeviceRequest {
   string event_id = 1;
   string name = 2;
-  EdgeDeviceKind kind = 4;                 // 観測ページ端末またはカメラ端末。未指定は観測ページ端末として扱う
-  string linked_observation_point_id = 5;  // カメラ端末を紐づけるカメラ方式の観測点1つ
+  EdgeDeviceKind kind = 4;                              // 観測ページ端末またはカメラ端末。未指定は観測ページ端末として扱う
+  string linked_observation_point_id = 5 [deprecated = true];           // 使用しない
+  string linked_observation_page_edge_device_id = 6;                     // カメラ端末を紐づける観測ページ端末1つ
   reserved 3;
   reserved "observation_point_names";
 }
@@ -431,7 +433,10 @@ message UpdateObservationSettingsResponse {
   エリアが重ならなければ、1 人の検知は 1 つの観測点にしか入らない
 - 観測ページは、検知ラインごとに計上先の観測点の ID を端末設定に持つ（ADR-0137）。端末設定はラインとエリアと同じく観測ページ端末に置き、本サービスは持たない
   計測値の `observation_point_id`、エリアの観測点、Heartbeat の `active_observation_point_ids` は、この ID で決める。観測点の名前は表示にだけ使い、ラインとの対応には使わない
-  カメラ端末の映像から計測する観測点は、カメラ紐づけの観測点の ID で決める
+  カメラ端末の映像から計測する観測点も、この ID で決める。ESP カメラと PC カメラで扱いを変えない
+- 観測ページ端末の映像ソースは、有効なカメラ端末の紐づけが1つ以上あれば ESP カメラ、なければその PC のカメラとする（ADR-0140）
+  ESP カメラが紐づいている観測ページ端末は、その PC のカメラを使えない
+  映像ソースは保存する設定ではなく、カメラの紐づけから決まる。観測ページは選択肢を表示し、使えない方を無効にする
 - 同じグラフ要素に付いた複数の観測点は、方向別流量、停滞量スコア、人数スコア、占有量変化を観測点の間で平均して合成する。ルートとポイントで同じ規則とする（ADR-0134）
   ポイントの観測点は停滞しうる場所を俯瞰して見るものとする。ポイントの入口で流れを数える観測点は、そのポイントにつながるルートに付ける
   1 つの観測点の中の複数のラインは 1 つの断面を分けて数えるものとして、通過数を足す。QR 方式の観測点の計上も足す
@@ -464,12 +469,12 @@ message UpdateObservationSettingsResponse {
   RegisterEdgeDevice は観測ページ端末でもカメラ端末でも観測点を登録せず、`ObservationPointRegistered` を発行しない（ADR-0138）
   観測ページ端末は観測点0個で登録する。観測点は、観測ページから AddObservationPoint で追加する（ADR-0137）
   AddObservationPoint は、名前が空なら `invalid_argument`、エッジ端末が存在しなければ `not_found`、カメラ端末または登録解除済みの端末なら `failed_precondition`、前後の空白を除いた名前が同じ観測点が同じ観測ページ端末にあれば `already_exists` を返す。`already_exists` により、追加の要求を再送しても観測点は重複しない
-  カメラ端末は同一イベントの観測ページ端末が所有するカメラ方式の観測点1つに紐づける。同じ観測点に複数のカメラ端末を紐づけない。カメラ同士の紐づけと、QR 方式の観測点への紐づけは拒否する
+  カメラ端末は同一イベントの観測ページ端末1つに紐づける。カメラ端末は観測点に紐づかない。カメラ同士の紐づけは拒否する
   1つの観測ページ端末に複数のカメラ端末を紐づけられる。推論デバイスは1つの `edge_device_id` で複数のカメラを処理する（ADR-0130）
   ただし、1つの観測ページ端末に紐づくカメラ端末は、H.264 のカメラ端末1台か、JPEG または未申告のカメラ端末0台以上のどちらかに限る（ADR-0136）。数えるのは登録解除済みでないカメラ端末だけとする
   H.264 のカメラ端末が紐づく観測ページ端末へカメラ端末を RegisterEdgeDevice で登録する要求と、ほかのカメラ端末も紐づく観測ページ端末のカメラ端末に H.264 を申告する ReportCameraTransport は、`failed_precondition` を返す
   カメラ端末の登録解除では、BFF が先に IdP へ端末の失効を記録し、成功してから Observation の登録解除を確定する。Observation の登録解除後、BFF は接続委任も失効させる。IdP に失効を記録できなければ登録解除を完了させない
-  RegisterEdgeDevice でカメラ端末を登録するときは、紐づけ先のカメラ方式観測点1つを指定する。観測ページ端末の登録では、カメラの紐づけ先を指定しない。種別と紐づけ先の組み合わせが不正な場合は `invalid_argument` を返す。`kind` を省略した要求は観測ページ端末として扱う
+  RegisterEdgeDevice でカメラ端末を登録するときは、紐づけ先の観測ページ端末1つを指定する。観測ページ端末の登録では、カメラの紐づけ先を指定しない。指定した端末が存在しない場合は `not_found`、別イベントの場合は `permission_denied`、観測ページ端末でない場合は `invalid_argument`、登録解除済みの場合は `failed_precondition` を返す。種別と紐づけ先の組み合わせが不正な場合は `invalid_argument` を返す。`kind` を省略した要求は観測ページ端末として扱う
 - カメラ端末の映像方式は、ファームウェアの申告を ReportCameraTransport で記録する（ADR-0136）
   管理 UI は、Web Serial で初期設定を書き込む前にファームウェアの状態を問い合わせ、応答に映像方式があれば ReportCameraTransport を呼ぶ。拒否されたら初期設定とデバイス認可の承認に進まない。応答に映像方式がなければ未申告のまま続ける
   RegisterEdgeDevice で登録した直後のカメラ端末は未申告とする。登録の要求では映像方式を受け取らない
