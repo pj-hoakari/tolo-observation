@@ -412,8 +412,8 @@ func TestRegisterCameraEdgeDevice(t *testing.T) {
 					Name:    "camera-1",
 					Kind:    domain.EdgeDeviceKindCamera,
 					CameraLinks: []domain.CameraLink{{
-						CameraEdgeDeviceID: testEdgeDeviceID,
-						ObservationPointID: "99aabbccddeeff00",
+						CameraEdgeDeviceID:          testEdgeDeviceID,
+						ObservationPageEdgeDeviceID: "99aabbccddeeff00",
 					}},
 				},
 				Online: false,
@@ -424,10 +424,10 @@ func TestRegisterCameraEdgeDevice(t *testing.T) {
 	client := newEdgeDeviceClient(t, "events.manage", useCases)
 
 	res, err := client.RegisterEdgeDevice(context.Background(), &observationv1.RegisterEdgeDeviceRequest{
-		EventId:                  testEventPublicID,
-		Name:                     "camera-1",
-		Kind:                     observationv1.EdgeDeviceKind_EDGE_DEVICE_KIND_CAMERA,
-		LinkedObservationPointId: "99aabbccddeeff00",
+		EventId:                           testEventPublicID,
+		Name:                              "camera-1",
+		Kind:                              observationv1.EdgeDeviceKind_EDGE_DEVICE_KIND_CAMERA,
+		LinkedObservationPageEdgeDeviceId: "99aabbccddeeff00",
 	})
 	if err != nil {
 		t.Fatalf("RegisterEdgeDevice() error = %v", err)
@@ -437,7 +437,7 @@ func TestRegisterCameraEdgeDevice(t *testing.T) {
 		t.Errorf("kind passed to the use case = %v, want camera", got)
 	}
 
-	if got := useCases.registerInput.LinkedObservationPointID; got != "99aabbccddeeff00" {
+	if got := useCases.registerInput.LinkedObservationPageEdgeDeviceID; got != "99aabbccddeeff00" {
 		t.Errorf("linked point passed to the use case = %q", got)
 	}
 
@@ -460,7 +460,7 @@ func TestRegisterCameraEdgeDevice(t *testing.T) {
 
 	links := device.GetCameraLinks()
 	if len(links) != 1 || links[0].GetCameraEdgeDeviceId() != testEdgeDeviceID ||
-		links[0].GetObservationPointId() != "99aabbccddeeff00" {
+		links[0].GetObservationPageEdgeDeviceId() != "99aabbccddeeff00" {
 		t.Errorf("camera_links = %v, want the linked observation point", links)
 	}
 }
@@ -476,8 +476,8 @@ func TestListEdgeDevicesReportsCamerasWithoutOnlineOrHeartbeat(t *testing.T) {
 				Kind:            domain.EdgeDeviceKindCamera,
 				LastHeartbeatAt: &heartbeatAt,
 				CameraLinks: []domain.CameraLink{{
-					CameraEdgeDeviceID: testEdgeDeviceID,
-					ObservationPointID: "99aabbccddeeff00",
+					CameraEdgeDeviceID:          testEdgeDeviceID,
+					ObservationPageEdgeDeviceID: "99aabbccddeeff00",
 				}},
 			},
 			Online: true,

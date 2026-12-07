@@ -784,11 +784,11 @@ func (x *ReportMeasurementsResponse) GetAcceptedCount() int32 {
 }
 
 type CameraLink struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	CameraEdgeDeviceId string                 `protobuf:"bytes,1,opt,name=camera_edge_device_id,json=cameraEdgeDeviceId,proto3" json:"camera_edge_device_id,omitempty"`
-	ObservationPointId string                 `protobuf:"bytes,2,opt,name=observation_point_id,json=observationPointId,proto3" json:"observation_point_id,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state                       protoimpl.MessageState `protogen:"open.v1"`
+	CameraEdgeDeviceId          string                 `protobuf:"bytes,1,opt,name=camera_edge_device_id,json=cameraEdgeDeviceId,proto3" json:"camera_edge_device_id,omitempty"`
+	ObservationPageEdgeDeviceId string                 `protobuf:"bytes,3,opt,name=observation_page_edge_device_id,json=observationPageEdgeDeviceId,proto3" json:"observation_page_edge_device_id,omitempty"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *CameraLink) Reset() {
@@ -828,9 +828,9 @@ func (x *CameraLink) GetCameraEdgeDeviceId() string {
 	return ""
 }
 
-func (x *CameraLink) GetObservationPointId() string {
+func (x *CameraLink) GetObservationPageEdgeDeviceId() string {
 	if x != nil {
-		return x.ObservationPointId
+		return x.ObservationPageEdgeDeviceId
 	}
 	return ""
 }
@@ -1012,13 +1012,13 @@ func (x *ObservationPoint) GetMethod() MeasurementMethod {
 }
 
 type RegisterEdgeDeviceRequest struct {
-	state                    protoimpl.MessageState `protogen:"open.v1"`
-	EventId                  string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
-	Name                     string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Kind                     EdgeDeviceKind         `protobuf:"varint,4,opt,name=kind,proto3,enum=tolo.observation.v1.EdgeDeviceKind" json:"kind,omitempty"`
-	LinkedObservationPointId string                 `protobuf:"bytes,5,opt,name=linked_observation_point_id,json=linkedObservationPointId,proto3" json:"linked_observation_point_id,omitempty"`
-	unknownFields            protoimpl.UnknownFields
-	sizeCache                protoimpl.SizeCache
+	state                             protoimpl.MessageState `protogen:"open.v1"`
+	EventId                           string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	Name                              string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Kind                              EdgeDeviceKind         `protobuf:"varint,4,opt,name=kind,proto3,enum=tolo.observation.v1.EdgeDeviceKind" json:"kind,omitempty"`
+	LinkedObservationPageEdgeDeviceId string                 `protobuf:"bytes,6,opt,name=linked_observation_page_edge_device_id,json=linkedObservationPageEdgeDeviceId,proto3" json:"linked_observation_page_edge_device_id,omitempty"`
+	unknownFields                     protoimpl.UnknownFields
+	sizeCache                         protoimpl.SizeCache
 }
 
 func (x *RegisterEdgeDeviceRequest) Reset() {
@@ -1072,9 +1072,9 @@ func (x *RegisterEdgeDeviceRequest) GetKind() EdgeDeviceKind {
 	return EdgeDeviceKind_EDGE_DEVICE_KIND_UNSPECIFIED
 }
 
-func (x *RegisterEdgeDeviceRequest) GetLinkedObservationPointId() string {
+func (x *RegisterEdgeDeviceRequest) GetLinkedObservationPageEdgeDeviceId() string {
 	if x != nil {
-		return x.LinkedObservationPointId
+		return x.LinkedObservationPageEdgeDeviceId
 	}
 	return ""
 }
@@ -3153,11 +3153,11 @@ const file_tolo_observation_v1_observation_proto_rawDesc = "" +
 	"\fmeasurements\x18\x03 \x03(\v2 .tolo.observation.v1.MeasurementR\fmeasurements\x12\x1b\n" +
 	"\ttenant_id\x18\x04 \x01(\tR\btenantId\"C\n" +
 	"\x1aReportMeasurementsResponse\x12%\n" +
-	"\x0eaccepted_count\x18\x01 \x01(\x05R\racceptedCount\"q\n" +
+	"\x0eaccepted_count\x18\x01 \x01(\x05R\racceptedCount\"\xa1\x01\n" +
 	"\n" +
 	"CameraLink\x121\n" +
-	"\x15camera_edge_device_id\x18\x01 \x01(\tR\x12cameraEdgeDeviceId\x120\n" +
-	"\x14observation_point_id\x18\x02 \x01(\tR\x12observationPointId\"\xb8\x03\n" +
+	"\x15camera_edge_device_id\x18\x01 \x01(\tR\x12cameraEdgeDeviceId\x12D\n" +
+	"\x1fobservation_page_edge_device_id\x18\x03 \x01(\tR\x1bobservationPageEdgeDeviceIdJ\x04\b\x02\x10\x03R\x14observation_point_id\"\xb8\x03\n" +
 	"\n" +
 	"EdgeDevice\x12$\n" +
 	"\x0eedge_device_id\x18\x01 \x01(\tR\fedgeDeviceId\x12\x19\n" +
@@ -3174,12 +3174,12 @@ const file_tolo_observation_v1_observation_proto_rawDesc = "" +
 	"\x14observation_point_id\x18\x01 \x01(\tR\x12observationPointId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\x12>\n" +
-	"\x06method\x18\x04 \x01(\x0e2&.tolo.observation.v1.MeasurementMethodR\x06method\"\xe1\x01\n" +
+	"\x06method\x18\x04 \x01(\x0e2&.tolo.observation.v1.MeasurementMethodR\x06method\"\x98\x02\n" +
 	"\x19RegisterEdgeDeviceRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x127\n" +
-	"\x04kind\x18\x04 \x01(\x0e2#.tolo.observation.v1.EdgeDeviceKindR\x04kind\x12=\n" +
-	"\x1blinked_observation_point_id\x18\x05 \x01(\tR\x18linkedObservationPointIdJ\x04\b\x03\x10\x04R\x17observation_point_names\"\xa5\x01\n" +
+	"\x04kind\x18\x04 \x01(\x0e2#.tolo.observation.v1.EdgeDeviceKindR\x04kind\x12Q\n" +
+	"&linked_observation_page_edge_device_id\x18\x06 \x01(\tR!linkedObservationPageEdgeDeviceIdJ\x04\b\x03\x10\x04J\x04\b\x05\x10\x06R\x17observation_point_namesR\x1blinked_observation_point_id\"\xa5\x01\n" +
 	"\x1aRegisterEdgeDeviceResponse\x127\n" +
 	"\x06device\x18\x01 \x01(\v2\x1f.tolo.observation.v1.EdgeDeviceR\x06device\x122\n" +
 	"\x15observation_page_path\x18\x03 \x01(\tR\x13observationPagePathJ\x04\b\x02\x10\x03R\x14observation_page_url\"^\n" +

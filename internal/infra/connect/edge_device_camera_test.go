@@ -44,9 +44,9 @@ func TestUnregisterPageAlsoUnregistersLinkedCameras(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for _, pointID := range addObservationPoints(t, ctx, flow, eventID, page.GetDevice().GetEdgeDeviceId(), "north", "south") {
+	for range addObservationPoints(t, ctx, flow, eventID, page.GetDevice().GetEdgeDeviceId(), "north", "south") {
 		_, err := flow.edgeDevices.RegisterEdgeDevice(authorized(ctx, flow.token(t, eventID, "events.manage"),
-			&observationv1.RegisterEdgeDeviceRequest{EventId: eventID, Name: "camera", Kind: observationv1.EdgeDeviceKind_EDGE_DEVICE_KIND_CAMERA, LinkedObservationPointId: pointID},
+			&observationv1.RegisterEdgeDeviceRequest{EventId: eventID, Name: "camera", Kind: observationv1.EdgeDeviceKind_EDGE_DEVICE_KIND_CAMERA, LinkedObservationPageEdgeDeviceId: page.GetDevice().GetEdgeDeviceId()},
 		))
 		if err != nil {
 			t.Fatal(err)
@@ -108,7 +108,7 @@ func TestUnregisterPageRollsBackCameraUnregisterOnFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	camera, err := domain.NewEdgeDeviceWithKind(testTenantPublicID, eventID, "camera", domain.EdgeDeviceKindCamera, string(page.ObservationPoints[0].ID))
+	camera, err := domain.NewEdgeDeviceWithKind(testTenantPublicID, eventID, "camera", domain.EdgeDeviceKindCamera, string(page.ID))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestConcurrentCameraAndPageUnregister(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	camera, err := domain.NewEdgeDeviceWithKind(testTenantPublicID, eventID, "camera", domain.EdgeDeviceKindCamera, string(page.ObservationPoints[0].ID))
+	camera, err := domain.NewEdgeDeviceWithKind(testTenantPublicID, eventID, "camera", domain.EdgeDeviceKindCamera, string(page.ID))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestPageUnregisterWaitsForCameraRegistration(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	camera, err := domain.NewEdgeDeviceWithKind(testTenantPublicID, eventID, "camera", domain.EdgeDeviceKindCamera, string(page.ObservationPoints[0].ID))
+	camera, err := domain.NewEdgeDeviceWithKind(testTenantPublicID, eventID, "camera", domain.EdgeDeviceKindCamera, string(page.ID))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -263,7 +263,7 @@ func TestPageUnregisterWaitsForCameraRegistration(t *testing.T) {
 	registrationDone := make(chan error, 1)
 	go func() {
 		registrationDone <- devices.WithinTransaction(ctx, func(txCtx context.Context) error {
-			if _, err := devices.FindByObservationPointIDForUpdate(txCtx, page.ObservationPoints[0].ID); err != nil {
+			if _, err := devices.FindByIDForUpdate(txCtx, page.ID); err != nil {
 				return err
 			}
 
@@ -367,7 +367,7 @@ func TestCameraRegistrationRejectsAnUnregisteredObservationPage(t *testing.T) {
 	ctx := context.Background()
 	eventID := "c0ffee00c0ffee00"
 
-	deviceID, pointID := registerObservationPage(t, flow, eventID, "gate-unregistered-camera")
+	deviceID, _ := registerObservationPage(t, flow, eventID, "gate-unregistered-camera")
 
 	if _, err := flow.edgeDevices.UnregisterEdgeDevice(authorized(ctx,
 		flow.token(t, eventID, "events.manage"),
@@ -379,10 +379,10 @@ func TestCameraRegistrationRejectsAnUnregisteredObservationPage(t *testing.T) {
 	_, err := flow.edgeDevices.RegisterEdgeDevice(authorized(ctx,
 		flow.token(t, eventID, "events.manage"),
 		&observationv1.RegisterEdgeDeviceRequest{
-			EventId:                  eventID,
-			Name:                     "camera-1",
-			Kind:                     observationv1.EdgeDeviceKind_EDGE_DEVICE_KIND_CAMERA,
-			LinkedObservationPointId: pointID,
+			EventId:                           eventID,
+			Name:                              "camera-1",
+			Kind:                              observationv1.EdgeDeviceKind_EDGE_DEVICE_KIND_CAMERA,
+			LinkedObservationPageEdgeDeviceId: deviceID,
 		},
 	))
 	if got := connectrpc.CodeOf(err); got != connectrpc.CodeFailedPrecondition {
@@ -459,10 +459,10 @@ func TestConcurrentUnregisterAndCameraRegistrationRejectsAnUnregisteredPage(t *t
 	registerCtx, request := authorized(ctx,
 		flow.token(t, eventID, "events.manage"),
 		&observationv1.RegisterEdgeDeviceRequest{
-			EventId:                  eventID,
-			Name:                     "camera-1",
-			Kind:                     observationv1.EdgeDeviceKind_EDGE_DEVICE_KIND_CAMERA,
-			LinkedObservationPointId: string(pointID),
+			EventId:                           eventID,
+			Name:                              "camera-1",
+			Kind:                              observationv1.EdgeDeviceKind_EDGE_DEVICE_KIND_CAMERA,
+			LinkedObservationPageEdgeDeviceId: pageDeviceID,
 		},
 	)
 

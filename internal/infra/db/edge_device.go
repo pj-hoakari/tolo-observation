@@ -7,15 +7,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jmoiron/sqlx"
 
 	"github.com/pj-hoakari/tolo-observation/internal/domain"
 	"github.com/pj-hoakari/tolo-observation/internal/repository"
 	"github.com/pj-hoakari/tolo-observation/internal/tenantctx"
 )
-
-const sqlStateUniqueViolation = "23505"
 
 type PostgresEdgeDeviceRepository struct {
 	db *sqlx.DB
@@ -75,9 +72,9 @@ type observationPointRow struct {
 }
 
 type cameraLinkRow struct {
-	OwnerInternalID    int64  `db:"owner_id"`
-	CameraEdgeDeviceID string `db:"camera_edge_device_id"`
-	ObservationPointID string `db:"observation_point_id"`
+	OwnerInternalID             int64  `db:"owner_id"`
+	CameraEdgeDeviceID          string `db:"camera_edge_device_id"`
+	ObservationPageEdgeDeviceID string `db:"observation_page_edge_device_id"`
 }
 
 const selectEdgeDeviceColumns = `
@@ -412,10 +409,10 @@ func (r *PostgresEdgeDeviceRepository) cameraLinksByDevice(
 	err := sqlx.SelectContext(ctx, Executor(ctx, r.db), &cameraRows, `
 		SELECT cl.camera_edge_device_id AS owner_id,
 			c.edge_device_id AS camera_edge_device_id,
-			p.observation_point_id AS observation_point_id
+			p.edge_device_id AS observation_page_edge_device_id
 		FROM camera_links cl
 		JOIN edge_devices c ON c.id = cl.camera_edge_device_id
-		JOIN observation_points p ON p.id = cl.observation_point_id
+		JOIN edge_devices p ON p.id = cl.observation_page_edge_device_id
 		WHERE cl.camera_edge_device_id = ANY($1)
 		ORDER BY cl.id`, internalIDs)
 	if err != nil {
@@ -425,13 +422,13 @@ func (r *PostgresEdgeDeviceRepository) cameraLinksByDevice(
 	var pageRows []cameraLinkRow
 
 	err = sqlx.SelectContext(ctx, Executor(ctx, r.db), &pageRows, `
-		SELECT p.edge_device_id AS owner_id,
+		SELECT p.id AS owner_id,
 			c.edge_device_id AS camera_edge_device_id,
-			p.observation_point_id AS observation_point_id
+			p.edge_device_id AS observation_page_edge_device_id
 		FROM camera_links cl
 		JOIN edge_devices c ON c.id = cl.camera_edge_device_id
-		JOIN observation_points p ON p.id = cl.observation_point_id
-		WHERE p.edge_device_id = ANY($1) AND c.kind = 'camera' AND NOT c.unregistered
+		JOIN edge_devices p ON p.id = cl.observation_page_edge_device_id
+		WHERE p.id = ANY($1) AND c.kind = 'camera' AND NOT c.unregistered
 		ORDER BY cl.id`, internalIDs)
 	if err != nil {
 		return nil, fmt.Errorf("select camera links of observation pages: %w", err)
@@ -439,8 +436,8 @@ func (r *PostgresEdgeDeviceRepository) cameraLinksByDevice(
 
 	for _, row := range append(cameraRows, pageRows...) {
 		byDevice[row.OwnerInternalID] = append(byDevice[row.OwnerInternalID], domain.CameraLink{
-			CameraEdgeDeviceID: domain.EdgeDeviceID(row.CameraEdgeDeviceID),
-			ObservationPointID: domain.ObservationPointID(row.ObservationPointID),
+			CameraEdgeDeviceID:          domain.EdgeDeviceID(row.CameraEdgeDeviceID),
+			ObservationPageEdgeDeviceID: domain.EdgeDeviceID(row.ObservationPageEdgeDeviceID),
 		})
 	}
 
@@ -454,39 +451,27 @@ func insertCameraLinks(
 	links []domain.CameraLink,
 ) error {
 	for _, link := range links {
-		var pointInternalID int64
+		var pageInternalID int64
 
-		err := sqlx.GetContext(ctx, executor, &pointInternalID, `
-			SELECT id FROM observation_points WHERE observation_point_id = $1`,
-			string(link.ObservationPointID))
+		err := sqlx.GetContext(ctx, executor, &pageInternalID, `
+			SELECT id FROM edge_devices
+			WHERE edge_device_id = $1 AND kind = 'observation_page'`,
+			string(link.ObservationPageEdgeDeviceID))
 		if errors.Is(err, sql.ErrNoRows) {
-			return domain.ErrObservationPointNotFound
+			return domain.ErrCameraLinkTargetNotPage
 		}
 
 		if err != nil {
-			return fmt.Errorf("select linked observation point: %w", err)
+			return fmt.Errorf("select linked observation page: %w", err)
 		}
 
 		_, err = executor.ExecContext(ctx, `
-			INSERT INTO camera_links (camera_edge_device_id, observation_point_id)
-			VALUES ($1, $2)`, cameraInternalID, pointInternalID)
+			INSERT INTO camera_links (camera_edge_device_id, observation_page_edge_device_id)
+			VALUES ($1, $2)`, cameraInternalID, pageInternalID)
 		if err != nil {
-			if isUniqueViolation(err) {
-				return domain.ErrObservationPointAlreadyLinked
-			}
-
 			return fmt.Errorf("insert camera link: %w", err)
 		}
 	}
 
 	return nil
-}
-
-func isUniqueViolation(err error) bool {
-	var pgErr *pgconn.PgError
-	if !errors.As(err, &pgErr) {
-		return false
-	}
-
-	return pgErr.Code == sqlStateUniqueViolation
 }

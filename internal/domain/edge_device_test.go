@@ -436,14 +436,14 @@ func TestEdgeDeviceHasObservationPoint(t *testing.T) {
 func TestNewCameraEdgeDevice(t *testing.T) {
 	t.Parallel()
 
-	linkedPointID := domain.ObservationPointID("99aabbccddeeff00")
+	linkedPageID := domain.EdgeDeviceID("99aabbccddeeff00")
 
 	device, err := domain.NewEdgeDeviceWithKind(
 		"tenant-1",
 		"event-1",
 		" camera-1 ",
 		domain.EdgeDeviceKindCamera,
-		string(linkedPointID),
+		string(linkedPageID),
 	)
 	if err != nil {
 		t.Fatalf("NewEdgeDeviceWithKind: %v", err)
@@ -470,15 +470,15 @@ func TestNewCameraEdgeDevice(t *testing.T) {
 	}
 
 	link := device.CameraLinks[0]
-	if link.CameraEdgeDeviceID != device.ID || link.ObservationPointID != linkedPointID {
-		t.Errorf("CameraLink = %+v, want camera %q linked to %q", link, device.ID, linkedPointID)
+	if link.CameraEdgeDeviceID != device.ID || link.ObservationPageEdgeDeviceID != linkedPageID {
+		t.Errorf("CameraLink = %+v, want camera %q linked to %q", link, device.ID, linkedPageID)
 	}
 }
 
 func TestNewEdgeDeviceKindValidation(t *testing.T) {
 	t.Parallel()
 
-	linkedPointID := "99aabbccddeeff00"
+	linkedPageID := "99aabbccddeeff00"
 
 	tests := []struct {
 		name     string
@@ -487,16 +487,16 @@ func TestNewEdgeDeviceKindValidation(t *testing.T) {
 		wantErr  error
 	}{
 		{
-			name: "camera without a linked point", kind: domain.EdgeDeviceKindCamera,
-			wantErr: domain.ErrCameraLinkedPointRequired,
+			name: "camera without a linked page", kind: domain.EdgeDeviceKindCamera,
+			wantErr: domain.ErrCameraLinkedPageRequired,
 		},
 		{
-			name: "camera with a malformed linked point", kind: domain.EdgeDeviceKindCamera,
+			name: "camera with a malformed linked page", kind: domain.EdgeDeviceKindCamera,
 			linkedID: "not-a-public-id", wantErr: domain.ErrInvalidPublicID,
 		},
 		{
-			name: "observation page with a linked point", kind: domain.EdgeDeviceKindObservationPage,
-			linkedID: linkedPointID, wantErr: domain.ErrPageLinkedPointNotAllowed,
+			name: "observation page with a linked page", kind: domain.EdgeDeviceKindObservationPage,
+			linkedID: linkedPageID, wantErr: domain.ErrPageLinkedPageNotAllowed,
 		},
 		{
 			name: "unknown kind", kind: domain.EdgeDeviceKind(99),
