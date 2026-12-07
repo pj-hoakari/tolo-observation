@@ -281,6 +281,7 @@ func newProtoEdgeDevice(view application.EdgeDeviceView) *observationv1.EdgeDevi
 	for _, link := range device.CameraLinks {
 		links = append(links, &observationv1.CameraLink{
 			CameraEdgeDeviceId:          string(link.CameraEdgeDeviceID),
+			ObservationPointId:          "", //nolint:staticcheck // deprecated and stays empty for compatibility.
 			ObservationPageEdgeDeviceId: string(link.ObservationPageEdgeDeviceID),
 		})
 	}
