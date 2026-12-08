@@ -83,6 +83,11 @@ func (c *CoalescedObservationCycles) schedulePending(event *eventCycles) {
 		event.started = time.Now()
 		c.mu.Unlock()
 
+		defer func() {
+			if r := recover(); r != nil {
+				slog.Error("observation cycle panicked", "panic", r)
+			}
+		}()
 		defer c.finish(event)
 
 		run()

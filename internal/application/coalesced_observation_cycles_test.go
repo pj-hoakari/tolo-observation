@@ -27,6 +27,7 @@ type cycleRecorder struct {
 	start    time.Time
 	duration func(eventID string) time.Duration
 	fail     func(report int) bool
+	panics   func(report int) bool
 
 	mu   sync.Mutex
 	runs []cycleRun
@@ -41,6 +42,10 @@ func (r *cycleRecorder) Run(ctx context.Context, _, eventID string) error {
 	r.mu.Lock()
 	r.runs = append(r.runs, cycleRun{eventID: eventID, report: report, start: begun, end: time.Since(r.start)})
 	r.mu.Unlock()
+
+	if r.panics(report) {
+		panic("cycle panicked")
+	}
 
 	if r.fail(report) {
 		return errors.New("downstream rejected the context token")
@@ -57,7 +62,7 @@ func (r *cycleRecorder) recorded() []cycleRun {
 }
 
 func newCycleRecorder(duration func(eventID string) time.Duration) *cycleRecorder {
-	return &cycleRecorder{start: time.Now(), duration: duration, fail: func(int) bool { return false }}
+	return &cycleRecorder{start: time.Now(), duration: duration, fail: func(int) bool { return false }, panics: func(int) bool { return false }}
 }
 
 func lasting(d time.Duration) func(string) time.Duration {
@@ -154,6 +159,27 @@ func TestCoalescedObservationCyclesRecoverFromAFailedTrailingCycle(t *testing.T)
 	synctest.Test(t, func(t *testing.T) {
 		recorder := newCycleRecorder(lasting(0))
 		recorder.fail = func(report int) bool { return report == 1 }
+		cycles := application.NewCoalescedObservationCycles(recorder, coalesceInterval)
+
+		reportAt(t, cycles, recorder.start, 0, testEventPublicID, 0)
+		reportAt(t, cycles, recorder.start, 10*time.Second, testEventPublicID, 1)
+		reportAt(t, cycles, recorder.start, 70*time.Second, testEventPublicID, 2)
+
+		want := []cycleRun{
+			{eventID: testEventPublicID, report: 0, start: 0, end: 0},
+			{eventID: testEventPublicID, report: 1, start: 30 * time.Second, end: 30 * time.Second},
+			{eventID: testEventPublicID, report: 2, start: 70 * time.Second, end: 70 * time.Second},
+		}
+		if got := recorder.recorded(); !slices.Equal(got, want) {
+			t.Errorf("cycles = %+v, want %+v", got, want)
+		}
+	})
+}
+
+func TestCoalescedObservationCyclesSurviveAPanickingTrailingCycle(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		recorder := newCycleRecorder(lasting(0))
+		recorder.panics = func(report int) bool { return report == 1 }
 		cycles := application.NewCoalescedObservationCycles(recorder, coalesceInterval)
 
 		reportAt(t, cycles, recorder.start, 0, testEventPublicID, 0)
