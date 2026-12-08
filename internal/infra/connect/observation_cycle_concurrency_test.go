@@ -8,6 +8,7 @@ import (
 
 	kernelv1 "github.com/pj-hoakari/tolo-kernel-proto/gen/tolo/kernel/v1"
 	observationv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1"
+	"github.com/pj-hoakari/tolo-observation/internal/application"
 )
 
 func reporterForEvent(t *testing.T, flow observationFlow, eventID string) func(authorization string) error {
@@ -108,5 +109,68 @@ func TestOverlappingObservationCyclesKeepTheDetectionStateTheFirstOneSaved(t *te
 
 	if got := len(flow.operation.received("RequestProposalDelivery")); got != 2 {
 		t.Errorf("RequestProposalDelivery received %d calls, want 2: the cycle that saved second delivers nothing", got)
+	}
+}
+
+func TestCoalescedObservationCyclesEvaluateTheNewestReportWithItsToken(t *testing.T) {
+	const (
+		eventID  = "0c0c1e0000000002"
+		interval = 2 * time.Second
+	)
+
+	flow := newObservationFlowWithCycles(t, func(cycle application.ObservationCycleRunner) application.ObservationCycleRunner {
+		return application.NewCoalescedObservationCycles(cycle, interval)
+	})
+	flow.flow.respondWith(operationTestResult(), operationTestFeedback())
+	report := reporterForEvent(t, flow, eventID)
+
+	tokens := make([]string, 4)
+	for i := range tokens {
+		tokens[i] = flow.token(t, eventID, "events.report")
+	}
+
+	if tokens[0] == tokens[len(tokens)-1] {
+		t.Fatal("minted the same token twice, so the token a cycle forwards cannot tell the reports apart")
+	}
+
+	for _, token := range tokens {
+		if err := report(token); err != nil {
+			t.Fatalf("ReportMeasurements() error = %v", err)
+		}
+	}
+
+	if requests, _ := flow.flow.received(); len(requests) != 1 {
+		t.Fatalf("Optimize received %d requests right after %d reports, want 1", len(requests), len(tokens))
+	}
+
+	deadline := time.Now().Add(interval + 5*time.Second)
+	for len(flow.operation.received("RequestProposalDelivery")) < 2 && time.Now().Before(deadline) {
+		time.Sleep(50 * time.Millisecond)
+	}
+
+	time.Sleep(interval)
+
+	if requests, _ := flow.flow.received(); len(requests) != 2 {
+		t.Fatalf("Optimize received %d requests, want 2: the first report's cycle and one trailing cycle", len(requests))
+	}
+
+	deliveries := flow.operation.received("RequestProposalDelivery")
+	if len(deliveries) != 2 {
+		t.Fatalf("RequestProposalDelivery received %d calls, want 2", len(deliveries))
+	}
+
+	newest := tokens[len(tokens)-1]
+
+	if deliveries[0].authorization != tokens[0] || deliveries[1].authorization != newest {
+		t.Errorf("RequestProposalDelivery Authorization = %q, %q, want the first report's token, then the newest report's",
+			deliveries[0].authorization, deliveries[1].authorization)
+	}
+
+	flow.graph.mu.Lock()
+	graphAuthorization := flow.graph.authorizations[len(flow.graph.authorizations)-1]
+	flow.graph.mu.Unlock()
+
+	if graphAuthorization != newest {
+		t.Errorf("trailing cycle called GraphSupply with Authorization %q, want the newest report's token", graphAuthorization)
 	}
 }
