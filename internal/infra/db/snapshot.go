@@ -431,18 +431,43 @@ type optimizationOutcomeRow struct {
 func (r *PostgresSnapshotRepository) SaveOptimizationOutcome(
 	ctx context.Context,
 	eventID string,
+	previous *domain.OptimizationOutcome,
 	outcome domain.OptimizationOutcome,
 ) error {
-	_, err := Executor(ctx, r.db).ExecContext(ctx, `
-		INSERT INTO optimization_results (event_id, snapshot_id, verdict, detection_state, optimization_result, diagnostics)
-		VALUES ($1, $2, $3, $4, $5, $6)`,
-		eventID, outcome.SnapshotID, outcome.Verdict, outcome.DetectionState, nullableJSON(outcome.OptimizationResult),
-		nullableJSON(outcome.Diagnostics))
-	if err != nil {
-		return fmt.Errorf("insert optimization result: %w", err)
+	var previousSnapshotID *string
+	if previous != nil {
+		previousSnapshotID = &previous.SnapshotID
 	}
 
-	return nil
+	return RunInTransaction(ctx, r.db, func(ctx context.Context) error {
+		if _, err := Executor(ctx, r.db).ExecContext(ctx,
+			`SELECT pg_advisory_xact_lock(hashtextextended('optimization_results:' || $1, 0))`, eventID); err != nil {
+			return fmt.Errorf("lock optimization results: %w", err)
+		}
+
+		result, err := Executor(ctx, r.db).ExecContext(ctx, `
+			INSERT INTO optimization_results (event_id, snapshot_id, verdict, detection_state, optimization_result, diagnostics)
+			SELECT $1, $2, $3, $4, $5, $6
+			WHERE (
+				SELECT snapshot_id FROM optimization_results WHERE event_id = $1 ORDER BY id DESC LIMIT 1
+			) IS NOT DISTINCT FROM $7::text`,
+			eventID, outcome.SnapshotID, outcome.Verdict, outcome.DetectionState, nullableJSON(outcome.OptimizationResult),
+			nullableJSON(outcome.Diagnostics), previousSnapshotID)
+		if err != nil {
+			return fmt.Errorf("insert optimization result: %w", err)
+		}
+
+		inserted, err := result.RowsAffected()
+		if err != nil {
+			return fmt.Errorf("count inserted optimization results: %w", err)
+		}
+
+		if inserted == 0 {
+			return repository.ErrOptimizationOutcomeOutdated
+		}
+
+		return nil
+	})
 }
 
 func (r *PostgresSnapshotRepository) LatestOptimizationOutcome(

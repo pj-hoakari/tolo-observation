@@ -9,8 +9,11 @@ import (
 )
 
 var (
-	ErrSnapshotNotFound           = errors.New("snapshot not found")
-	ErrOptimizationOutcomeMissing = errors.New("optimization outcome not found")
+	ErrSnapshotNotFound            = errors.New("snapshot not found")
+	ErrOptimizationOutcomeMissing  = errors.New("optimization outcome not found")
+	ErrOptimizationOutcomeOutdated = errors.New(
+		"optimization outcome discarded: another cycle saved an outcome after the previous one this cycle read",
+	)
 )
 
 type SnapshotRepository interface {
@@ -21,6 +24,11 @@ type SnapshotRepository interface {
 	EarliestSnapshotStart(ctx context.Context, eventID string) (time.Time, error)
 	ListSensorSets(ctx context.Context, eventID string) ([]domain.SensorSet, error)
 	SaveSensorSets(ctx context.Context, eventID string, sets []domain.SensorSet) error
-	SaveOptimizationOutcome(ctx context.Context, eventID string, outcome domain.OptimizationOutcome) error
+	SaveOptimizationOutcome(
+		ctx context.Context,
+		eventID string,
+		previous *domain.OptimizationOutcome,
+		outcome domain.OptimizationOutcome,
+	) error
 	LatestOptimizationOutcome(ctx context.Context, eventID string) (domain.OptimizationOutcome, error)
 }
