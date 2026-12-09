@@ -1247,7 +1247,6 @@ const (
 	TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_HIGH_STAGNATION TriggerEvidenceSource = 2
 	TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_PUNCTURE        TriggerEvidenceSource = 3
 	TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_DANGER          TriggerEvidenceSource = 4
-	TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_QUEUE_SCORE     TriggerEvidenceSource = 5
 	TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY TriggerEvidenceSource = 6
 )
 
@@ -1259,7 +1258,6 @@ var (
 		2: "TRIGGER_EVIDENCE_SOURCE_HIGH_STAGNATION",
 		3: "TRIGGER_EVIDENCE_SOURCE_PUNCTURE",
 		4: "TRIGGER_EVIDENCE_SOURCE_DANGER",
-		5: "TRIGGER_EVIDENCE_SOURCE_QUEUE_SCORE",
 		6: "TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY",
 	}
 	TriggerEvidenceSource_value = map[string]int32{
@@ -1268,7 +1266,6 @@ var (
 		"TRIGGER_EVIDENCE_SOURCE_HIGH_STAGNATION": 2,
 		"TRIGGER_EVIDENCE_SOURCE_PUNCTURE":        3,
 		"TRIGGER_EVIDENCE_SOURCE_DANGER":          4,
-		"TRIGGER_EVIDENCE_SOURCE_QUEUE_SCORE":     5,
 		"TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY": 6,
 	}
 )
@@ -3352,16 +3349,15 @@ func (x *DetectionState) GetConsecutiveSkipCount() int32 {
 }
 
 type QueuedTrigger struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Kind             QueuedTriggerKind      `protobuf:"varint,1,opt,name=kind,proto3,enum=tolo.flow.v1.QueuedTriggerKind" json:"kind,omitempty"`
-	FirstFiredAt     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=first_fired_at,json=firstFiredAt,proto3" json:"first_fired_at,omitempty"`
-	LastFiredAt      *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=last_fired_at,json=lastFiredAt,proto3" json:"last_fired_at,omitempty"`
-	AccumulatedScore float64                `protobuf:"fixed64,4,opt,name=accumulated_score,json=accumulatedScore,proto3" json:"accumulated_score,omitempty"`
-	OriginEdgeId     *string                `protobuf:"bytes,5,opt,name=origin_edge_id,json=originEdgeId,proto3,oneof" json:"origin_edge_id,omitempty"`
-	OriginNodeId     *string                `protobuf:"bytes,6,opt,name=origin_node_id,json=originNodeId,proto3,oneof" json:"origin_node_id,omitempty"`
-	SnapshotRef      *string                `protobuf:"bytes,7,opt,name=snapshot_ref,json=snapshotRef,proto3,oneof" json:"snapshot_ref,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kind          QueuedTriggerKind      `protobuf:"varint,1,opt,name=kind,proto3,enum=tolo.flow.v1.QueuedTriggerKind" json:"kind,omitempty"`
+	FirstFiredAt  *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=first_fired_at,json=firstFiredAt,proto3" json:"first_fired_at,omitempty"`
+	LastFiredAt   *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=last_fired_at,json=lastFiredAt,proto3" json:"last_fired_at,omitempty"`
+	OriginEdgeId  *string                `protobuf:"bytes,5,opt,name=origin_edge_id,json=originEdgeId,proto3,oneof" json:"origin_edge_id,omitempty"`
+	OriginNodeId  *string                `protobuf:"bytes,6,opt,name=origin_node_id,json=originNodeId,proto3,oneof" json:"origin_node_id,omitempty"`
+	SnapshotRef   *string                `protobuf:"bytes,7,opt,name=snapshot_ref,json=snapshotRef,proto3,oneof" json:"snapshot_ref,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *QueuedTrigger) Reset() {
@@ -3413,13 +3409,6 @@ func (x *QueuedTrigger) GetLastFiredAt() *timestamppb.Timestamp {
 		return x.LastFiredAt
 	}
 	return nil
-}
-
-func (x *QueuedTrigger) GetAccumulatedScore() float64 {
-	if x != nil {
-		return x.AccumulatedScore
-	}
-	return 0
 }
 
 func (x *QueuedTrigger) GetOriginEdgeId() string {
@@ -4199,7 +4188,6 @@ type ResolvedConfig struct {
 	WarmupDurationMin               *float64               `protobuf:"fixed64,7,opt,name=warmup_duration_min,json=warmupDurationMin,proto3,oneof" json:"warmup_duration_min,omitempty"`
 	RetriggerWarningThreshold       *int32                 `protobuf:"varint,8,opt,name=retrigger_warning_threshold,json=retriggerWarningThreshold,proto3,oneof" json:"retrigger_warning_threshold,omitempty"`
 	RetriggerResetQuietCycles       *int32                 `protobuf:"varint,9,opt,name=retrigger_reset_quiet_cycles,json=retriggerResetQuietCycles,proto3,oneof" json:"retrigger_reset_quiet_cycles,omitempty"`
-	QueueScoreThreshold             *float64               `protobuf:"fixed64,10,opt,name=queue_score_threshold,json=queueScoreThreshold,proto3,oneof" json:"queue_score_threshold,omitempty"`
 	QueueDiversityThreshold         *int32                 `protobuf:"varint,11,opt,name=queue_diversity_threshold,json=queueDiversityThreshold,proto3,oneof" json:"queue_diversity_threshold,omitempty"`
 	QueueFreshnessMin               *float64               `protobuf:"fixed64,12,opt,name=queue_freshness_min,json=queueFreshnessMin,proto3,oneof" json:"queue_freshness_min,omitempty"`
 	ThroughputTargetEdges           []string               `protobuf:"bytes,13,rep,name=throughput_target_edges,json=throughputTargetEdges,proto3" json:"throughput_target_edges,omitempty"`
@@ -4339,13 +4327,6 @@ func (x *ResolvedConfig) GetRetriggerWarningThreshold() int32 {
 func (x *ResolvedConfig) GetRetriggerResetQuietCycles() int32 {
 	if x != nil && x.RetriggerResetQuietCycles != nil {
 		return *x.RetriggerResetQuietCycles
-	}
-	return 0
-}
-
-func (x *ResolvedConfig) GetQueueScoreThreshold() float64 {
-	if x != nil && x.QueueScoreThreshold != nil {
-		return *x.QueueScoreThreshold
 	}
 	return 0
 }
@@ -7132,18 +7113,17 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"\rwarmup_states\x18\x05 \x03(\v2\x19.tolo.flow.v1.WarmupStateR\fwarmupStates\x12N\n" +
 	"\x14arc_retrigger_counts\x18\x06 \x03(\v2\x1c.tolo.flow.v1.RetriggerEntryR\x12arcRetriggerCounts\x124\n" +
 	"\x16consecutive_skip_count\x18\a \x01(\x05R\x14consecutiveSkipCountB\x11\n" +
-	"\x0f_cooldown_untilJ\x04\b\x04\x10\x05R\x11arc_demand_digest\"\xa8\x03\n" +
+	"\x0f_cooldown_untilJ\x04\b\x04\x10\x05R\x11arc_demand_digest\"\x94\x03\n" +
 	"\rQueuedTrigger\x123\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1f.tolo.flow.v1.QueuedTriggerKindR\x04kind\x12@\n" +
 	"\x0efirst_fired_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\ffirstFiredAt\x12>\n" +
-	"\rlast_fired_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastFiredAt\x12+\n" +
-	"\x11accumulated_score\x18\x04 \x01(\x01R\x10accumulatedScore\x12)\n" +
+	"\rlast_fired_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastFiredAt\x12)\n" +
 	"\x0eorigin_edge_id\x18\x05 \x01(\tH\x00R\foriginEdgeId\x88\x01\x01\x12)\n" +
 	"\x0eorigin_node_id\x18\x06 \x01(\tH\x01R\foriginNodeId\x88\x01\x01\x12&\n" +
 	"\fsnapshot_ref\x18\a \x01(\tH\x02R\vsnapshotRef\x88\x01\x01B\x11\n" +
 	"\x0f_origin_edge_idB\x11\n" +
 	"\x0f_origin_node_idB\x0f\n" +
-	"\r_snapshot_ref\"\xc5\x03\n" +
+	"\r_snapshot_refJ\x04\b\x04\x10\x05R\x11accumulated_score\"\xc5\x03\n" +
 	"\rArcWatchState\x12\x17\n" +
 	"\aedge_id\x18\x01 \x01(\tR\x06edgeId\x12/\n" +
 	"\x13percentile_breached\x18\x02 \x01(\bR\x12percentileBreached\x12%\n" +
@@ -7209,7 +7189,7 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"%_surge_rate_threshold_percent_per_minB\x1f\n" +
 	"\x1d_high_stagnation_duration_minB\a\n" +
 	"\x05_betaB\x16\n" +
-	"\x14_warmup_duration_minJ\x04\b\x04\x10\x05R\ftheta_demand\"\x9d'\n" +
+	"\x14_warmup_duration_minJ\x04\b\x04\x10\x05R\ftheta_demand\"\xe7&\n" +
 	"\x0eResolvedConfig\x12R\n" +
 	"$surge_rate_threshold_percent_per_min\x18\x01 \x01(\x01H\x00R\x1fsurgeRateThresholdPercentPerMin\x88\x01\x01\x12D\n" +
 	"\x1chigh_stagnation_duration_min\x18\x02 \x01(\x01H\x01R\x19highStagnationDurationMin\x88\x01\x01\x12\x17\n" +
@@ -7218,66 +7198,64 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"\x15cooldown_duration_min\x18\x06 \x01(\x01H\x04R\x13cooldownDurationMin\x88\x01\x01\x123\n" +
 	"\x13warmup_duration_min\x18\a \x01(\x01H\x05R\x11warmupDurationMin\x88\x01\x01\x12C\n" +
 	"\x1bretrigger_warning_threshold\x18\b \x01(\x05H\x06R\x19retriggerWarningThreshold\x88\x01\x01\x12D\n" +
-	"\x1cretrigger_reset_quiet_cycles\x18\t \x01(\x05H\aR\x19retriggerResetQuietCycles\x88\x01\x01\x127\n" +
-	"\x15queue_score_threshold\x18\n" +
-	" \x01(\x01H\bR\x13queueScoreThreshold\x88\x01\x01\x12?\n" +
-	"\x19queue_diversity_threshold\x18\v \x01(\x05H\tR\x17queueDiversityThreshold\x88\x01\x01\x123\n" +
-	"\x13queue_freshness_min\x18\f \x01(\x01H\n" +
-	"R\x11queueFreshnessMin\x88\x01\x01\x126\n" +
+	"\x1cretrigger_reset_quiet_cycles\x18\t \x01(\x05H\aR\x19retriggerResetQuietCycles\x88\x01\x01\x12?\n" +
+	"\x19queue_diversity_threshold\x18\v \x01(\x05H\bR\x17queueDiversityThreshold\x88\x01\x01\x123\n" +
+	"\x13queue_freshness_min\x18\f \x01(\x01H\tR\x11queueFreshnessMin\x88\x01\x01\x126\n" +
 	"\x17throughput_target_edges\x18\r \x03(\tR\x15throughputTargetEdges\x12P\n" +
-	"\x11optimization_mode\x18\x0e \x01(\x0e2\x1e.tolo.flow.v1.OptimizationModeH\vR\x10optimizationMode\x88\x01\x01\x12/\n" +
-	"\x11local_radius_hops\x18\x0f \x01(\x05H\fR\x0flocalRadiusHops\x88\x01\x01\x12/\n" +
-	"\x11max_trigger_zones\x18\x10 \x01(\x05H\rR\x0fmaxTriggerZones\x88\x01\x01\x127\n" +
-	"\x15greedy_improve_margin\x18\x11 \x01(\x01H\x0eR\x13greedyImproveMargin\x88\x01\x01\x12E\n" +
-	"\x1crestriction_proposal_enabled\x18\x12 \x01(\bH\x0fR\x1arestrictionProposalEnabled\x88\x01\x01\x125\n" +
-	"\x14tau_danger_threshold\x18\x13 \x01(\x01H\x10R\x12tauDangerThreshold\x88\x01\x01\x12=\n" +
-	"\x18puncture_trigger_enabled\x18\x14 \x01(\bH\x11R\x16punctureTriggerEnabled\x88\x01\x01\x129\n" +
-	"\x16forecasting_budget_sec\x18\x16 \x01(\x01H\x12R\x14forecastingBudgetSec\x88\x01\x01\x12/\n" +
-	"\x11detour_budget_sec\x18\x17 \x01(\x01H\x13R\x0fdetourBudgetSec\x88\x01\x01\x12@\n" +
-	"\x1alightweight_opt_budget_sec\x18\x18 \x01(\x01H\x14R\x17lightweightOptBudgetSec\x88\x01\x01\x122\n" +
-	"\x13milp_time_limit_sec\x18\x19 \x01(\x01H\x15R\x10milpTimeLimitSec\x88\x01\x01\x127\n" +
-	"\x15max_consecutive_skips\x18\x1a \x01(\x05H\x16R\x13maxConsecutiveSkips\x88\x01\x01\x12$\n" +
-	"\vsolver_seed\x18\x1b \x01(\x05H\x17R\n" +
+	"\x11optimization_mode\x18\x0e \x01(\x0e2\x1e.tolo.flow.v1.OptimizationModeH\n" +
+	"R\x10optimizationMode\x88\x01\x01\x12/\n" +
+	"\x11local_radius_hops\x18\x0f \x01(\x05H\vR\x0flocalRadiusHops\x88\x01\x01\x12/\n" +
+	"\x11max_trigger_zones\x18\x10 \x01(\x05H\fR\x0fmaxTriggerZones\x88\x01\x01\x127\n" +
+	"\x15greedy_improve_margin\x18\x11 \x01(\x01H\rR\x13greedyImproveMargin\x88\x01\x01\x12E\n" +
+	"\x1crestriction_proposal_enabled\x18\x12 \x01(\bH\x0eR\x1arestrictionProposalEnabled\x88\x01\x01\x125\n" +
+	"\x14tau_danger_threshold\x18\x13 \x01(\x01H\x0fR\x12tauDangerThreshold\x88\x01\x01\x12=\n" +
+	"\x18puncture_trigger_enabled\x18\x14 \x01(\bH\x10R\x16punctureTriggerEnabled\x88\x01\x01\x129\n" +
+	"\x16forecasting_budget_sec\x18\x16 \x01(\x01H\x11R\x14forecastingBudgetSec\x88\x01\x01\x12/\n" +
+	"\x11detour_budget_sec\x18\x17 \x01(\x01H\x12R\x0fdetourBudgetSec\x88\x01\x01\x12@\n" +
+	"\x1alightweight_opt_budget_sec\x18\x18 \x01(\x01H\x13R\x17lightweightOptBudgetSec\x88\x01\x01\x122\n" +
+	"\x13milp_time_limit_sec\x18\x19 \x01(\x01H\x14R\x10milpTimeLimitSec\x88\x01\x01\x127\n" +
+	"\x15max_consecutive_skips\x18\x1a \x01(\x05H\x15R\x13maxConsecutiveSkips\x88\x01\x01\x12$\n" +
+	"\vsolver_seed\x18\x1b \x01(\x05H\x16R\n" +
 	"solverSeed\x88\x01\x01\x12\x1d\n" +
-	"\aepsilon\x18\x1c \x01(\x01H\x18R\aepsilon\x88\x01\x01\x12 \n" +
-	"\tepsilon_0\x18\x1d \x01(\x01H\x19R\bepsilon0\x88\x01\x01\x12%\n" +
-	"\fbig_m_factor\x18\x1e \x01(\x01H\x1aR\n" +
+	"\aepsilon\x18\x1c \x01(\x01H\x17R\aepsilon\x88\x01\x01\x12 \n" +
+	"\tepsilon_0\x18\x1d \x01(\x01H\x18R\bepsilon0\x88\x01\x01\x12%\n" +
+	"\fbig_m_factor\x18\x1e \x01(\x01H\x19R\n" +
 	"bigMFactor\x88\x01\x01\x12;\n" +
-	"\x17confidence_weight_floor\x18  \x01(\x01H\x1bR\x15confidenceWeightFloor\x88\x01\x01\x12#\n" +
-	"\vmip_rel_gap\x18! \x01(\x01H\x1cR\tmipRelGap\x88\x01\x01\x12(\n" +
-	"\rgravity_alpha\x18\" \x01(\x01H\x1dR\fgravityAlpha\x88\x01\x01\x12%\n" +
-	"\fipf_max_iter\x18# \x01(\x05H\x1eR\n" +
+	"\x17confidence_weight_floor\x18  \x01(\x01H\x1aR\x15confidenceWeightFloor\x88\x01\x01\x12#\n" +
+	"\vmip_rel_gap\x18! \x01(\x01H\x1bR\tmipRelGap\x88\x01\x01\x12(\n" +
+	"\rgravity_alpha\x18\" \x01(\x01H\x1cR\fgravityAlpha\x88\x01\x01\x12%\n" +
+	"\fipf_max_iter\x18# \x01(\x05H\x1dR\n" +
 	"ipfMaxIter\x88\x01\x01\x12(\n" +
-	"\ripf_tolerance\x18$ \x01(\x01H\x1fR\fipfTolerance\x88\x01\x01\x128\n" +
-	"\x16transit_time_prior_sec\x18% \x01(\x01H R\x13transitTimePriorSec\x88\x01\x01\x124\n" +
-	"\x14dwell_time_prior_sec\x18& \x01(\x01H!R\x11dwellTimePriorSec\x88\x01\x01\x12@\n" +
-	"\x1amin_reference_sample_count\x18' \x01(\x05H\"R\x17minReferenceSampleCount\x88\x01\x01\x12-\n" +
-	"\x10k_shortest_paths\x18( \x01(\x05H#R\x0ekShortestPaths\x88\x01\x01\x12&\n" +
-	"\ffallback_eta\x18) \x01(\x01H$R\vfallbackEta\x88\x01\x01\x12=\n" +
-	"\x18scalar_direction_enabled\x18+ \x01(\bH%R\x16scalarDirectionEnabled\x88\x01\x01\x126\n" +
-	"\x15k_shortest_paths_auto\x18, \x01(\bH&R\x12kShortestPathsAuto\x88\x01\x01\x124\n" +
-	"\x14k_shortest_paths_max\x18- \x01(\x05H'R\x11kShortestPathsMax\x88\x01\x01\x129\n" +
-	"\x16phase_feedback_enabled\x18. \x01(\bH(R\x14phaseFeedbackEnabled\x88\x01\x01\x12?\n" +
-	"\x19phase_feedback_candidates\x18/ \x01(\x05H)R\x17phaseFeedbackCandidates\x88\x01\x01\x124\n" +
+	"\ripf_tolerance\x18$ \x01(\x01H\x1eR\fipfTolerance\x88\x01\x01\x128\n" +
+	"\x16transit_time_prior_sec\x18% \x01(\x01H\x1fR\x13transitTimePriorSec\x88\x01\x01\x124\n" +
+	"\x14dwell_time_prior_sec\x18& \x01(\x01H R\x11dwellTimePriorSec\x88\x01\x01\x12@\n" +
+	"\x1amin_reference_sample_count\x18' \x01(\x05H!R\x17minReferenceSampleCount\x88\x01\x01\x12-\n" +
+	"\x10k_shortest_paths\x18( \x01(\x05H\"R\x0ekShortestPaths\x88\x01\x01\x12&\n" +
+	"\ffallback_eta\x18) \x01(\x01H#R\vfallbackEta\x88\x01\x01\x12=\n" +
+	"\x18scalar_direction_enabled\x18+ \x01(\bH$R\x16scalarDirectionEnabled\x88\x01\x01\x126\n" +
+	"\x15k_shortest_paths_auto\x18, \x01(\bH%R\x12kShortestPathsAuto\x88\x01\x01\x124\n" +
+	"\x14k_shortest_paths_max\x18- \x01(\x05H&R\x11kShortestPathsMax\x88\x01\x01\x129\n" +
+	"\x16phase_feedback_enabled\x18. \x01(\bH'R\x14phaseFeedbackEnabled\x88\x01\x01\x12?\n" +
+	"\x19phase_feedback_candidates\x18/ \x01(\x05H(R\x17phaseFeedbackCandidates\x88\x01\x01\x124\n" +
 	"\x16attribute_tag_priority\x180 \x03(\tR\x14attributeTagPriority\x12/\n" +
-	"\x11full_weight_hours\x181 \x01(\x01H*R\x0ffullWeightHours\x88\x01\x01\x12-\n" +
-	"\x10eta_mixing_ratio\x182 \x01(\x01H+R\x0eetaMixingRatio\x88\x01\x01\x12N\n" +
+	"\x11full_weight_hours\x181 \x01(\x01H)R\x0ffullWeightHours\x88\x01\x01\x12-\n" +
+	"\x10eta_mixing_ratio\x182 \x01(\x01H*R\x0eetaMixingRatio\x88\x01\x01\x12N\n" +
 	"\x12throughput_weights\x183 \x01(\v2\x1f.tolo.flow.v1.ThroughputWeightsR\x11throughputWeights\x12N\n" +
 	"\x17throughput_max_per_edge\x184 \x03(\v2\x17.tolo.flow.v1.EdgeFloatR\x14throughputMaxPerEdge\x129\n" +
-	"\x16two_stage_optimization\x185 \x01(\bH,R\x14twoStageOptimization\x88\x01\x01\x12,\n" +
-	"\x0fbackoff_enabled\x186 \x01(\bH-R\x0ebackoffEnabled\x88\x01\x01\x128\n" +
-	"\x15improvement_threshold\x187 \x01(\x01H.R\x14improvementThreshold\x88\x01\x01\x121\n" +
-	"\x12backoff_max_factor\x188 \x01(\x05H/R\x10backoffMaxFactor\x88\x01\x01\x12+\n" +
+	"\x16two_stage_optimization\x185 \x01(\bH+R\x14twoStageOptimization\x88\x01\x01\x12,\n" +
+	"\x0fbackoff_enabled\x186 \x01(\bH,R\x0ebackoffEnabled\x88\x01\x01\x128\n" +
+	"\x15improvement_threshold\x187 \x01(\x01H-R\x14improvementThreshold\x88\x01\x01\x121\n" +
+	"\x12backoff_max_factor\x188 \x01(\x05H.R\x10backoffMaxFactor\x88\x01\x01\x12+\n" +
 	"\x11shadow_extensions\x189 \x03(\tR\x10shadowExtensions\x12;\n" +
-	"\x17delta_objective_enabled\x18: \x01(\bH0R\x15deltaObjectiveEnabled\x88\x01\x01\x123\n" +
-	"\x13node_detour_enabled\x18; \x01(\bH1R\x11nodeDetourEnabled\x88\x01\x01\x12F\n" +
-	"\x1dmilp_boundary_control_enabled\x18< \x01(\bH2R\x1amilpBoundaryControlEnabled\x88\x01\x01\x12H\n" +
-	"\x1escheduled_inflow_prior_enabled\x18= \x01(\bH3R\x1bscheduledInflowPriorEnabled\x88\x01\x01\x12'\n" +
-	"\rlog_tenant_id\x18> \x01(\bH4R\vlogTenantId\x88\x01\x01\x121\n" +
-	"\x12delta_min_fraction\x18? \x01(\x01H5R\x10deltaMinFraction\x88\x01\x01\x12G\n" +
-	"\x1dstale_observation_resolutions\x18@ \x01(\x01H6R\x1bstaleObservationResolutions\x88\x01\x01\x12>\n" +
-	"\x19stale_observation_floor_s\x18A \x01(\x01H7R\x16staleObservationFloorS\x88\x01\x01\x12H\n" +
-	"\x1epuncture_dwell_ratio_threshold\x18B \x01(\x01H8R\x1bpunctureDwellRatioThreshold\x88\x01\x01B'\n" +
+	"\x17delta_objective_enabled\x18: \x01(\bH/R\x15deltaObjectiveEnabled\x88\x01\x01\x123\n" +
+	"\x13node_detour_enabled\x18; \x01(\bH0R\x11nodeDetourEnabled\x88\x01\x01\x12F\n" +
+	"\x1dmilp_boundary_control_enabled\x18< \x01(\bH1R\x1amilpBoundaryControlEnabled\x88\x01\x01\x12H\n" +
+	"\x1escheduled_inflow_prior_enabled\x18= \x01(\bH2R\x1bscheduledInflowPriorEnabled\x88\x01\x01\x12'\n" +
+	"\rlog_tenant_id\x18> \x01(\bH3R\vlogTenantId\x88\x01\x01\x121\n" +
+	"\x12delta_min_fraction\x18? \x01(\x01H4R\x10deltaMinFraction\x88\x01\x01\x12G\n" +
+	"\x1dstale_observation_resolutions\x18@ \x01(\x01H5R\x1bstaleObservationResolutions\x88\x01\x01\x12>\n" +
+	"\x19stale_observation_floor_s\x18A \x01(\x01H6R\x16staleObservationFloorS\x88\x01\x01\x12H\n" +
+	"\x1epuncture_dwell_ratio_threshold\x18B \x01(\x01H7R\x1bpunctureDwellRatioThreshold\x88\x01\x01B'\n" +
 	"%_surge_rate_threshold_percent_per_minB\x1f\n" +
 	"\x1d_high_stagnation_duration_minB\a\n" +
 	"\x05_betaB\x15\n" +
@@ -7285,8 +7263,7 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"\x16_cooldown_duration_minB\x16\n" +
 	"\x14_warmup_duration_minB\x1e\n" +
 	"\x1c_retrigger_warning_thresholdB\x1f\n" +
-	"\x1d_retrigger_reset_quiet_cyclesB\x18\n" +
-	"\x16_queue_score_thresholdB\x1c\n" +
+	"\x1d_retrigger_reset_quiet_cyclesB\x1c\n" +
 	"\x1a_queue_diversity_thresholdB\x16\n" +
 	"\x14_queue_freshness_minB\x14\n" +
 	"\x12_optimization_modeB\x14\n" +
@@ -7336,7 +7313,8 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"\x13_delta_min_fractionB \n" +
 	"\x1e_stale_observation_resolutionsB\x1c\n" +
 	"\x1a_stale_observation_floor_sB!\n" +
-	"\x1f_puncture_dwell_ratio_thresholdJ\x04\b\x04\x10\x05J\x04\b\x15\x10\x16J\x04\b\x1f\x10 J\x04\b*\x10+R\ftheta_demandR\x18puncture_ratio_thresholdR\tdelta_minR\x1cfallback_baseline_stagnation\"~\n" +
+	"\x1f_puncture_dwell_ratio_thresholdJ\x04\b\x04\x10\x05J\x04\b\n" +
+	"\x10\vJ\x04\b\x15\x10\x16J\x04\b\x1f\x10 J\x04\b*\x10+R\ftheta_demandR\x15queue_score_thresholdR\x18puncture_ratio_thresholdR\tdelta_minR\x1cfallback_baseline_stagnation\"~\n" +
 	"\x11ThroughputWeights\x12%\n" +
 	"\x0etrigger_origin\x18\x01 \x01(\x01R\rtriggerOrigin\x12\x1f\n" +
 	"\vdetour_path\x18\x02 \x01(\x01R\n" +
@@ -7689,15 +7667,14 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"$WARNING_CODE_LOW_CONFIDENCE_PROPOSAL\x10\n" +
 	"\x12,\n" +
 	"(WARNING_CODE_INSUFFICIENT_WINDOW_SAMPLES\x10\v\x12)\n" +
-	"%WARNING_CODE_PARTIAL_COMBINED_TRIGGER\x10\x0e\"\x04\b\f\x10\f\"\x04\b\r\x10\r*!WARNING_CODE_SURGE_PROXY_FALLBACK*&WARNING_CODE_DEGRADED_COMBINED_TRIGGER*\xb0\x02\n" +
+	"%WARNING_CODE_PARTIAL_COMBINED_TRIGGER\x10\x0e\"\x04\b\f\x10\f\"\x04\b\r\x10\r*!WARNING_CODE_SURGE_PROXY_FALLBACK*&WARNING_CODE_DEGRADED_COMBINED_TRIGGER*\xb2\x02\n" +
 	"\x15TriggerEvidenceSource\x12'\n" +
 	"#TRIGGER_EVIDENCE_SOURCE_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dTRIGGER_EVIDENCE_SOURCE_SURGE\x10\x01\x12+\n" +
 	"'TRIGGER_EVIDENCE_SOURCE_HIGH_STAGNATION\x10\x02\x12$\n" +
 	" TRIGGER_EVIDENCE_SOURCE_PUNCTURE\x10\x03\x12\"\n" +
-	"\x1eTRIGGER_EVIDENCE_SOURCE_DANGER\x10\x04\x12'\n" +
-	"#TRIGGER_EVIDENCE_SOURCE_QUEUE_SCORE\x10\x05\x12+\n" +
-	"'TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY\x10\x06*\xc8\x04\n" +
+	"\x1eTRIGGER_EVIDENCE_SOURCE_DANGER\x10\x04\x12+\n" +
+	"'TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY\x10\x06\"\x04\b\x05\x10\x05*#TRIGGER_EVIDENCE_SOURCE_QUEUE_SCORE*\xc8\x04\n" +
 	"\fFallbackKind\x12\x1d\n" +
 	"\x19FALLBACK_KIND_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cFALLBACK_KIND_REFERENCE_USED\x10\x01\x12\"\n" +

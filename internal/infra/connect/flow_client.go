@@ -455,7 +455,6 @@ func defaultFlowConfig() *flowv1.ResolvedConfig {
 		WarmupDurationMin:               proto.Float64(60),
 		RetriggerWarningThreshold:       proto.Int32(3),
 		RetriggerResetQuietCycles:       proto.Int32(3),
-		QueueScoreThreshold:             nil,
 		QueueDiversityThreshold:         proto.Int32(3),
 		QueueFreshnessMin:               nil,
 		ThroughputTargetEdges:           nil,
