@@ -35,6 +35,7 @@ const (
 	defaultHoldMinDevices    = 10
 	defaultHoldMaxDuration   = 5 * time.Minute
 	defaultStreamMaxAge      = 24 * time.Hour
+	observationCycleInterval = 30 * time.Second
 	shutdownTimeout          = 10 * time.Second
 	readHeaderTimeout        = 10 * time.Second
 )
@@ -182,7 +183,7 @@ func run() error {
 		edgeDeviceRepository,
 		measurementRepository,
 		graphs,
-		cycle,
+		application.NewCoalescedObservationCycles(cycle, observationCycleInterval),
 	)
 
 	serviceRoutes, err := connectinfra.RoutesWithJWTSettings(

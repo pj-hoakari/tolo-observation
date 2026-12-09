@@ -115,6 +115,17 @@ type observationFlow struct {
 func newObservationFlow(t *testing.T) observationFlow {
 	t.Helper()
 
+	return newObservationFlowWithCycles(t, func(cycle application.ObservationCycleRunner) application.ObservationCycleRunner {
+		return cycle
+	})
+}
+
+func newObservationFlowWithCycles(
+	t *testing.T,
+	cycles func(application.ObservationCycleRunner) application.ObservationCycleRunner,
+) observationFlow {
+	t.Helper()
+
 	generator, err := jwtgen.NewGenerator("observation-flow-key")
 	if err != nil {
 		t.Fatalf("create token generator: %v", err)
@@ -170,7 +181,7 @@ func newObservationFlow(t *testing.T) observationFlow {
 			HeartbeatTimeout: time.Hour,
 			Now:              time.Now,
 		}),
-		application.NewMeasurementIngestService(devices, measurements, graphs, cycle),
+		application.NewMeasurementIngestService(devices, measurements, graphs, cycles(cycle)),
 		application.NewStatusQueryService(snapshots, guestStatusRepository),
 		application.NewObservationSettingsService(settings),
 	)

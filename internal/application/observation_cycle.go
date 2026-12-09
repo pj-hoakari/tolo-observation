@@ -220,7 +220,7 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 
 	outcome.SnapshotID = snapshot.ID
 
-	if err := c.snapshots.SaveOptimizationOutcome(ctx, eventID, outcome); err != nil {
+	if err := c.snapshots.SaveOptimizationOutcome(ctx, eventID, previous, outcome); err != nil {
 		return fmt.Errorf("save optimization outcome: %w", err)
 	}
 

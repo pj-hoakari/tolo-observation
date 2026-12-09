@@ -152,6 +152,7 @@ type flowStub struct {
 	result         *flowv1.OptimizationResult
 	feedback       *flowv1.FeedbackValues
 	diagnostics    *flowv1.Diagnostics
+	gate           chan chan struct{}
 }
 
 func startFlowStub(t *testing.T) (*flowStub, string) {
@@ -176,6 +177,21 @@ func (s *flowStub) Optimize(
 	ctx context.Context,
 	req *flowv1.OptimizeRequest,
 ) (*flowv1.OptimizeResponse, error) {
+	s.mu.Lock()
+	gate := s.gate
+	s.mu.Unlock()
+
+	if gate != nil {
+		release := make(chan struct{})
+		gate <- release
+
+		select {
+		case <-release:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -216,6 +232,13 @@ func (s *flowStub) diagnoseWith(diagnostics *flowv1.Diagnostics) {
 	defer s.mu.Unlock()
 
 	s.diagnostics = diagnostics
+}
+
+func (s *flowStub) holdCalls(gate chan chan struct{}) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.gate = gate
 }
 
 func (s *flowStub) setUnavailable(unavailable bool) {

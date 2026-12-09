@@ -393,3 +393,61 @@ func TestPostgresSnapshotRepositorySummarizesFlowP90AndFreeFlowDwellWithinTheMid
 			*summary.FreeFlowDwellMin)
 	}
 }
+
+func TestPostgresSnapshotRepositoryRejectsAnOutcomeWhosePreviousOutcomeWasReplaced(t *testing.T) {
+	const eventID = "event-concurrent-outcomes"
+
+	repo := NewPostgresSnapshotRepository(testDB)
+
+	save := func(ctx context.Context, previous *domain.OptimizationOutcome, snapshotID string) error {
+		return repo.SaveOptimizationOutcome(ctx, eventID, previous, domain.OptimizationOutcome{
+			SnapshotID:     snapshotID,
+			Verdict:        "VERDICT_SKIPPED_NO_TRIGGER",
+			DetectionState: []byte(`{}`),
+		})
+	}
+
+	firstSaved := make(chan struct{})
+	second := make(chan error, 1)
+
+	go func() {
+		<-firstSaved
+
+		second <- save(context.Background(), nil, "snapshot-second")
+	}()
+
+	err := RunInTransaction(context.Background(), testDB, func(ctx context.Context) error {
+		if err := save(ctx, nil, "snapshot-first"); err != nil {
+			return err
+		}
+
+		close(firstSaved)
+
+		for deadline := time.Now().Add(5 * time.Second); len(second) == 0 && time.Now().Before(deadline); {
+			var waiting int
+			if err := testDB.GetContext(ctx, &waiting,
+				`SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted`); err != nil {
+				return err
+			}
+
+			if waiting > 0 {
+				return nil
+			}
+
+			time.Sleep(10 * time.Millisecond)
+		}
+
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("save the first outcome: %v", err)
+	}
+
+	if err := <-second; !errors.Is(err, repository.ErrOptimizationOutcomeOutdated) {
+		t.Errorf("SaveOptimizationOutcome(based on no outcome, after another cycle saved one) error = %v, want ErrOptimizationOutcomeOutdated", err)
+	}
+
+	if err := save(context.Background(), &domain.OptimizationOutcome{SnapshotID: "snapshot-first"}, "snapshot-next"); err != nil {
+		t.Errorf("SaveOptimizationOutcome(based on the latest outcome) error = %v", err)
+	}
+}
