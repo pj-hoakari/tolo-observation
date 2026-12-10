@@ -11,8 +11,9 @@ import (
 )
 
 type EventOverview struct {
-	Snapshot    *domain.Snapshot
-	Diagnostics []byte
+	Snapshot      *domain.Snapshot
+	Latest        *domain.OptimizationOutcome
+	LastOptimized *domain.OptimizationOutcome
 }
 
 type StatusQueryUseCases interface {
@@ -39,23 +40,36 @@ func (s *StatusQueryService) GetEventOverview(ctx context.Context, eventID strin
 
 	snapshot, err := s.snapshots.LatestSnapshot(ctx, eventID)
 	if errors.Is(err, repository.ErrSnapshotNotFound) {
-		return EventOverview{Snapshot: nil, Diagnostics: nil}, nil
+		return EventOverview{Snapshot: nil, Latest: nil, LastOptimized: nil}, nil
 	}
 
 	if err != nil {
 		return EventOverview{}, fmt.Errorf("find latest snapshot: %w", err)
 	}
 
-	outcome, err := s.snapshots.LatestOptimizationOutcome(ctx, eventID)
-	if errors.Is(err, repository.ErrOptimizationOutcomeMissing) {
-		return EventOverview{Snapshot: &snapshot, Diagnostics: nil}, nil
-	}
+	overview := EventOverview{Snapshot: &snapshot, Latest: nil, LastOptimized: nil}
 
-	if err != nil {
+	latest, err := s.snapshots.LatestOptimizationOutcome(ctx, eventID)
+	switch {
+	case errors.Is(err, repository.ErrOptimizationOutcomeMissing):
+		return overview, nil
+	case err != nil:
 		return EventOverview{}, fmt.Errorf("find latest optimization outcome: %w", err)
 	}
 
-	return EventOverview{Snapshot: &snapshot, Diagnostics: outcome.Diagnostics}, nil
+	overview.Latest = &latest
+
+	lastOptimized, err := s.snapshots.LatestOptimizedOutcome(ctx, eventID)
+	switch {
+	case errors.Is(err, repository.ErrOptimizationOutcomeMissing):
+		return overview, nil
+	case err != nil:
+		return EventOverview{}, fmt.Errorf("find latest optimized outcome: %w", err)
+	}
+
+	overview.LastOptimized = &lastOptimized
+
+	return overview, nil
 }
 
 func (s *StatusQueryService) GetGuestSnapshot(ctx context.Context, eventID string) (domain.GuestStatus, error) {

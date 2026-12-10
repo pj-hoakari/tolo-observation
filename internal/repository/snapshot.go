@@ -31,4 +31,5 @@ type SnapshotRepository interface {
 		outcome domain.OptimizationOutcome,
 	) error
 	LatestOptimizationOutcome(ctx context.Context, eventID string) (domain.OptimizationOutcome, error)
+	LatestOptimizedOutcome(ctx context.Context, eventID string) (domain.OptimizationOutcome, error)
 }

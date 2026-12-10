@@ -16,6 +16,9 @@ func TestEveryFlowDiagnosticsEnumValueHasAnObservationCounterpart(t *testing.T) 
 		{flowv1.HistoryTier_name, observationv1.FlowHistoryTier_value},
 		{flowv1.Judgement_name, observationv1.FlowJudgement_value},
 		{flowv1.WarningCode_name, observationv1.FlowWarningCode_value},
+		{flowv1.Verdict_name, observationv1.FlowVerdict_value},
+		{flowv1.TriggerEvidenceSource_name, observationv1.FlowTriggerEvidenceSource_value},
+		{flowv1.FallbackKind_name, observationv1.FlowFallbackKind_value},
 	}
 
 	for _, pair := range pairs {

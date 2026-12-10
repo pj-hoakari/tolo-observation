@@ -15,6 +15,7 @@ import (
 	connectrpc "connectrpc.com/connect/v2"
 	"connectrpc.com/connect/v2/connecthttp"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	graphv1 "github.com/pj-hoakari/tolo-graph-authoring/gen/tolo/graph/v1"
 	"github.com/pj-hoakari/tolo-graph-authoring/gen/tolo/graph/v1/graphv1connect"
@@ -152,6 +153,7 @@ type flowStub struct {
 	result         *flowv1.OptimizationResult
 	feedback       *flowv1.FeedbackValues
 	diagnostics    *flowv1.Diagnostics
+	verdict        flowv1.Verdict
 	gate           chan chan struct{}
 }
 
@@ -207,9 +209,14 @@ func (s *flowStub) Optimize(
 	s.requests = append(s.requests, req)
 	s.authorizations = append(s.authorizations, info.RequestHeader().Get("Authorization"))
 
+	verdict := flowv1.Verdict_VERDICT_SKIPPED_NO_TRIGGER
+	if s.verdict != flowv1.Verdict_VERDICT_UNSPECIFIED {
+		verdict = s.verdict
+	}
+
 	return &flowv1.OptimizeResponse{
 		RequestId: proto.String(req.GetRequestId()),
-		Verdict:   flowv1.Verdict_VERDICT_SKIPPED_NO_TRIGGER.Enum(),
+		Verdict:   verdict.Enum(),
 		UpdatedDetectionState: &flowv1.DetectionState{
 			ConsecutiveSkipCount: int32(len(s.requests)),
 		},
@@ -231,6 +238,14 @@ func (s *flowStub) diagnoseWith(diagnostics *flowv1.Diagnostics) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	s.diagnostics = diagnostics
+}
+
+func (s *flowStub) judgeAs(verdict flowv1.Verdict, diagnostics *flowv1.Diagnostics) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.verdict = verdict
 	s.diagnostics = diagnostics
 }
 
@@ -1494,5 +1509,127 @@ func TestEventOverviewShowsTheElementStatesAndWarningsOfTheLatestCycle(t *testin
 		return proto.Equal(a, b)
 	}) {
 		t.Errorf("flow warnings = %v, want %v", got, wantWarnings)
+	}
+}
+
+func TestEventOverviewShowsWhyTheLatestAndTheLastOptimizedCyclesWereJudged(t *testing.T) {
+	const eventID = "d1a90000d1a90002"
+
+	flow := newObservationFlow(t)
+	ctx := context.Background()
+
+	registered, err := flow.edgeDevices.RegisterEdgeDevice(authorized(ctx,
+		flow.token(t, eventID, "events.manage"),
+		&observationv1.RegisterEdgeDeviceRequest{EventId: eventID, Name: "gate-verdicts"},
+	))
+	if err != nil {
+		t.Fatalf("RegisterEdgeDevice() error = %v", err)
+	}
+
+	deviceID := registered.GetDevice().GetEdgeDeviceId()
+	corridor := addObservationPoints(t, ctx, flow, eventID, deviceID, "corridor")[0]
+	flow.graph.mapTo(corridor, &kernelv1.GraphAnchor{Target: &kernelv1.GraphAnchor_RouteId{RouteId: "r1"}})
+
+	reportToken := flow.token(t, eventID, "events.report")
+	if _, err := flow.edgeDevices.Heartbeat(authorized(ctx, reportToken, &observationv1.HeartbeatRequest{
+		EventId: eventID, EdgeDeviceId: deviceID, ActiveObservationPointIds: []string{corridor},
+	})); err != nil {
+		t.Fatalf("Heartbeat() error = %v", err)
+	}
+
+	runCycle := func(at time.Time) {
+		t.Helper()
+
+		if _, err := flow.measurements.ReportMeasurements(authorized(ctx, reportToken, &observationv1.ReportMeasurementsRequest{
+			EventId:      eventID,
+			EdgeDeviceId: deviceID,
+			Measurements: []*observationv1.Measurement{edgeMeasurement(corridor, at)},
+		})); err != nil {
+			t.Fatalf("ReportMeasurements() error = %v", err)
+		}
+	}
+
+	firedAt := timestamppb.New(time.Now().Add(-2 * time.Minute).UTC().Truncate(time.Second))
+	flow.flow.judgeAs(flowv1.Verdict_VERDICT_OPTIMIZED, &flowv1.Diagnostics{
+		TriggerEvidences: []*flowv1.TriggerEvidence{{
+			Source:         flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_SURGE,
+			OccurredAt:     firedAt,
+			EdgeId:         proto.String("r1"),
+			MetricValue:    proto.Float64(12.5),
+			ThresholdValue: proto.Float64(8),
+		}},
+		FallbacksApplied: []*flowv1.FallbackRecord{{
+			Kind:            flowv1.FallbackKind_FALLBACK_KIND_INFEASIBLE_LP_RELAXED,
+			Reason:          "raised capacity hint on r1",
+			AffectedTargets: []string{"r1"},
+		}},
+	})
+	runCycle(time.Now().Add(-2 * time.Minute))
+
+	flow.flow.judgeAs(flowv1.Verdict_VERDICT_SKIPPED_COOLDOWN, &flowv1.Diagnostics{
+		TriggerEvidences: []*flowv1.TriggerEvidence{{
+			Source:     flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_DANGER,
+			OccurredAt: firedAt,
+			NodeId:     proto.String("p1"),
+		}},
+	})
+	runCycle(time.Now().Add(-time.Minute))
+
+	overview, err := flow.statusQueries.GetEventOverview(authorized(ctx,
+		flow.token(t, eventID, "events.read"),
+		&observationv1.GetEventOverviewRequest{EventId: eventID},
+	))
+	if err != nil {
+		t.Fatalf("GetEventOverview() error = %v", err)
+	}
+
+	latest := overview.GetOverview().GetLatestFlowCycle()
+	if got := latest.GetVerdict(); got != observationv1.FlowVerdict_FLOW_VERDICT_SKIPPED_COOLDOWN {
+		t.Errorf("latest verdict = %v, want SKIPPED_COOLDOWN", got)
+	}
+
+	wantQueued := []*observationv1.FlowTriggerEvidence{{
+		Source:     observationv1.FlowTriggerEvidenceSource_FLOW_TRIGGER_EVIDENCE_SOURCE_DANGER,
+		OccurredAt: firedAt,
+		Target:     &observationv1.FlowTriggerEvidence_PointId{PointId: "p1"},
+	}}
+	if got := latest.GetTriggerEvidences(); !slices.EqualFunc(got, wantQueued, func(a, b *observationv1.FlowTriggerEvidence) bool {
+		return proto.Equal(a, b)
+	}) {
+		t.Errorf("latest evidences = %v, want the queued danger on p1 without values %v", got, wantQueued)
+	}
+
+	optimized := overview.GetOverview().GetLastOptimizedFlowCycle()
+	if got := optimized.GetVerdict(); got != observationv1.FlowVerdict_FLOW_VERDICT_OPTIMIZED {
+		t.Errorf("last optimized verdict = %v, want OPTIMIZED", got)
+	}
+
+	if !optimized.GetJudgedAt().AsTime().Before(latest.GetJudgedAt().AsTime()) {
+		t.Errorf("last optimized judged at %v, want before the latest cycle at %v",
+			optimized.GetJudgedAt().AsTime(), latest.GetJudgedAt().AsTime())
+	}
+
+	wantFired := []*observationv1.FlowTriggerEvidence{{
+		Source:         observationv1.FlowTriggerEvidenceSource_FLOW_TRIGGER_EVIDENCE_SOURCE_SURGE,
+		OccurredAt:     firedAt,
+		Target:         &observationv1.FlowTriggerEvidence_RouteId{RouteId: "r1"},
+		MetricValue:    proto.Float64(12.5),
+		ThresholdValue: proto.Float64(8),
+	}}
+	if got := optimized.GetTriggerEvidences(); !slices.EqualFunc(got, wantFired, func(a, b *observationv1.FlowTriggerEvidence) bool {
+		return proto.Equal(a, b)
+	}) {
+		t.Errorf("last optimized evidences = %v, want the surge on r1 %v", got, wantFired)
+	}
+
+	wantFallbacks := []*observationv1.FlowFallback{{
+		Kind:            observationv1.FlowFallbackKind_FLOW_FALLBACK_KIND_INFEASIBLE_LP_RELAXED,
+		Reason:          "raised capacity hint on r1",
+		AffectedTargets: []string{"r1"},
+	}}
+	if got := optimized.GetFallbacks(); !slices.EqualFunc(got, wantFallbacks, func(a, b *observationv1.FlowFallback) bool {
+		return proto.Equal(a, b)
+	}) {
+		t.Errorf("last optimized fallbacks = %v, want %v", got, wantFallbacks)
 	}
 }
