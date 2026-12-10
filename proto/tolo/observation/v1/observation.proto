@@ -390,6 +390,7 @@ message FlowCycle {
   google.protobuf.Timestamp judged_at = 2;
   repeated FlowTriggerEvidence trigger_evidences = 3;
   repeated FlowFallback fallbacks = 4;
+  optional double reproduction_error = 5;
 }
 
 message FlowTriggerEvidence {

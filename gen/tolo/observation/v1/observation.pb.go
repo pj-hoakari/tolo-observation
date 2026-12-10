@@ -3017,13 +3017,14 @@ func (x *EventOverview) GetLastOptimizedFlowCycle() *FlowCycle {
 }
 
 type FlowCycle struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	Verdict          FlowVerdict            `protobuf:"varint,1,opt,name=verdict,proto3,enum=tolo.observation.v1.FlowVerdict" json:"verdict,omitempty"`
-	JudgedAt         *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=judged_at,json=judgedAt,proto3" json:"judged_at,omitempty"`
-	TriggerEvidences []*FlowTriggerEvidence `protobuf:"bytes,3,rep,name=trigger_evidences,json=triggerEvidences,proto3" json:"trigger_evidences,omitempty"`
-	Fallbacks        []*FlowFallback        `protobuf:"bytes,4,rep,name=fallbacks,proto3" json:"fallbacks,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	Verdict           FlowVerdict            `protobuf:"varint,1,opt,name=verdict,proto3,enum=tolo.observation.v1.FlowVerdict" json:"verdict,omitempty"`
+	JudgedAt          *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=judged_at,json=judgedAt,proto3" json:"judged_at,omitempty"`
+	TriggerEvidences  []*FlowTriggerEvidence `protobuf:"bytes,3,rep,name=trigger_evidences,json=triggerEvidences,proto3" json:"trigger_evidences,omitempty"`
+	Fallbacks         []*FlowFallback        `protobuf:"bytes,4,rep,name=fallbacks,proto3" json:"fallbacks,omitempty"`
+	ReproductionError *float64               `protobuf:"fixed64,5,opt,name=reproduction_error,json=reproductionError,proto3,oneof" json:"reproduction_error,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *FlowCycle) Reset() {
@@ -3082,6 +3083,13 @@ func (x *FlowCycle) GetFallbacks() []*FlowFallback {
 		return x.Fallbacks
 	}
 	return nil
+}
+
+func (x *FlowCycle) GetReproductionError() float64 {
+	if x != nil && x.ReproductionError != nil {
+		return *x.ReproductionError
+	}
+	return 0
 }
 
 type FlowTriggerEvidence struct {
@@ -3846,12 +3854,14 @@ const file_tolo_observation_v1_observation_proto_rawDesc = "" +
 	"\x13flow_element_states\x18\x04 \x03(\v2%.tolo.observation.v1.FlowElementStateR\x11flowElementStates\x12E\n" +
 	"\rflow_warnings\x18\x05 \x03(\v2 .tolo.observation.v1.FlowWarningR\fflowWarnings\x12J\n" +
 	"\x11latest_flow_cycle\x18\x06 \x01(\v2\x1e.tolo.observation.v1.FlowCycleR\x0flatestFlowCycle\x12Y\n" +
-	"\x19last_optimized_flow_cycle\x18\a \x01(\v2\x1e.tolo.observation.v1.FlowCycleR\x16lastOptimizedFlowCycle\"\x98\x02\n" +
+	"\x19last_optimized_flow_cycle\x18\a \x01(\v2\x1e.tolo.observation.v1.FlowCycleR\x16lastOptimizedFlowCycle\"\xe3\x02\n" +
 	"\tFlowCycle\x12:\n" +
 	"\averdict\x18\x01 \x01(\x0e2 .tolo.observation.v1.FlowVerdictR\averdict\x127\n" +
 	"\tjudged_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bjudgedAt\x12U\n" +
 	"\x11trigger_evidences\x18\x03 \x03(\v2(.tolo.observation.v1.FlowTriggerEvidenceR\x10triggerEvidences\x12?\n" +
-	"\tfallbacks\x18\x04 \x03(\v2!.tolo.observation.v1.FlowFallbackR\tfallbacks\"\xaa\x03\n" +
+	"\tfallbacks\x18\x04 \x03(\v2!.tolo.observation.v1.FlowFallbackR\tfallbacks\x122\n" +
+	"\x12reproduction_error\x18\x05 \x01(\x01H\x00R\x11reproductionError\x88\x01\x01B\x15\n" +
+	"\x13_reproduction_error\"\xaa\x03\n" +
 	"\x13FlowTriggerEvidence\x12F\n" +
 	"\x06source\x18\x01 \x01(\x0e2..tolo.observation.v1.FlowTriggerEvidenceSourceR\x06source\x12;\n" +
 	"\voccurred_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
@@ -4209,6 +4219,7 @@ func file_tolo_observation_v1_observation_proto_init() {
 		(*CrowdStatus_PointId)(nil),
 		(*CrowdStatus_RouteId)(nil),
 	}
+	file_tolo_observation_v1_observation_proto_msgTypes[38].OneofWrappers = []any{}
 	file_tolo_observation_v1_observation_proto_msgTypes[39].OneofWrappers = []any{
 		(*FlowTriggerEvidence_PointId)(nil),
 		(*FlowTriggerEvidence_RouteId)(nil),

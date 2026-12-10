@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	observationv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1"
 	"github.com/pj-hoakari/tolo-observation/internal/domain"
 )
@@ -107,5 +109,35 @@ func TestFlowCycleTakesQueuedFromFlowControlWhenItIsSet(t *testing.T) {
 
 	if want := []bool{true, false}; !slices.Equal(got, want) {
 		t.Errorf("queued = %v, want %v from the flag flow-control set", got, want)
+	}
+}
+
+func TestFlowCycleCarriesTheReproductionErrorOfTheDemandEstimate(t *testing.T) {
+	tests := []struct {
+		name     string
+		feedback []byte
+		want     *float64
+	}{
+		{name: "estimated", feedback: []byte(`{"forecastSummary": {"reproductionError": 0.77}}`), want: proto.Float64(0.77)},
+		{name: "estimated exactly", feedback: []byte(`{"forecastSummary": {}}`), want: proto.Float64(0)},
+		{name: "not estimated", feedback: []byte(`{"schemaVersion": "feedback/3"}`), want: nil},
+		{name: "saved before feedback values were kept", feedback: nil, want: nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cycle, err := newProtoFlowCycle(domain.OptimizationOutcome{
+				Verdict:        "VERDICT_OPTIMIZED",
+				ServerTime:     time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC),
+				FeedbackValues: tt.feedback,
+			})
+			if err != nil {
+				t.Fatalf("newProtoFlowCycle() error = %v", err)
+			}
+
+			if got := cycle.ReproductionError; (got == nil) != (tt.want == nil) || (got != nil && *got != *tt.want) {
+				t.Errorf("reproduction error = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }
