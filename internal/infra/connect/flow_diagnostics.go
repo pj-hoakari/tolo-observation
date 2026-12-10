@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
@@ -76,11 +77,24 @@ func newProtoFlowCycle(outcome domain.OptimizationOutcome) (*observationv1.FlowC
 		fallbacks = append(fallbacks, converted)
 	}
 
+	feedback := new(flowv1.FeedbackValues)
+	if outcome.FeedbackValues != nil {
+		if err := storedProtoJSON.Unmarshal(outcome.FeedbackValues, feedback); err != nil {
+			return nil, fmt.Errorf("decode flow feedback values: %w", err)
+		}
+	}
+
+	var reproductionError *float64
+	if feedback.ForecastSummary != nil {
+		reproductionError = proto.Float64(feedback.GetForecastSummary().GetReproductionError())
+	}
+
 	return &observationv1.FlowCycle{
-		Verdict:          flowEnum[observationv1.FlowVerdict](outcome.Verdict, observationv1.FlowVerdict_value),
-		JudgedAt:         timestamppb.New(outcome.ServerTime),
-		TriggerEvidences: evidences,
-		Fallbacks:        fallbacks,
+		Verdict:           flowEnum[observationv1.FlowVerdict](outcome.Verdict, observationv1.FlowVerdict_value),
+		JudgedAt:          timestamppb.New(outcome.ServerTime),
+		TriggerEvidences:  evidences,
+		Fallbacks:         fallbacks,
+		ReproductionError: reproductionError,
 	}, nil
 }
 

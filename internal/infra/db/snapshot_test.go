@@ -451,3 +451,29 @@ func TestPostgresSnapshotRepositoryRejectsAnOutcomeWhosePreviousOutcomeWasReplac
 		t.Errorf("SaveOptimizationOutcome(based on the latest outcome) error = %v", err)
 	}
 }
+
+func TestPostgresSnapshotRepositoryKeepsTheFeedbackValuesOfAnOutcome(t *testing.T) {
+	const eventID = "event-feedback-values"
+
+	repo := NewPostgresSnapshotRepository(testDB)
+	windowEnd := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	saveRouteSnapshot(t, repo, eventID, windowEnd, nil)
+
+	if err := repo.SaveOptimizationOutcome(context.Background(), eventID, nil, domain.OptimizationOutcome{
+		SnapshotID:     fmt.Sprintf("%s-%d", eventID, windowEnd.UnixMicro()),
+		Verdict:        domain.VerdictOptimized,
+		DetectionState: []byte(`{}`),
+		FeedbackValues: []byte(`{"forecastSummary": {"reproductionError": 0.77}}`),
+	}); err != nil {
+		t.Fatalf("SaveOptimizationOutcome: %v", err)
+	}
+
+	got, err := repo.LatestOptimizedOutcome(context.Background(), eventID)
+	if err != nil {
+		t.Fatalf("LatestOptimizedOutcome: %v", err)
+	}
+
+	if want := `{"forecastSummary": {"reproductionError": 0.77}}`; string(got.FeedbackValues) != want {
+		t.Errorf("feedback values = %s, want %s", got.FeedbackValues, want)
+	}
+}

@@ -425,6 +425,7 @@ type optimizationOutcomeRow struct {
 	Verdict            string    `db:"verdict"`
 	DetectionState     []byte    `db:"detection_state"`
 	OptimizationResult []byte    `db:"optimization_result"`
+	FeedbackValues     []byte    `db:"feedback_values"`
 	Diagnostics        []byte    `db:"diagnostics"`
 }
 
@@ -446,13 +447,13 @@ func (r *PostgresSnapshotRepository) SaveOptimizationOutcome(
 		}
 
 		result, err := Executor(ctx, r.db).ExecContext(ctx, `
-			INSERT INTO optimization_results (event_id, snapshot_id, verdict, detection_state, optimization_result, diagnostics)
-			SELECT $1, $2, $3, $4, $5, $6
+			INSERT INTO optimization_results (event_id, snapshot_id, verdict, detection_state, optimization_result, feedback_values, diagnostics)
+			SELECT $1, $2, $3, $4, $5, $6, $7
 			WHERE (
 				SELECT snapshot_id FROM optimization_results WHERE event_id = $1 ORDER BY id DESC LIMIT 1
-			) IS NOT DISTINCT FROM $7::text`,
+			) IS NOT DISTINCT FROM $8::text`,
 			eventID, outcome.SnapshotID, outcome.Verdict, outcome.DetectionState, nullableJSON(outcome.OptimizationResult),
-			nullableJSON(outcome.Diagnostics), previousSnapshotID)
+			nullableJSON(outcome.FeedbackValues), nullableJSON(outcome.Diagnostics), previousSnapshotID)
 		if err != nil {
 			return fmt.Errorf("insert optimization result: %w", err)
 		}
@@ -492,7 +493,7 @@ func (r *PostgresSnapshotRepository) latestOutcome(
 	var row optimizationOutcomeRow
 
 	err := sqlx.GetContext(ctx, Executor(ctx, r.db), &row, `
-		SELECT o.snapshot_id, s.window_end AS server_time, o.verdict, o.detection_state, o.optimization_result, o.diagnostics
+		SELECT o.snapshot_id, s.window_end AS server_time, o.verdict, o.detection_state, o.optimization_result, o.feedback_values, o.diagnostics
 		FROM optimization_results o
 		JOIN snapshots s ON s.snapshot_id = o.snapshot_id
 		WHERE o.event_id = $1 `+verdictFilter+`
@@ -512,7 +513,7 @@ func (r *PostgresSnapshotRepository) latestOutcome(
 		Verdict:            row.Verdict,
 		DetectionState:     row.DetectionState,
 		OptimizationResult: row.OptimizationResult,
-		FeedbackValues:     nil,
+		FeedbackValues:     row.FeedbackValues,
 		Diagnostics:        row.Diagnostics,
 	}, nil
 }
