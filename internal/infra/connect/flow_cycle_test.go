@@ -55,3 +55,32 @@ func TestFlowCycleNamesFallbackTargetsByPointAndRouteIDs(t *testing.T) {
 		t.Errorf("affected point ids = %v, want %v from the node-prefixed key", got, want)
 	}
 }
+
+func TestFlowCycleMarksOnlyQueueEntriesAsQueued(t *testing.T) {
+	cycle, err := newProtoFlowCycle(domain.OptimizationOutcome{
+		Verdict:    "VERDICT_SKIPPED_COOLDOWN",
+		ServerTime: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC),
+		Diagnostics: []byte(`{
+			"triggerEvidences": [
+				{"source": "TRIGGER_EVIDENCE_SOURCE_SURGE", "occurredAt": "2026-12-01T08:58:00Z", "edgeId": "r1"},
+				{"source": "TRIGGER_EVIDENCE_SOURCE_HIGH_STAGNATION", "occurredAt": "2026-12-01T08:58:00Z", "edgeId": "r2"},
+				{"source": "TRIGGER_EVIDENCE_SOURCE_PUNCTURE", "occurredAt": "2026-12-01T08:58:00Z", "edgeId": "r3"},
+				{"source": "TRIGGER_EVIDENCE_SOURCE_SURGE", "occurredAt": "2026-12-01T09:00:00Z", "edgeId": "r4", "metricValue": 12.5, "thresholdValue": 8},
+				{"source": "TRIGGER_EVIDENCE_SOURCE_DANGER", "occurredAt": "2026-12-01T09:00:00Z", "nodeId": "p1"},
+				{"source": "TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED", "occurredAt": "2026-12-01T09:00:00Z", "metricValue": 2}
+			]
+		}`),
+	})
+	if err != nil {
+		t.Fatalf("newProtoFlowCycle() error = %v", err)
+	}
+
+	got := make([]bool, 0, len(cycle.GetTriggerEvidences()))
+	for _, evidence := range cycle.GetTriggerEvidences() {
+		got = append(got, evidence.GetQueued())
+	}
+
+	if want := []bool{true, true, true, false, false, false}; !slices.Equal(got, want) {
+		t.Errorf("queued = %v, want %v: only surge, stagnation and puncture without an observed value", got, want)
+	}
+}

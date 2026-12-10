@@ -41,6 +41,7 @@ func newProtoFlowCycle(outcome domain.OptimizationOutcome) (*observationv1.FlowC
 			MetricValue:    evidence.MetricValue,
 			ThresholdValue: evidence.ThresholdValue,
 			DurationMin:    evidence.DurationMin,
+			Queued:         queuedFlowEvidence(evidence),
 		}
 
 		switch {
@@ -142,6 +143,22 @@ func flowTarget(key string) (pointID, routeID string) {
 	}
 
 	return "", strings.TrimPrefix(key, "edge:")
+}
+
+func queuedFlowEvidence(evidence *flowv1.TriggerEvidence) bool {
+	switch evidence.GetSource() {
+	case flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_SURGE,
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_HIGH_STAGNATION,
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_PUNCTURE:
+		return evidence.MetricValue == nil
+	case flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_UNSPECIFIED,
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_DANGER,
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY,
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED:
+		return false
+	}
+
+	return false
 }
 
 func flowEnum[T ~int32](name string, values map[string]int32) T {

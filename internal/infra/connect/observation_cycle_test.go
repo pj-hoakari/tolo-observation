@@ -1597,6 +1597,7 @@ func TestEventOverviewShowsWhyTheLatestAndTheLastOptimizedCyclesWereJudged(t *te
 		Source:     observationv1.FlowTriggerEvidenceSource_FLOW_TRIGGER_EVIDENCE_SOURCE_SURGE,
 		OccurredAt: firedAt,
 		Target:     &observationv1.FlowTriggerEvidence_RouteId{RouteId: "r2"},
+		Queued:     true,
 	}}
 	if got := latest.GetTriggerEvidences(); !slices.EqualFunc(got, wantQueued, func(a, b *observationv1.FlowTriggerEvidence) bool {
 		return proto.Equal(a, b)

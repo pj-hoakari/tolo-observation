@@ -3096,6 +3096,7 @@ type FlowTriggerEvidence struct {
 	MetricValue    *float64                     `protobuf:"fixed64,5,opt,name=metric_value,json=metricValue,proto3,oneof" json:"metric_value,omitempty"`
 	ThresholdValue *float64                     `protobuf:"fixed64,6,opt,name=threshold_value,json=thresholdValue,proto3,oneof" json:"threshold_value,omitempty"`
 	DurationMin    *float64                     `protobuf:"fixed64,7,opt,name=duration_min,json=durationMin,proto3,oneof" json:"duration_min,omitempty"`
+	Queued         bool                         `protobuf:"varint,8,opt,name=queued,proto3" json:"queued,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -3188,6 +3189,13 @@ func (x *FlowTriggerEvidence) GetDurationMin() float64 {
 		return *x.DurationMin
 	}
 	return 0
+}
+
+func (x *FlowTriggerEvidence) GetQueued() bool {
+	if x != nil {
+		return x.Queued
+	}
+	return false
 }
 
 type isFlowTriggerEvidence_Target interface {
@@ -3843,7 +3851,7 @@ const file_tolo_observation_v1_observation_proto_rawDesc = "" +
 	"\averdict\x18\x01 \x01(\x0e2 .tolo.observation.v1.FlowVerdictR\averdict\x127\n" +
 	"\tjudged_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bjudgedAt\x12U\n" +
 	"\x11trigger_evidences\x18\x03 \x03(\v2(.tolo.observation.v1.FlowTriggerEvidenceR\x10triggerEvidences\x12?\n" +
-	"\tfallbacks\x18\x04 \x03(\v2!.tolo.observation.v1.FlowFallbackR\tfallbacks\"\x92\x03\n" +
+	"\tfallbacks\x18\x04 \x03(\v2!.tolo.observation.v1.FlowFallbackR\tfallbacks\"\xaa\x03\n" +
 	"\x13FlowTriggerEvidence\x12F\n" +
 	"\x06source\x18\x01 \x01(\x0e2..tolo.observation.v1.FlowTriggerEvidenceSourceR\x06source\x12;\n" +
 	"\voccurred_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
@@ -3852,7 +3860,8 @@ const file_tolo_observation_v1_observation_proto_rawDesc = "" +
 	"\broute_id\x18\x04 \x01(\tH\x00R\arouteId\x12&\n" +
 	"\fmetric_value\x18\x05 \x01(\x01H\x01R\vmetricValue\x88\x01\x01\x12,\n" +
 	"\x0fthreshold_value\x18\x06 \x01(\x01H\x02R\x0ethresholdValue\x88\x01\x01\x12&\n" +
-	"\fduration_min\x18\a \x01(\x01H\x03R\vdurationMin\x88\x01\x01B\b\n" +
+	"\fduration_min\x18\a \x01(\x01H\x03R\vdurationMin\x88\x01\x01\x12\x16\n" +
+	"\x06queued\x18\b \x01(\bR\x06queuedB\b\n" +
 	"\x06targetB\x0f\n" +
 	"\r_metric_valueB\x12\n" +
 	"\x10_threshold_valueB\x0f\n" +

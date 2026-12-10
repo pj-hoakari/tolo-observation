@@ -402,6 +402,7 @@ message FlowTriggerEvidence {
   optional double metric_value = 5;
   optional double threshold_value = 6;
   optional double duration_min = 7;
+  bool queued = 8;
 }
 
 message FlowFallback {
