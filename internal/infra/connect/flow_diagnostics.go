@@ -146,6 +146,10 @@ func flowTarget(key string) (pointID, routeID string) {
 }
 
 func queuedFlowEvidence(evidence *flowv1.TriggerEvidence) bool {
+	if evidence.Queued != nil {
+		return evidence.GetQueued()
+	}
+
 	switch evidence.GetSource() {
 	case flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_SURGE,
 		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_HIGH_STAGNATION,

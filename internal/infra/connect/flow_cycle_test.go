@@ -84,3 +84,28 @@ func TestFlowCycleMarksOnlyQueueEntriesAsQueued(t *testing.T) {
 		t.Errorf("queued = %v, want %v: only surge, stagnation and puncture without an observed value", got, want)
 	}
 }
+
+func TestFlowCycleTakesQueuedFromFlowControlWhenItIsSet(t *testing.T) {
+	cycle, err := newProtoFlowCycle(domain.OptimizationOutcome{
+		Verdict:    "VERDICT_SKIPPED_COOLDOWN",
+		ServerTime: time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC),
+		Diagnostics: []byte(`{
+			"triggerEvidences": [
+				{"source": "TRIGGER_EVIDENCE_SOURCE_DANGER", "occurredAt": "2026-12-01T08:58:00Z", "nodeId": "p1", "queued": true},
+				{"source": "TRIGGER_EVIDENCE_SOURCE_SURGE", "occurredAt": "2026-12-01T09:00:00Z", "edgeId": "r1", "queued": false}
+			]
+		}`),
+	})
+	if err != nil {
+		t.Fatalf("newProtoFlowCycle() error = %v", err)
+	}
+
+	got := make([]bool, 0, len(cycle.GetTriggerEvidences()))
+	for _, evidence := range cycle.GetTriggerEvidences() {
+		got = append(got, evidence.GetQueued())
+	}
+
+	if want := []bool{true, false}; !slices.Equal(got, want) {
+		t.Errorf("queued = %v, want %v from the flag flow-control set", got, want)
+	}
+}
