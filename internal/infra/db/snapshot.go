@@ -474,22 +474,20 @@ func (r *PostgresSnapshotRepository) LatestOptimizationOutcome(
 	ctx context.Context,
 	eventID string,
 ) (domain.OptimizationOutcome, error) {
-	return r.latestOutcome(ctx, eventID, nil)
+	return r.latestOutcome(ctx, eventID, "")
 }
 
 func (r *PostgresSnapshotRepository) LatestOptimizedOutcome(
 	ctx context.Context,
 	eventID string,
 ) (domain.OptimizationOutcome, error) {
-	verdict := domain.VerdictOptimized
-
-	return r.latestOutcome(ctx, eventID, &verdict)
+	return r.latestOutcome(ctx, eventID, "AND o.verdict = '"+domain.VerdictOptimized+"'")
 }
 
 func (r *PostgresSnapshotRepository) latestOutcome(
 	ctx context.Context,
 	eventID string,
-	verdict *string,
+	verdictFilter string,
 ) (domain.OptimizationOutcome, error) {
 	var row optimizationOutcomeRow
 
@@ -497,9 +495,9 @@ func (r *PostgresSnapshotRepository) latestOutcome(
 		SELECT o.snapshot_id, s.window_end AS server_time, o.verdict, o.detection_state, o.optimization_result, o.diagnostics
 		FROM optimization_results o
 		JOIN snapshots s ON s.snapshot_id = o.snapshot_id
-		WHERE o.event_id = $1 AND ($2::text IS NULL OR o.verdict = $2)
+		WHERE o.event_id = $1 `+verdictFilter+`
 		ORDER BY o.id DESC
-		LIMIT 1`, eventID, verdict)
+		LIMIT 1`, eventID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.OptimizationOutcome{}, repository.ErrOptimizationOutcomeMissing
 	}
