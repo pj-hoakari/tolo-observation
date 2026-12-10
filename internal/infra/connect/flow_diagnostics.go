@@ -3,6 +3,7 @@ package connect
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -54,11 +55,24 @@ func newProtoFlowCycle(outcome domain.OptimizationOutcome) (*observationv1.FlowC
 
 	fallbacks := make([]*observationv1.FlowFallback, 0, len(diagnostics.GetFallbacksApplied()))
 	for _, fallback := range diagnostics.GetFallbacksApplied() {
-		fallbacks = append(fallbacks, &observationv1.FlowFallback{
-			Kind:            flowEnum[observationv1.FlowFallbackKind](fallback.GetKind().String(), observationv1.FlowFallbackKind_value),
-			Reason:          fallback.GetReason(),
-			AffectedTargets: fallback.GetAffectedTargets(),
-		})
+		converted := &observationv1.FlowFallback{
+			Kind:             flowEnum[observationv1.FlowFallbackKind](fallback.GetKind().String(), observationv1.FlowFallbackKind_value),
+			Reason:           fallback.GetReason(),
+			AffectedPointIds: nil,
+			AffectedRouteIds: nil,
+		}
+
+		for _, key := range fallback.GetAffectedTargets() {
+			pointID, routeID := flowTarget(key)
+			switch {
+			case pointID != "":
+				converted.AffectedPointIds = append(converted.AffectedPointIds, pointID)
+			case routeID != "":
+				converted.AffectedRouteIds = append(converted.AffectedRouteIds, routeID)
+			}
+		}
+
+		fallbacks = append(fallbacks, converted)
 	}
 
 	return &observationv1.FlowCycle{
@@ -84,14 +98,26 @@ func newProtoFlowDiagnostics(
 			skipped = append(skipped, flowEnum[observationv1.FlowJudgement](judgement.String(), observationv1.FlowJudgement_value))
 		}
 
-		states = append(states, &observationv1.FlowElementState{
-			TargetKey: record.GetTargetKey(),
+		state := &observationv1.FlowElementState{
+			TargetKey: record.GetTargetKey(), //nolint:staticcheck // deprecated but still filled for clients that read it.
 			Observation: flowEnum[observationv1.FlowObservationState](
 				record.GetObservation().String(), observationv1.FlowObservationState_value),
 			History:    flowEnum[observationv1.FlowHistoryTier](record.GetHistory().String(), observationv1.FlowHistoryTier_value),
 			LinePoints: record.GetLinePoints(),
 			Skipped:    skipped,
-		})
+			Target:     nil,
+		}
+
+		switch pointID, routeID := flowTarget(record.GetTargetKey()); {
+		case pointID != "":
+			state.Target = &observationv1.FlowElementState_PointId{PointId: pointID}
+		case routeID != "":
+			state.Target = &observationv1.FlowElementState_RouteId{RouteId: routeID}
+		default:
+			continue
+		}
+
+		states = append(states, state)
 	}
 
 	warnings := make([]*observationv1.FlowWarning, 0, len(diagnostics.GetWarnings()))
@@ -108,6 +134,14 @@ func newProtoFlowDiagnostics(
 	}
 
 	return states, warnings, nil
+}
+
+func flowTarget(key string) (pointID, routeID string) {
+	if id, ok := strings.CutPrefix(key, "node:"); ok {
+		return id, ""
+	}
+
+	return "", strings.TrimPrefix(key, "edge:")
 }
 
 func flowEnum[T ~int32](name string, values map[string]int32) T {

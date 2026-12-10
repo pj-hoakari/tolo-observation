@@ -3207,12 +3207,13 @@ func (*FlowTriggerEvidence_PointId) isFlowTriggerEvidence_Target() {}
 func (*FlowTriggerEvidence_RouteId) isFlowTriggerEvidence_Target() {}
 
 type FlowFallback struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Kind            FlowFallbackKind       `protobuf:"varint,1,opt,name=kind,proto3,enum=tolo.observation.v1.FlowFallbackKind" json:"kind,omitempty"`
-	Reason          string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
-	AffectedTargets []string               `protobuf:"bytes,3,rep,name=affected_targets,json=affectedTargets,proto3" json:"affected_targets,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Kind             FlowFallbackKind       `protobuf:"varint,1,opt,name=kind,proto3,enum=tolo.observation.v1.FlowFallbackKind" json:"kind,omitempty"`
+	Reason           string                 `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	AffectedPointIds []string               `protobuf:"bytes,3,rep,name=affected_point_ids,json=affectedPointIds,proto3" json:"affected_point_ids,omitempty"`
+	AffectedRouteIds []string               `protobuf:"bytes,4,rep,name=affected_route_ids,json=affectedRouteIds,proto3" json:"affected_route_ids,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *FlowFallback) Reset() {
@@ -3259,20 +3260,33 @@ func (x *FlowFallback) GetReason() string {
 	return ""
 }
 
-func (x *FlowFallback) GetAffectedTargets() []string {
+func (x *FlowFallback) GetAffectedPointIds() []string {
 	if x != nil {
-		return x.AffectedTargets
+		return x.AffectedPointIds
+	}
+	return nil
+}
+
+func (x *FlowFallback) GetAffectedRouteIds() []string {
+	if x != nil {
+		return x.AffectedRouteIds
 	}
 	return nil
 }
 
 type FlowElementState struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	TargetKey     string                 `protobuf:"bytes,1,opt,name=target_key,json=targetKey,proto3" json:"target_key,omitempty"`
-	Observation   FlowObservationState   `protobuf:"varint,2,opt,name=observation,proto3,enum=tolo.observation.v1.FlowObservationState" json:"observation,omitempty"`
-	History       FlowHistoryTier        `protobuf:"varint,3,opt,name=history,proto3,enum=tolo.observation.v1.FlowHistoryTier" json:"history,omitempty"`
-	LinePoints    int32                  `protobuf:"varint,4,opt,name=line_points,json=linePoints,proto3" json:"line_points,omitempty"`
-	Skipped       []FlowJudgement        `protobuf:"varint,5,rep,packed,name=skipped,proto3,enum=tolo.observation.v1.FlowJudgement" json:"skipped,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Deprecated: Marked as deprecated in tolo/observation/v1/observation.proto.
+	TargetKey   string               `protobuf:"bytes,1,opt,name=target_key,json=targetKey,proto3" json:"target_key,omitempty"`
+	Observation FlowObservationState `protobuf:"varint,2,opt,name=observation,proto3,enum=tolo.observation.v1.FlowObservationState" json:"observation,omitempty"`
+	History     FlowHistoryTier      `protobuf:"varint,3,opt,name=history,proto3,enum=tolo.observation.v1.FlowHistoryTier" json:"history,omitempty"`
+	LinePoints  int32                `protobuf:"varint,4,opt,name=line_points,json=linePoints,proto3" json:"line_points,omitempty"`
+	Skipped     []FlowJudgement      `protobuf:"varint,5,rep,packed,name=skipped,proto3,enum=tolo.observation.v1.FlowJudgement" json:"skipped,omitempty"`
+	// Types that are valid to be assigned to Target:
+	//
+	//	*FlowElementState_PointId
+	//	*FlowElementState_RouteId
+	Target        isFlowElementState_Target `protobuf_oneof:"target"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3307,6 +3321,7 @@ func (*FlowElementState) Descriptor() ([]byte, []int) {
 	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{41}
 }
 
+// Deprecated: Marked as deprecated in tolo/observation/v1/observation.proto.
 func (x *FlowElementState) GetTargetKey() string {
 	if x != nil {
 		return x.TargetKey
@@ -3341,6 +3356,47 @@ func (x *FlowElementState) GetSkipped() []FlowJudgement {
 	}
 	return nil
 }
+
+func (x *FlowElementState) GetTarget() isFlowElementState_Target {
+	if x != nil {
+		return x.Target
+	}
+	return nil
+}
+
+func (x *FlowElementState) GetPointId() string {
+	if x != nil {
+		if x, ok := x.Target.(*FlowElementState_PointId); ok {
+			return x.PointId
+		}
+	}
+	return ""
+}
+
+func (x *FlowElementState) GetRouteId() string {
+	if x != nil {
+		if x, ok := x.Target.(*FlowElementState_RouteId); ok {
+			return x.RouteId
+		}
+	}
+	return ""
+}
+
+type isFlowElementState_Target interface {
+	isFlowElementState_Target()
+}
+
+type FlowElementState_PointId struct {
+	PointId string `protobuf:"bytes,6,opt,name=point_id,json=pointId,proto3,oneof"`
+}
+
+type FlowElementState_RouteId struct {
+	RouteId string `protobuf:"bytes,7,opt,name=route_id,json=routeId,proto3,oneof"`
+}
+
+func (*FlowElementState_PointId) isFlowElementState_Target() {}
+
+func (*FlowElementState_RouteId) isFlowElementState_Target() {}
 
 type FlowWarning struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -3800,19 +3856,23 @@ const file_tolo_observation_v1_observation_proto_rawDesc = "" +
 	"\x06targetB\x0f\n" +
 	"\r_metric_valueB\x12\n" +
 	"\x10_threshold_valueB\x0f\n" +
-	"\r_duration_min\"\x8c\x01\n" +
+	"\r_duration_min\"\xbd\x01\n" +
 	"\fFlowFallback\x129\n" +
 	"\x04kind\x18\x01 \x01(\x0e2%.tolo.observation.v1.FlowFallbackKindR\x04kind\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\x12)\n" +
-	"\x10affected_targets\x18\x03 \x03(\tR\x0faffectedTargets\"\x9d\x02\n" +
-	"\x10FlowElementState\x12\x1d\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x12,\n" +
+	"\x12affected_point_ids\x18\x03 \x03(\tR\x10affectedPointIds\x12,\n" +
+	"\x12affected_route_ids\x18\x04 \x03(\tR\x10affectedRouteIds\"\xe5\x02\n" +
+	"\x10FlowElementState\x12!\n" +
 	"\n" +
-	"target_key\x18\x01 \x01(\tR\ttargetKey\x12K\n" +
+	"target_key\x18\x01 \x01(\tB\x02\x18\x01R\ttargetKey\x12K\n" +
 	"\vobservation\x18\x02 \x01(\x0e2).tolo.observation.v1.FlowObservationStateR\vobservation\x12>\n" +
 	"\ahistory\x18\x03 \x01(\x0e2$.tolo.observation.v1.FlowHistoryTierR\ahistory\x12\x1f\n" +
 	"\vline_points\x18\x04 \x01(\x05R\n" +
 	"linePoints\x12<\n" +
-	"\askipped\x18\x05 \x03(\x0e2\".tolo.observation.v1.FlowJudgementR\askipped\"\xcc\x01\n" +
+	"\askipped\x18\x05 \x03(\x0e2\".tolo.observation.v1.FlowJudgementR\askipped\x12\x1b\n" +
+	"\bpoint_id\x18\x06 \x01(\tH\x00R\apointId\x12\x1b\n" +
+	"\broute_id\x18\a \x01(\tH\x00R\arouteIdB\b\n" +
+	"\x06target\"\xcc\x01\n" +
 	"\vFlowWarning\x128\n" +
 	"\x04code\x18\x01 \x01(\x0e2$.tolo.observation.v1.FlowWarningCodeR\x04code\x12G\n" +
 	"\acontext\x18\x02 \x03(\v2-.tolo.observation.v1.FlowWarning.ContextEntryR\acontext\x1a:\n" +
@@ -4143,6 +4203,10 @@ func file_tolo_observation_v1_observation_proto_init() {
 	file_tolo_observation_v1_observation_proto_msgTypes[39].OneofWrappers = []any{
 		(*FlowTriggerEvidence_PointId)(nil),
 		(*FlowTriggerEvidence_RouteId)(nil),
+	}
+	file_tolo_observation_v1_observation_proto_msgTypes[41].OneofWrappers = []any{
+		(*FlowElementState_PointId)(nil),
+		(*FlowElementState_RouteId)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

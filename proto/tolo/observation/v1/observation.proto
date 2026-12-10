@@ -407,15 +407,20 @@ message FlowTriggerEvidence {
 message FlowFallback {
   FlowFallbackKind kind = 1;
   string reason = 2;
-  repeated string affected_targets = 3;
+  repeated string affected_point_ids = 3;
+  repeated string affected_route_ids = 4;
 }
 
 message FlowElementState {
-  string target_key = 1;
+  string target_key = 1 [deprecated = true];
   FlowObservationState observation = 2;
   FlowHistoryTier history = 3;
   int32 line_points = 4;
   repeated FlowJudgement skipped = 5;
+  oneof target {
+    string point_id = 6;
+    string route_id = 7;
+  }
 }
 
 message FlowWarning {

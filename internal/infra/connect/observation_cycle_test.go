@@ -1494,6 +1494,7 @@ func TestEventOverviewShowsTheElementStatesAndWarningsOfTheLatestCycle(t *testin
 		History:     observationv1.FlowHistoryTier_FLOW_HISTORY_TIER_SHORT,
 		LinePoints:  1,
 		Skipped:     []observationv1.FlowJudgement{observationv1.FlowJudgement_FLOW_JUDGEMENT_SURGE},
+		Target:      &observationv1.FlowElementState_RouteId{RouteId: "r1"},
 	}}
 	if got := overview.GetOverview().GetFlowElementStates(); !slices.EqualFunc(got, wantStates, func(a, b *observationv1.FlowElementState) bool {
 		return proto.Equal(a, b)
@@ -1557,6 +1558,10 @@ func TestEventOverviewShowsWhyTheLatestAndTheLastOptimizedCyclesWereJudged(t *te
 			EdgeId:         proto.String("r1"),
 			MetricValue:    proto.Float64(12.5),
 			ThresholdValue: proto.Float64(8),
+		}, {
+			Source:     flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_DANGER,
+			OccurredAt: firedAt,
+			NodeId:     proto.String("p1"),
 		}},
 		FallbacksApplied: []*flowv1.FallbackRecord{{
 			Kind:            flowv1.FallbackKind_FALLBACK_KIND_INFEASIBLE_LP_RELAXED,
@@ -1568,9 +1573,9 @@ func TestEventOverviewShowsWhyTheLatestAndTheLastOptimizedCyclesWereJudged(t *te
 
 	flow.flow.judgeAs(flowv1.Verdict_VERDICT_SKIPPED_COOLDOWN, &flowv1.Diagnostics{
 		TriggerEvidences: []*flowv1.TriggerEvidence{{
-			Source:     flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_DANGER,
+			Source:     flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_SURGE,
 			OccurredAt: firedAt,
-			NodeId:     proto.String("p1"),
+			EdgeId:     proto.String("r2"),
 		}},
 	})
 	runCycle(time.Now().Add(-time.Minute))
@@ -1589,14 +1594,14 @@ func TestEventOverviewShowsWhyTheLatestAndTheLastOptimizedCyclesWereJudged(t *te
 	}
 
 	wantQueued := []*observationv1.FlowTriggerEvidence{{
-		Source:     observationv1.FlowTriggerEvidenceSource_FLOW_TRIGGER_EVIDENCE_SOURCE_DANGER,
+		Source:     observationv1.FlowTriggerEvidenceSource_FLOW_TRIGGER_EVIDENCE_SOURCE_SURGE,
 		OccurredAt: firedAt,
-		Target:     &observationv1.FlowTriggerEvidence_PointId{PointId: "p1"},
+		Target:     &observationv1.FlowTriggerEvidence_RouteId{RouteId: "r2"},
 	}}
 	if got := latest.GetTriggerEvidences(); !slices.EqualFunc(got, wantQueued, func(a, b *observationv1.FlowTriggerEvidence) bool {
 		return proto.Equal(a, b)
 	}) {
-		t.Errorf("latest evidences = %v, want the queued danger on p1 without values %v", got, wantQueued)
+		t.Errorf("latest evidences = %v, want the surge on r2 held in the queue without values %v", got, wantQueued)
 	}
 
 	optimized := overview.GetOverview().GetLastOptimizedFlowCycle()
@@ -1615,17 +1620,22 @@ func TestEventOverviewShowsWhyTheLatestAndTheLastOptimizedCyclesWereJudged(t *te
 		Target:         &observationv1.FlowTriggerEvidence_RouteId{RouteId: "r1"},
 		MetricValue:    proto.Float64(12.5),
 		ThresholdValue: proto.Float64(8),
+	}, {
+		Source:     observationv1.FlowTriggerEvidenceSource_FLOW_TRIGGER_EVIDENCE_SOURCE_DANGER,
+		OccurredAt: firedAt,
+		Target:     &observationv1.FlowTriggerEvidence_PointId{PointId: "p1"},
 	}}
 	if got := optimized.GetTriggerEvidences(); !slices.EqualFunc(got, wantFired, func(a, b *observationv1.FlowTriggerEvidence) bool {
 		return proto.Equal(a, b)
 	}) {
-		t.Errorf("last optimized evidences = %v, want the surge on r1 %v", got, wantFired)
+		t.Errorf("last optimized evidences = %v, want the surge on r1 and the danger flag on p1 fired in the cycle %v", got, wantFired)
 	}
 
 	wantFallbacks := []*observationv1.FlowFallback{{
-		Kind:            observationv1.FlowFallbackKind_FLOW_FALLBACK_KIND_INFEASIBLE_LP_RELAXED,
-		Reason:          "raised capacity hint on r1",
-		AffectedTargets: []string{"r1"},
+		Kind:             observationv1.FlowFallbackKind_FLOW_FALLBACK_KIND_INFEASIBLE_LP_RELAXED,
+		Reason:           "raised capacity hint on r1",
+		AffectedPointIds: nil,
+		AffectedRouteIds: []string{"r1"},
 	}}
 	if got := optimized.GetFallbacks(); !slices.EqualFunc(got, wantFallbacks, func(a, b *observationv1.FlowFallback) bool {
 		return proto.Equal(a, b)
