@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS optimization_results_event_id_optimized_idx;

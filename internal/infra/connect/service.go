@@ -363,18 +363,32 @@ func (s *StatusQueryService) GetEventOverview(
 		return nil, clientError(ctx, err)
 	}
 
-	elementStates, warnings, err := newProtoFlowDiagnostics(overview.Diagnostics)
+	elementStates, warnings, err := newProtoFlowDiagnostics(overview.Latest)
 	if err != nil {
 		return nil, clientError(ctx, err)
 	}
 
+	var cycles [2]*observationv1.FlowCycle
+
+	for i, outcome := range []*domain.OptimizationOutcome{overview.Latest, overview.LastOptimized} {
+		if outcome == nil {
+			continue
+		}
+
+		if cycles[i], err = newProtoFlowCycle(*outcome); err != nil {
+			return nil, clientError(ctx, err)
+		}
+	}
+
 	return &observationv1.GetEventOverviewResponse{
 		Overview: &observationv1.EventOverview{
-			Snapshot:          newProtoSnapshot(overview.Snapshot),
-			Risks:             nil,
-			DangerFlags:       nil,
-			FlowElementStates: elementStates,
-			FlowWarnings:      warnings,
+			Snapshot:               newProtoSnapshot(overview.Snapshot),
+			Risks:                  nil,
+			DangerFlags:            nil,
+			FlowElementStates:      elementStates,
+			FlowWarnings:           warnings,
+			LatestFlowCycle:        cycles[0],
+			LastOptimizedFlowCycle: cycles[1],
 		},
 	}, nil
 }

@@ -514,6 +514,8 @@ func mean(values []float64) float64 {
 	return sum / float64(len(values))
 }
 
+const VerdictOptimized = "VERDICT_OPTIMIZED"
+
 type OptimizationOutcome struct {
 	SnapshotID         string
 	ServerTime         time.Time

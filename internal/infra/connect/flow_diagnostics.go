@@ -3,21 +3,93 @@ package connect
 import (
 	"fmt"
 	"strconv"
+	"strings"
+
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
 	observationv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1"
+	"github.com/pj-hoakari/tolo-observation/internal/domain"
 )
 
-func newProtoFlowDiagnostics(
-	raw []byte,
-) ([]*observationv1.FlowElementState, []*observationv1.FlowWarning, error) {
-	if raw == nil {
-		return nil, nil, nil
+func decodeFlowDiagnostics(outcome *domain.OptimizationOutcome) (*flowv1.Diagnostics, error) {
+	diagnostics := new(flowv1.Diagnostics)
+	if outcome == nil || outcome.Diagnostics == nil {
+		return diagnostics, nil
 	}
 
-	diagnostics := new(flowv1.Diagnostics)
-	if err := storedProtoJSON.Unmarshal(raw, diagnostics); err != nil {
-		return nil, nil, fmt.Errorf("decode flow diagnostics: %w", err)
+	if err := storedProtoJSON.Unmarshal(outcome.Diagnostics, diagnostics); err != nil {
+		return nil, fmt.Errorf("decode flow diagnostics: %w", err)
+	}
+
+	return diagnostics, nil
+}
+
+func newProtoFlowCycle(outcome domain.OptimizationOutcome) (*observationv1.FlowCycle, error) {
+	diagnostics, err := decodeFlowDiagnostics(&outcome)
+	if err != nil {
+		return nil, err
+	}
+
+	evidences := make([]*observationv1.FlowTriggerEvidence, 0, len(diagnostics.GetTriggerEvidences()))
+	for _, evidence := range diagnostics.GetTriggerEvidences() {
+		converted := &observationv1.FlowTriggerEvidence{
+			Source: flowEnum[observationv1.FlowTriggerEvidenceSource](
+				evidence.GetSource().String(), observationv1.FlowTriggerEvidenceSource_value),
+			OccurredAt:     evidence.GetOccurredAt(),
+			Target:         nil,
+			MetricValue:    evidence.MetricValue,
+			ThresholdValue: evidence.ThresholdValue,
+			DurationMin:    evidence.DurationMin,
+			Queued:         queuedFlowEvidence(evidence),
+		}
+
+		switch {
+		case evidence.EdgeId != nil:
+			converted.Target = &observationv1.FlowTriggerEvidence_RouteId{RouteId: evidence.GetEdgeId()}
+		case evidence.NodeId != nil:
+			converted.Target = &observationv1.FlowTriggerEvidence_PointId{PointId: evidence.GetNodeId()}
+		}
+
+		evidences = append(evidences, converted)
+	}
+
+	fallbacks := make([]*observationv1.FlowFallback, 0, len(diagnostics.GetFallbacksApplied()))
+	for _, fallback := range diagnostics.GetFallbacksApplied() {
+		converted := &observationv1.FlowFallback{
+			Kind:             flowEnum[observationv1.FlowFallbackKind](fallback.GetKind().String(), observationv1.FlowFallbackKind_value),
+			Reason:           fallback.GetReason(),
+			AffectedPointIds: nil,
+			AffectedRouteIds: nil,
+		}
+
+		for _, key := range fallback.GetAffectedTargets() {
+			pointID, routeID := flowTarget(key)
+			switch {
+			case pointID != "":
+				converted.AffectedPointIds = append(converted.AffectedPointIds, pointID)
+			case routeID != "":
+				converted.AffectedRouteIds = append(converted.AffectedRouteIds, routeID)
+			}
+		}
+
+		fallbacks = append(fallbacks, converted)
+	}
+
+	return &observationv1.FlowCycle{
+		Verdict:          flowEnum[observationv1.FlowVerdict](outcome.Verdict, observationv1.FlowVerdict_value),
+		JudgedAt:         timestamppb.New(outcome.ServerTime),
+		TriggerEvidences: evidences,
+		Fallbacks:        fallbacks,
+	}, nil
+}
+
+func newProtoFlowDiagnostics(
+	outcome *domain.OptimizationOutcome,
+) ([]*observationv1.FlowElementState, []*observationv1.FlowWarning, error) {
+	diagnostics, err := decodeFlowDiagnostics(outcome)
+	if err != nil {
+		return nil, nil, err
 	}
 
 	states := make([]*observationv1.FlowElementState, 0, len(diagnostics.GetElementStates()))
@@ -27,14 +99,26 @@ func newProtoFlowDiagnostics(
 			skipped = append(skipped, flowEnum[observationv1.FlowJudgement](judgement.String(), observationv1.FlowJudgement_value))
 		}
 
-		states = append(states, &observationv1.FlowElementState{
-			TargetKey: record.GetTargetKey(),
+		state := &observationv1.FlowElementState{
+			TargetKey: record.GetTargetKey(), //nolint:staticcheck // deprecated but still filled for clients that read it.
 			Observation: flowEnum[observationv1.FlowObservationState](
 				record.GetObservation().String(), observationv1.FlowObservationState_value),
 			History:    flowEnum[observationv1.FlowHistoryTier](record.GetHistory().String(), observationv1.FlowHistoryTier_value),
 			LinePoints: record.GetLinePoints(),
 			Skipped:    skipped,
-		})
+			Target:     nil,
+		}
+
+		switch pointID, routeID := flowTarget(record.GetTargetKey()); {
+		case pointID != "":
+			state.Target = &observationv1.FlowElementState_PointId{PointId: pointID}
+		case routeID != "":
+			state.Target = &observationv1.FlowElementState_RouteId{RouteId: routeID}
+		default:
+			continue
+		}
+
+		states = append(states, state)
 	}
 
 	warnings := make([]*observationv1.FlowWarning, 0, len(diagnostics.GetWarnings()))
@@ -51,6 +135,34 @@ func newProtoFlowDiagnostics(
 	}
 
 	return states, warnings, nil
+}
+
+func flowTarget(key string) (pointID, routeID string) {
+	if id, ok := strings.CutPrefix(key, "node:"); ok {
+		return id, ""
+	}
+
+	return "", strings.TrimPrefix(key, "edge:")
+}
+
+func queuedFlowEvidence(evidence *flowv1.TriggerEvidence) bool {
+	if evidence.Queued != nil {
+		return evidence.GetQueued()
+	}
+
+	switch evidence.GetSource() {
+	case flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_SURGE,
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_HIGH_STAGNATION,
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_PUNCTURE:
+		return evidence.MetricValue == nil
+	case flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_UNSPECIFIED,
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_DANGER,
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY,
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED:
+		return false
+	}
+
+	return false
 }
 
 func flowEnum[T ~int32](name string, values map[string]int32) T {

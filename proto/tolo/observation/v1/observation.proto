@@ -381,14 +381,47 @@ message EventOverview {
   repeated tolo.kernel.v1.DangerFlag danger_flags = 3;
   repeated FlowElementState flow_element_states = 4;
   repeated FlowWarning flow_warnings = 5;
+  FlowCycle latest_flow_cycle = 6;
+  FlowCycle last_optimized_flow_cycle = 7;
+}
+
+message FlowCycle {
+  FlowVerdict verdict = 1;
+  google.protobuf.Timestamp judged_at = 2;
+  repeated FlowTriggerEvidence trigger_evidences = 3;
+  repeated FlowFallback fallbacks = 4;
+}
+
+message FlowTriggerEvidence {
+  FlowTriggerEvidenceSource source = 1;
+  google.protobuf.Timestamp occurred_at = 2;
+  oneof target {
+    string point_id = 3;
+    string route_id = 4;
+  }
+  optional double metric_value = 5;
+  optional double threshold_value = 6;
+  optional double duration_min = 7;
+  bool queued = 8;
+}
+
+message FlowFallback {
+  FlowFallbackKind kind = 1;
+  string reason = 2;
+  repeated string affected_point_ids = 3;
+  repeated string affected_route_ids = 4;
 }
 
 message FlowElementState {
-  string target_key = 1;
+  string target_key = 1 [deprecated = true];
   FlowObservationState observation = 2;
   FlowHistoryTier history = 3;
   int32 line_points = 4;
   repeated FlowJudgement skipped = 5;
+  oneof target {
+    string point_id = 6;
+    string route_id = 7;
+  }
 }
 
 message FlowWarning {
@@ -435,6 +468,48 @@ enum FlowWarningCode {
   FLOW_WARNING_CODE_LOW_CONFIDENCE_PROPOSAL = 10;
   FLOW_WARNING_CODE_INSUFFICIENT_WINDOW_SAMPLES = 11;
   FLOW_WARNING_CODE_PARTIAL_COMBINED_TRIGGER = 14;
+}
+
+enum FlowVerdict {
+  FLOW_VERDICT_UNSPECIFIED = 0;
+  FLOW_VERDICT_OPTIMIZED = 1;
+  FLOW_VERDICT_QUEUED = 2;
+  FLOW_VERDICT_SKIPPED_NO_TRIGGER = 3;
+  FLOW_VERDICT_SKIPPED_COOLDOWN = 4;
+  FLOW_VERDICT_SKIPPED_WARMUP = 5;
+  FLOW_VERDICT_SKIPPED_TIME = 6;
+  FLOW_VERDICT_ERROR_SIZE_EXCEEDED = 7;
+  FLOW_VERDICT_ERROR_INVALID_INPUT = 8;
+}
+
+enum FlowTriggerEvidenceSource {
+  FLOW_TRIGGER_EVIDENCE_SOURCE_UNSPECIFIED = 0;
+  FLOW_TRIGGER_EVIDENCE_SOURCE_SURGE = 1;
+  FLOW_TRIGGER_EVIDENCE_SOURCE_HIGH_STAGNATION = 2;
+  FLOW_TRIGGER_EVIDENCE_SOURCE_PUNCTURE = 3;
+  FLOW_TRIGGER_EVIDENCE_SOURCE_DANGER = 4;
+  reserved 5;
+  reserved "FLOW_TRIGGER_EVIDENCE_SOURCE_QUEUE_SCORE";
+  FLOW_TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY = 6;
+  FLOW_TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED = 7;
+}
+
+enum FlowFallbackKind {
+  FLOW_FALLBACK_KIND_UNSPECIFIED = 0;
+  FLOW_FALLBACK_KIND_REFERENCE_USED = 1;
+  FLOW_FALLBACK_KIND_DEFAULT_ETA_USED = 2;
+  FLOW_FALLBACK_KIND_PERCENTILE_DEGRADED = 3;
+  FLOW_FALLBACK_KIND_DIRECTION_PROPOSAL_HELD = 4;
+  FLOW_FALLBACK_KIND_PHASE2_SKIPPED = 5;
+  FLOW_FALLBACK_KIND_BUDGET_EXTENDED = 6;
+  FLOW_FALLBACK_KIND_FORECAST_PRIOR_DEGRADED = 7;
+  FLOW_FALLBACK_KIND_FORECAST_ARC_IMPUTED = 8;
+  FLOW_FALLBACK_KIND_INFEASIBLE_LP_RELAXED = 9;
+  FLOW_FALLBACK_KIND_DETOUR_TRUNCATED = 10;
+  FLOW_FALLBACK_KIND_LP_INFEASIBLE_HELD = 11;
+  FLOW_FALLBACK_KIND_GREEDY_NO_IMPROVEMENT = 12;
+  FLOW_FALLBACK_KIND_LOCALIZATION_CAPPED = 13;
+  FLOW_FALLBACK_KIND_RESTRICTION_PROPOSED = 14;
 }
 
 enum EventType {

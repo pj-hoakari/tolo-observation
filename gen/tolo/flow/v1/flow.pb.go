@@ -1248,6 +1248,7 @@ const (
 	TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_PUNCTURE        TriggerEvidenceSource = 3
 	TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_DANGER          TriggerEvidenceSource = 4
 	TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY TriggerEvidenceSource = 6
+	TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED   TriggerEvidenceSource = 7
 )
 
 // Enum value maps for TriggerEvidenceSource.
@@ -1259,6 +1260,7 @@ var (
 		3: "TRIGGER_EVIDENCE_SOURCE_PUNCTURE",
 		4: "TRIGGER_EVIDENCE_SOURCE_DANGER",
 		6: "TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY",
+		7: "TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED",
 	}
 	TriggerEvidenceSource_value = map[string]int32{
 		"TRIGGER_EVIDENCE_SOURCE_UNSPECIFIED":     0,
@@ -1267,6 +1269,7 @@ var (
 		"TRIGGER_EVIDENCE_SOURCE_PUNCTURE":        3,
 		"TRIGGER_EVIDENCE_SOURCE_DANGER":          4,
 		"TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY": 6,
+		"TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED":   7,
 	}
 )
 
@@ -6679,6 +6682,7 @@ type TriggerEvidence struct {
 	MetricValue    *float64               `protobuf:"fixed64,5,opt,name=metric_value,json=metricValue,proto3,oneof" json:"metric_value,omitempty"`
 	ThresholdValue *float64               `protobuf:"fixed64,6,opt,name=threshold_value,json=thresholdValue,proto3,oneof" json:"threshold_value,omitempty"`
 	DurationMin    *float64               `protobuf:"fixed64,7,opt,name=duration_min,json=durationMin,proto3,oneof" json:"duration_min,omitempty"`
+	Queued         *bool                  `protobuf:"varint,8,opt,name=queued,proto3,oneof" json:"queued,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -6760,6 +6764,13 @@ func (x *TriggerEvidence) GetDurationMin() float64 {
 		return *x.DurationMin
 	}
 	return 0
+}
+
+func (x *TriggerEvidence) GetQueued() bool {
+	if x != nil && x.Queued != nil {
+		return *x.Queued
+	}
+	return false
 }
 
 type FallbackRecord struct {
@@ -7503,7 +7514,7 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"\ahistory\x18\x03 \x01(\x0e2\x19.tolo.flow.v1.HistoryTierR\ahistory\x12\x1f\n" +
 	"\vline_points\x18\x04 \x01(\x05R\n" +
 	"linePoints\x121\n" +
-	"\askipped\x18\x05 \x03(\x0e2\x17.tolo.flow.v1.JudgementR\askipped\"\x93\x03\n" +
+	"\askipped\x18\x05 \x03(\x0e2\x17.tolo.flow.v1.JudgementR\askipped\"\xbb\x03\n" +
 	"\x0fTriggerEvidence\x12;\n" +
 	"\x06source\x18\x01 \x01(\x0e2#.tolo.flow.v1.TriggerEvidenceSourceR\x06source\x12;\n" +
 	"\voccurred_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
@@ -7512,14 +7523,16 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"\anode_id\x18\x04 \x01(\tH\x01R\x06nodeId\x88\x01\x01\x12&\n" +
 	"\fmetric_value\x18\x05 \x01(\x01H\x02R\vmetricValue\x88\x01\x01\x12,\n" +
 	"\x0fthreshold_value\x18\x06 \x01(\x01H\x03R\x0ethresholdValue\x88\x01\x01\x12&\n" +
-	"\fduration_min\x18\a \x01(\x01H\x04R\vdurationMin\x88\x01\x01B\n" +
+	"\fduration_min\x18\a \x01(\x01H\x04R\vdurationMin\x88\x01\x01\x12\x1b\n" +
+	"\x06queued\x18\b \x01(\bH\x05R\x06queued\x88\x01\x01B\n" +
 	"\n" +
 	"\b_edge_idB\n" +
 	"\n" +
 	"\b_node_idB\x0f\n" +
 	"\r_metric_valueB\x12\n" +
 	"\x10_threshold_valueB\x0f\n" +
-	"\r_duration_min\"\x83\x01\n" +
+	"\r_duration_minB\t\n" +
+	"\a_queued\"\x83\x01\n" +
 	"\x0eFallbackRecord\x12.\n" +
 	"\x04kind\x18\x01 \x01(\x0e2\x1a.tolo.flow.v1.FallbackKindR\x04kind\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12)\n" +
@@ -7667,14 +7680,15 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"$WARNING_CODE_LOW_CONFIDENCE_PROPOSAL\x10\n" +
 	"\x12,\n" +
 	"(WARNING_CODE_INSUFFICIENT_WINDOW_SAMPLES\x10\v\x12)\n" +
-	"%WARNING_CODE_PARTIAL_COMBINED_TRIGGER\x10\x0e\"\x04\b\f\x10\f\"\x04\b\r\x10\r*!WARNING_CODE_SURGE_PROXY_FALLBACK*&WARNING_CODE_DEGRADED_COMBINED_TRIGGER*\xb2\x02\n" +
+	"%WARNING_CODE_PARTIAL_COMBINED_TRIGGER\x10\x0e\"\x04\b\f\x10\f\"\x04\b\r\x10\r*!WARNING_CODE_SURGE_PROXY_FALLBACK*&WARNING_CODE_DEGRADED_COMBINED_TRIGGER*\xdd\x02\n" +
 	"\x15TriggerEvidenceSource\x12'\n" +
 	"#TRIGGER_EVIDENCE_SOURCE_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dTRIGGER_EVIDENCE_SOURCE_SURGE\x10\x01\x12+\n" +
 	"'TRIGGER_EVIDENCE_SOURCE_HIGH_STAGNATION\x10\x02\x12$\n" +
 	" TRIGGER_EVIDENCE_SOURCE_PUNCTURE\x10\x03\x12\"\n" +
 	"\x1eTRIGGER_EVIDENCE_SOURCE_DANGER\x10\x04\x12+\n" +
-	"'TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY\x10\x06\"\x04\b\x05\x10\x05*#TRIGGER_EVIDENCE_SOURCE_QUEUE_SCORE*\xc8\x04\n" +
+	"'TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY\x10\x06\x12)\n" +
+	"%TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED\x10\a\"\x04\b\x05\x10\x05*#TRIGGER_EVIDENCE_SOURCE_QUEUE_SCORE*\xc8\x04\n" +
 	"\fFallbackKind\x12\x1d\n" +
 	"\x19FALLBACK_KIND_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cFALLBACK_KIND_REFERENCE_USED\x10\x01\x12\"\n" +
