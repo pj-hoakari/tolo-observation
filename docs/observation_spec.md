@@ -44,7 +44,7 @@ package: `tolo.observation.v1`
 | RPC | 説明（ユビキタス言語） | 呼び出し元 | 認可 | 関連ドメインイベント |
 |---|---|---|---|---|
 | GetGuestSnapshot | その時点のゲスト向け状況を集約して返す。通常経路は Guest Service への push であり、本 RPC は push 欠落時の復旧・突き合わせ用 | Guest Service（復旧時のみ） | サービス間（token_use=service） | （復旧用参照） |
-| GetEventOverview | スタッフ向けの詳細状況（スナップショット・提案・危険フラグ・行列状態）を返す | スタッフアプリ | `event_access` + events.read | （参照のみ） |
+| GetEventOverview | スタッフ向けの詳細状況（スナップショット・提案・危険フラグ・行列状態・流れの判定とその理由）を返す | スタッフアプリ | `event_access` + events.read | （参照のみ） |
 
 ### 観測設定値
 
@@ -348,8 +348,61 @@ message EventOverview {
   tolo.kernel.v1.ObservationSnapshot snapshot = 1;
   repeated tolo.kernel.v1.RiskLocation risks = 2;
   repeated tolo.kernel.v1.DangerFlag danger_flags = 3;
+  repeated FlowElementState flow_element_states = 4;  // 最新の判定の観測要素ごとの状態
+  repeated FlowWarning flow_warnings = 5;             // 最新の判定の警告
+  FlowCycle latest_flow_cycle = 6;                    // 最新の判定。判定がまだなければ未設定
+  FlowCycle last_optimized_flow_cycle = 7;            // 提案を出した最後の判定。なければ未設定
   // 提案・行列状態のフィールドは意図的に未宣言（参考 proto の範囲外とし、実装フェーズで宣言する）
   // 宣言するときも tolo.flow.v1／tolo.line.v1 の型は使わない（本 RPC は Service Gateway を経由してスタッフアプリへ返す）
+}
+
+// 観測要素ごとの状態。Flow の ElementStateRecord を写し、target_key をポイントかルートの識別子へ戻す
+message FlowElementState {
+  string target_key = 1 [deprecated = true];      // Flow の target_key（edge:<id>／node:<id>）そのまま。非推奨だが値は入れる
+  FlowObservationState observation = 2;
+  FlowHistoryTier history = 3;
+  int32 line_points = 4;
+  repeated FlowJudgement skipped = 5;
+  oneof target {
+    string point_id = 6;
+    string route_id = 7;
+  }
+}
+
+// 警告。Flow の Warning を写し、context の値は文字列にする
+message FlowWarning {
+  FlowWarningCode code = 1;
+  map<string, string> context = 2;
+}
+
+// 流れの判定 1 回分の結果と理由。Flow の応答の verdict と診断から写す
+message FlowCycle {
+  FlowVerdict verdict = 1;                        // Flow の Verdict と同じ値の並び（FLOW_ を前に付ける）
+  google.protobuf.Timestamp judged_at = 2;        // 判定に使ったスナップショットの窓の終わり（Flow の server_time）
+  repeated FlowTriggerEvidence trigger_evidences = 3;
+  repeated FlowFallback fallbacks = 4;
+}
+
+// 判定の根拠。Flow の TriggerEvidence を写し、エッジとノードの識別子をルートとポイントの識別子へ戻す
+message FlowTriggerEvidence {
+  FlowTriggerEvidenceSource source = 1;           // Flow の TriggerEvidenceSource と同じ値の並び
+  google.protobuf.Timestamp occurred_at = 2;
+  oneof target {
+    string point_id = 3;
+    string route_id = 4;
+  }
+  optional double metric_value = 5;               // 観測値。キューにあったトリガーでは未設定
+  optional double threshold_value = 6;
+  optional double duration_min = 7;
+  bool queued = 8;                                // 判定の時点で Flow のキューにあったトリガー。occurred_at は最後に発火した時刻
+}
+
+// 適用したフォールバック。Flow の FallbackRecord を写し、affected_targets をポイントとルートの識別子へ戻す
+message FlowFallback {
+  FlowFallbackKind kind = 1;                      // Flow の FallbackKind と同じ値の並び
+  string reason = 2;
+  repeated string affected_point_ids = 3;
+  repeated string affected_route_ids = 4;
 }
 
 // ---- 観測設定値 ----
@@ -387,8 +440,13 @@ message UpdateObservationSettingsResponse {
 - 自テナントの計測値のみ収集・永続化（クロステナント集約は参照値集約が担う）
 - 永続化先は PostgreSQL の時系列テーブル（パーティション分割）とし、本コンテキスト内部の実装詳細とする
   列指向 DWH（BigQuery／ClickHouse 等）への移行の余地は残し、分岐条件を超えたときに検討する。分岐条件の初期値は「履歴切り出しクエリの p95 が数百 ms を超える、または対象テーブルが数億行規模に達する」のいずれかとし、実測にもとづき運用で調整する
-  格納対象: 計測値、観測スナップショット、最適化履歴（提案・判定）、検知状態、行列状態、フィードバック値、Flow の診断のうち観測要素ごとの状態と警告（ADR-0131）
+  格納対象: 計測値、観測スナップショット、最適化履歴（提案・判定）、検知状態、行列状態、フィードバック値、Flow の診断（観測要素ごとの状態、警告、判定の根拠、適用したフォールバック。ADR-0131、ADR-0150）
   tenant_id／event_id で分割し、保護境界の強制点を本サービスに集約する
+- `GetEventOverview` は、Flow の判定を最新のものと、提案を出した（verdict が OPTIMIZED の）最後のものの 2 つ返す（ADR-0150）。最新の判定が提案を出したものなら 2 つは同じ判定を指す
+  管理画面で発火した理由と発火しなかった理由を読めるように、判定の根拠とフォールバックは Flow の診断の値を写す。キューにあったトリガーは観測値としきい値を持たない（Flow Control）
+  Flow のエッジとノードの識別子、`target_key`、`affected_targets` は、ルートとポイントの識別子へ戻して返す（ADR-0076）。`node:<id>` はポイント、`edge:<id>` と接頭辞のない識別子はルートとし、識別子が空のものは返さない
+  `FlowTriggerEvidence.queued` は Flow の `TriggerEvidence.queued` を写す。Flow の診断がこの欄を持たないときは、観測値を持たない急増、停滞警戒、パンクを `queued` とし、危険フラグ、`QUEUE_DIVERSITY`、`QUEUE_EXPIRED` は `queued` としない。発火したか保留したかは `queued` と判定の `verdict` から読む
+  観測要素ごとの状態と警告は最新の判定のものだけを返す
 - Flow／Line への履歴の切り出し・同梱は本サービスの責務。Flow へは同一イベントの観測値から計算した統計と時系列（`OptimizeRequest.history_digest`）と前回の最適化結果（`previous_result`）を、Line へは履歴一式（`GuideQueuesRequest.history`）を渡す
   Flow／Line は永続化層を直接参照しない
 - 観測設定値（`ObservationSettings`）はイベント単位で本サービスが持つ。`history_window_days` は Flow／Line へ同梱する履歴を切り出す期間、`event_type` はイベントの性質を表す
