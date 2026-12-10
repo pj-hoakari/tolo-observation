@@ -381,6 +381,7 @@ message FlowCycle {
   google.protobuf.Timestamp judged_at = 2;        // 判定に使ったスナップショットの窓の終わり（Flow の server_time）
   repeated FlowTriggerEvidence trigger_evidences = 3;
   repeated FlowFallback fallbacks = 4;
+  optional double reproduction_error = 5;         // 需要の推定から再現した流量と観測流量のずれ（観測流量に対する比）。Flow の feedback_values.forecast_summary.reproduction_error。需要予測のサマリがない判定では未設定
 }
 
 // 判定の根拠。Flow の TriggerEvidence を写し、エッジとノードの識別子をルートとポイントの識別子へ戻す
@@ -440,13 +441,14 @@ message UpdateObservationSettingsResponse {
 - 自テナントの計測値のみ収集・永続化（クロステナント集約は参照値集約が担う）
 - 永続化先は PostgreSQL の時系列テーブル（パーティション分割）とし、本コンテキスト内部の実装詳細とする
   列指向 DWH（BigQuery／ClickHouse 等）への移行の余地は残し、分岐条件を超えたときに検討する。分岐条件の初期値は「履歴切り出しクエリの p95 が数百 ms を超える、または対象テーブルが数億行規模に達する」のいずれかとし、実測にもとづき運用で調整する
-  格納対象: 計測値、観測スナップショット、最適化履歴（提案・判定）、検知状態、行列状態、フィードバック値、Flow の診断（観測要素ごとの状態、警告、判定の根拠、適用したフォールバック。ADR-0131、ADR-0150）
+  格納対象: 計測値、観測スナップショット、最適化履歴（提案・判定）、検知状態、行列状態、フィードバック値（ADR-0153）、Flow の診断（観測要素ごとの状態、警告、判定の根拠、適用したフォールバック。ADR-0131、ADR-0150）
   tenant_id／event_id で分割し、保護境界の強制点を本サービスに集約する
 - `GetEventOverview` は、Flow の判定を最新のものと、提案を出した（verdict が OPTIMIZED の）最後のものの 2 つ返す（ADR-0150）。最新の判定が提案を出したものなら 2 つは同じ判定を指す
   管理画面で発火した理由と発火しなかった理由を読めるように、判定の根拠とフォールバックは Flow の診断の値を写す。キューにあったトリガーは観測値としきい値を持たない（Flow Control）
   Flow のエッジとノードの識別子、`target_key`、`affected_targets` は、ルートとポイントの識別子へ戻して返す（ADR-0076）。`node:<id>` はポイント、`edge:<id>` と接頭辞のない識別子はルートとし、識別子が空のものは返さない
   `FlowTriggerEvidence.queued` は Flow の `TriggerEvidence.queued` を写す。Flow の診断がこの欄を持たないときは、観測値を持たない急増、停滞警戒、パンクを `queued` とし、危険フラグ、`QUEUE_DIVERSITY`、`QUEUE_EXPIRED` は `queued` としない。発火したか保留したかは `queued` と判定の `verdict` から読む
   観測要素ごとの状態と警告は最新の判定のものだけを返す
+  `FlowCycle.reproduction_error` は保存した Flow のフィードバック値の `forecast_summary.reproduction_error` を写す（ADR-0153）。Flow は残差で推定を縮退させず、本サービスもしきい値で判定せずに値のまま返す。需要予測のサマリは提案を出した判定にだけあるため、提案を出さなかった判定では未設定になる
 - Flow／Line への履歴の切り出し・同梱は本サービスの責務。Flow へは同一イベントの観測値から計算した統計と時系列（`OptimizeRequest.history_digest`）と前回の最適化結果（`previous_result`）を、Line へは履歴一式（`GuideQueuesRequest.history`）を渡す
   Flow／Line は永続化層を直接参照しない
 - 観測設定値（`ObservationSettings`）はイベント単位で本サービスが持つ。`history_window_days` は Flow／Line へ同梱する履歴を切り出す期間、`event_type` はイベントの性質を表す
