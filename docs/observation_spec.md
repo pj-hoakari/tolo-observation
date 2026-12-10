@@ -463,7 +463,7 @@ message UpdateObservationSettingsResponse {
   入退出点は、共有カーネルの `Point.boundary` を Flow の `Node.boundary` へそのまま写す。入退出点の開閉は `boundary.active` で伝え、`Node.enabled`（ノード自体の有効無効）には反映しない
 - Flow／Line の型（`tolo.flow.v1`／`tolo.line.v1`）を使うのは本サービスだけである。本サービスは Flow／Line と他サービスの間の腐敗防止層として、次の経路で型を変換する
   - Operation.RequestProposalDelivery: Flow の最適化結果（`OptimizeResponse.optimization_result`）を `tolo.operation.v1.FlowProposals` へ、Line の応答（`GuideQueuesResponse`）を `tolo.operation.v1.LineGuidance` へ変換する。Line の `guest_digest` は含めない
-  - Operation.RecordFeedbackValues: Flow のフィードバック値（`OptimizeResponse.feedback_values`）を `tolo.operation.v1.FeedbackValues` へ変換する
+  - Operation.RecordFeedbackValues: Flow のフィードバック値（`OptimizeResponse.feedback_values`）を `tolo.operation.v1.FeedbackValues` へ変換する。`feedback_values` のない応答では呼ばない（ADR-0156）
   - Reference Aggregation.GetReferenceValues: 応答の `tolo.refagg.v1.ReferenceValue` を Flow の参照値（`OptimizeRequest.references`）へ変換する
   変換では、Flow／Line の識別子（ノード・エッジ）をグラフ要素の識別子（`point_id`／`route_id`）へ、エッジ端点の向きをルートの from→to の向きへ戻す
   変換で値が落ちても、受け手の型は変わらないためエラーにならない。Flow／Line の enum の値がすべて変換先を持つことを、descriptor から値を列挙して確かめるテストを本サービスに置く
