@@ -27,11 +27,23 @@ const (
 	minArcHistorySpan        = 4 * time.Hour
 )
 
-type FlowControlClient struct {
-	client flowv1connect.FlowControlServiceClient
+// FlowControlConfig carries the resolved values this service sends to Flow
+// Control in every Optimize request. The default holds the production values.
+type FlowControlConfig struct {
+	HighStagnationDurationMin float64
 }
 
-func NewFlowControlClient(baseURL string) *FlowControlClient {
+// DefaultFlowControlConfig returns the production values.
+func DefaultFlowControlConfig() FlowControlConfig {
+	return FlowControlConfig{HighStagnationDurationMin: 5}
+}
+
+type FlowControlClient struct {
+	client flowv1connect.FlowControlServiceClient
+	config FlowControlConfig
+}
+
+func NewFlowControlClient(baseURL string, config FlowControlConfig) *FlowControlClient {
 	protocols := new(http.Protocols)
 	protocols.SetHTTP2(true)
 	protocols.SetUnencryptedHTTP2(true)
@@ -40,6 +52,7 @@ func NewFlowControlClient(baseURL string) *FlowControlClient {
 
 	return &FlowControlClient{
 		client: flowv1connect.NewFlowControlServiceClient(connectrpc.NewClient(connecthttp.NewTransport(httpClient, baseURL, connecthttp.WithGRPC()))),
+		config: config,
 	}
 }
 
@@ -47,7 +60,7 @@ func (c *FlowControlClient) Optimize(
 	ctx context.Context,
 	input application.OptimizeInput,
 ) (domain.OptimizationOutcome, error) {
-	req, err := newOptimizeRequest(input)
+	req, err := newOptimizeRequest(input, c.config)
 	if err != nil {
 		return domain.OptimizationOutcome{}, err
 	}
@@ -96,7 +109,7 @@ func (c *FlowControlClient) Optimize(
 	return outcome, nil
 }
 
-func newOptimizeRequest(input application.OptimizeInput) (*flowv1.OptimizeRequest, error) {
+func newOptimizeRequest(input application.OptimizeInput, config FlowControlConfig) (*flowv1.OptimizeRequest, error) {
 	snapshot := input.Snapshot
 	resolution := func(anchor domain.GraphAnchor) *int32 {
 		return proto.Int32(int32(max(snapshot.Resolutions[anchor], snapshot.WindowEnd.Sub(snapshot.WindowStart)).Seconds()))
@@ -139,7 +152,7 @@ func newOptimizeRequest(input application.OptimizeInput) (*flowv1.OptimizeReques
 		References:     new(flowv1.Reference),
 		PreviousResult: previousResult,
 		Events:         flowEvents(input.SensorSetChanges, nodes, edges),
-		Config:         defaultFlowConfig(),
+		Config:         defaultFlowConfig(config),
 		ServerTime:     timestamppb.New(input.ServerTime),
 	}, nil
 }
@@ -445,10 +458,10 @@ func flowHistoryDigest(
 	return digest
 }
 
-func defaultFlowConfig() *flowv1.ResolvedConfig {
+func defaultFlowConfig(config FlowControlConfig) *flowv1.ResolvedConfig {
 	return &flowv1.ResolvedConfig{
 		SurgeRateThresholdPercentPerMin: proto.Float64(5),
-		HighStagnationDurationMin:       proto.Float64(5),
+		HighStagnationDurationMin:       proto.Float64(config.HighStagnationDurationMin),
 		Beta:                            proto.Float64(1),
 		MinWindowSamples:                proto.Int32(5),
 		CooldownDurationMin:             proto.Float64(60),

@@ -158,7 +158,7 @@ func newObservationFlowWithCycles(
 
 	cycle := application.NewObservationCycle(
 		graphs,
-		NewFlowControlClient(flowURL),
+		NewFlowControlClient(flowURL, DefaultFlowControlConfig()),
 		NewOperationClient(http.DefaultClient, operationURL),
 		devices,
 		holds,
