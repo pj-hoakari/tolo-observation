@@ -23,7 +23,7 @@ package: `tolo.observation.v1`
 | RegisterEdgeDevice | エッジ端末を登録する。観測点は登録しない。観測ページ端末は観測点0個で登録し、観測点は AddObservationPoint で追加する。カメラ端末は観測ページ端末1つを紐づけ先として指定する | 管理 UI（オーナー／スタッフ） | `event_access` + events.manage | EdgeDeviceRegistered／CameraLinked |
 | UnregisterEdgeDevice | エッジ端末を登録解除する。撤去した端末を運用から外す操作。観測ページ端末の配下観測点は観測不能化する。カメラ端末の登録解除では、BFF が先に IdP のデバイス認可失効を記録してから登録解除を確定する | 管理 UI（オーナー／スタッフ） | `event_access` + events.manage | EdgeDeviceUnregistered／ObservationPointDisabled（観測ページ端末のみ）／CameraUnlinked |
 | ReportCameraTransport | カメラ端末の映像方式を記録する。管理 UI が初期設定のときに Web Serial で読み取ったファームウェアの申告を送る（ADR-0136） | 管理 UI（オーナー／スタッフ） | `event_access` + events.manage | CameraTransportReported |
-| ListEdgeDevices | イベント配下のエッジ端末と観測点、種別、映像方式、カメラの紐づけを返す（管理 UI の表示用。グラフ紐づけは Graph Authoring の GetGraph 側） | 管理 UI（オーナー／スタッフ） | `event_access` + events.read | （参照のみ） |
+| ListEdgeDevices | イベント配下のエッジ端末と観測点、種別、映像方式、カメラの紐づけを返す（管理 UI とスタッフアプリの表示用。グラフ紐づけは Graph Authoring の GetGraph 側） | 管理 UI（オーナー／スタッフ）、スタッフアプリ | `event_access` + events.read | （参照のみ） |
 | ListEdgeDeviceObservationPoints | 指定した観測ページ端末の観測点をすべて返す。観測ページが、検知ラインの計上先として選ぶ観測点と、表示する観測点を得るために使う（ADR-0105、ADR-0137） | エッジ端末（観測ページ端末） | `event_access` + events.report | （参照のみ） |
 | AddObservationPoint | 指定した観測ページ端末に、カメラ方式の観測点を1つ追加する。設置する人が観測ページから観測点を作る操作（ADR-0137） | エッジ端末（観測ページ端末） | `event_access` + events.report | ObservationPointRegistered |
 | Heartbeat | 観測ページ端末の稼働（WebRTC で待ち受けていること）を通知する。途絶が30秒を超えると、切断と観測不能化に波及する。カメラ端末は呼べない | エッジ端末（観測ページ端末） | `event_access` + events.report | EdgeDeviceStarted／EdgeDeviceDisconnected／ObservationPointDisabled／ObservationPointReEnabled |
