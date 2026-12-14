@@ -25,9 +25,9 @@ require (
 	github.com/nats-io/nats.go v1.56.0
 	github.com/pj-hoakari/internal-jwt-handling v0.5.1
 	github.com/pj-hoakari/protoc-gen-authz-go v0.4.2
-	github.com/pj-hoakari/tolo-graph-authoring v0.6.3
+	github.com/pj-hoakari/tolo-graph-authoring v0.6.4
 	github.com/pj-hoakari/tolo-kernel-proto v0.4.0
-	github.com/pj-hoakari/tolo-operation v0.4.3
+	github.com/pj-hoakari/tolo-operation v0.4.4
 	github.com/testcontainers/testcontainers-go v0.45.0
 	github.com/testcontainers/testcontainers-go/modules/postgres v0.45.0
 	go.opentelemetry.io/otel v1.48.0
