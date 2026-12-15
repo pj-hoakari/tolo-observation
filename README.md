@@ -76,6 +76,8 @@ Compose は `guest-status` トピックのブローカーとして NATS JetStrea
 | `FLOW_CONTROL_URL` | なし（必須） | FlowControlService の呼び出し先（compose では `http://mockdeps:8080`）。gRPC で、認証情報を付けずに呼ぶ |
 | `OPERATION_URL` | なし（必須） | DeliveryCoordinationService の呼び出し先。Service Gateway の internal listener（compose では `mockdeps` の `http://mockdeps:8080`）を指す。`GRAPH_AUTHORING_URL` と同じく、受領した内部 JWT をそのまま `Authorization` に載せて呼ぶ |
 | `OBSERVATION_WINDOW` | `1m` | スナップショットに含める計測値の期間（`window_end` がこの期間内のもの） |
+| `OBSERVATION_CYCLE_INTERVAL` | `30s` | 同じイベントの観測サイクルを実行する最小間隔。`time.ParseDuration` が解釈する形式を取る。0 以下ならサーバーは起動しない |
+| `FLOW_HIGH_STAGNATION_DURATION_MIN` | `5` | Flow Control に送る高停滞の継続時間（分）。0 以上。テストで短くすると、停滞の確定を待つ時間を削れる |
 | `OPTIMIZE_TIMEOUT` | `30s` | Optimize 呼び出しのタイムアウト。超過や失敗はログに残し、計測値の受け入れは成功させる |
 | `OPERATION_TIMEOUT` | `5s` | Operation 呼び出しのタイムアウト。Optimize の後に呼び、超過や失敗はログに残して観測サイクルを続ける |
 | `NATS_URL` | なし | GuestStatus の publish 先にする NATS JetStream の接続先（compose では `nats://nats:4222`）。`PUBSUB_PROJECT_ID` とどちらか一方だけを設定する。起動時に `guest-status` ストリームを用意し、スナップショットを確定するたびに `guest-status` トピックへ publish する |

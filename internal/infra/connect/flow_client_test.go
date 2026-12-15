@@ -45,7 +45,7 @@ func TestFlowObservationsLeavesOccupancyUnsetWithoutDetectedPeople(t *testing.T)
 }
 
 func TestNewOptimizeRequestSendsShortFallbackEta(t *testing.T) {
-	request, err := newOptimizeRequest(application.OptimizeInput{})
+	request, err := newOptimizeRequest(application.OptimizeInput{}, DefaultFlowControlConfig())
 	if err != nil {
 		t.Fatalf("newOptimizeRequest() error = %v", err)
 	}
@@ -56,7 +56,7 @@ func TestNewOptimizeRequestSendsShortFallbackEta(t *testing.T) {
 }
 
 func TestNewOptimizeRequestSendsSurgeThresholdOfFivePercentPerMinute(t *testing.T) {
-	request, err := newOptimizeRequest(application.OptimizeInput{})
+	request, err := newOptimizeRequest(application.OptimizeInput{}, DefaultFlowControlConfig())
 	if err != nil {
 		t.Fatalf("newOptimizeRequest() error = %v", err)
 	}
@@ -66,13 +66,24 @@ func TestNewOptimizeRequestSendsSurgeThresholdOfFivePercentPerMinute(t *testing.
 	}
 }
 
+func TestNewOptimizeRequestSendsConfiguredHighStagnationDuration(t *testing.T) {
+	request, err := newOptimizeRequest(application.OptimizeInput{}, FlowControlConfig{HighStagnationDurationMin: 0.5})
+	if err != nil {
+		t.Fatalf("newOptimizeRequest() error = %v", err)
+	}
+
+	if got := request.GetConfig().GetHighStagnationDurationMin(); got != 0.5 {
+		t.Errorf("config high_stagnation_duration_min = %v, want 0.5", got)
+	}
+}
+
 func TestNewOptimizeRequestReadsDetectionStateSavedBeforeDemandExcessWasRemoved(t *testing.T) {
 	saved := []byte(`{"cooldownUntil":"2026-11-03T00:00:00Z","arcDemandDigest":{"entries":[{"edgeId":"r1","demand":3}]},` +
 		`"arcWatchStates":[{"edgeId":"r1","surgeBreached":true,"demandExcessBreached":true,"demandWatchSince":"2026-11-03T00:00:00Z"}]}`)
 
 	request, err := newOptimizeRequest(application.OptimizeInput{
 		Previous: &domain.OptimizationOutcome{DetectionState: saved},
-	})
+	}, DefaultFlowControlConfig())
 	if err != nil {
 		t.Fatalf("newOptimizeRequest() error = %v", err)
 	}
@@ -187,7 +198,7 @@ func TestNewOptimizeRequestSendsMeasurementWindowsLongerThanTheCycleAsTheResolut
 			WindowEnd:   end,
 			Resolutions: map[domain.GraphAnchor]time.Duration{{RouteID: "r1"}: 2 * time.Minute, {PointID: "p1"}: 10 * time.Second},
 		},
-	})
+	}, DefaultFlowControlConfig())
 	if err != nil {
 		t.Fatalf("newOptimizeRequest() error = %v", err)
 	}

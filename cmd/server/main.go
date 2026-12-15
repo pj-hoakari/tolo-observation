@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"os"
 	"os/signal"
@@ -25,19 +26,19 @@ import (
 )
 
 const (
-	defaultAddr              = ":8080"
-	defaultLogLevel          = "info"
-	defaultHeartbeatTimeout  = 30 * time.Second
-	defaultObservationWindow = time.Minute
-	defaultOptimizeTimeout   = 30 * time.Second
-	defaultOperationTimeout  = 5 * time.Second
-	defaultHoldThreshold     = 0.8
-	defaultHoldMinDevices    = 10
-	defaultHoldMaxDuration   = 5 * time.Minute
-	defaultStreamMaxAge      = 24 * time.Hour
-	observationCycleInterval = 30 * time.Second
-	shutdownTimeout          = 10 * time.Second
-	readHeaderTimeout        = 10 * time.Second
+	defaultAddr                     = ":8080"
+	defaultLogLevel                 = "info"
+	defaultHeartbeatTimeout         = 30 * time.Second
+	defaultObservationWindow        = time.Minute
+	defaultOptimizeTimeout          = 30 * time.Second
+	defaultOperationTimeout         = 5 * time.Second
+	defaultHoldThreshold            = 0.8
+	defaultHoldMinDevices           = 10
+	defaultHoldMaxDuration          = 5 * time.Minute
+	defaultStreamMaxAge             = 24 * time.Hour
+	defaultObservationCycleInterval = 30 * time.Second
+	shutdownTimeout                 = 10 * time.Second
+	readHeaderTimeout               = 10 * time.Second
 )
 
 func main() {
@@ -101,6 +102,16 @@ func run() error {
 		return fmt.Errorf("read OPTIMIZE_TIMEOUT: %w", err)
 	}
 
+	observationCycleInterval, err := observationCycleIntervalFromEnv()
+	if err != nil {
+		return err
+	}
+
+	flowControlConfig, err := flowControlConfigFromEnv()
+	if err != nil {
+		return err
+	}
+
 	operationTimeout, err := time.ParseDuration(getenv("OPERATION_TIMEOUT", defaultOperationTimeout.String()))
 	if err != nil {
 		return fmt.Errorf("read OPERATION_TIMEOUT: %w", err)
@@ -162,7 +173,7 @@ func run() error {
 
 	cycle := application.NewObservationCycle(
 		graphs,
-		connectinfra.NewFlowControlClient(flowControlURL),
+		connectinfra.NewFlowControlClient(flowControlURL, flowControlConfig),
 		connectinfra.NewOperationClient(http.DefaultClient, operationURL),
 		edgeDeviceRepository,
 		holds,
@@ -262,6 +273,41 @@ func newGuestStatusPublisher(ctx context.Context) (message.Publisher, error) {
 	default:
 		return nil, errors.New("NATS_URL or PUBSUB_PROJECT_ID is required")
 	}
+}
+
+func flowControlConfigFromEnv() (connectinfra.FlowControlConfig, error) {
+	config := connectinfra.DefaultFlowControlConfig()
+
+	value := os.Getenv("FLOW_HIGH_STAGNATION_DURATION_MIN")
+	if value == "" {
+		return config, nil
+	}
+
+	minutes, err := strconv.ParseFloat(value, 64)
+	if err != nil {
+		return connectinfra.FlowControlConfig{}, fmt.Errorf("read FLOW_HIGH_STAGNATION_DURATION_MIN: %w", err)
+	}
+
+	if math.IsNaN(minutes) || math.IsInf(minutes, 0) || minutes < 0 {
+		return connectinfra.FlowControlConfig{}, fmt.Errorf("FLOW_HIGH_STAGNATION_DURATION_MIN must be a non-negative number, got %s", value)
+	}
+
+	config.HighStagnationDurationMin = minutes
+
+	return config, nil
+}
+
+func observationCycleIntervalFromEnv() (time.Duration, error) {
+	interval, err := time.ParseDuration(getenv("OBSERVATION_CYCLE_INTERVAL", defaultObservationCycleInterval.String()))
+	if err != nil {
+		return 0, fmt.Errorf("read OBSERVATION_CYCLE_INTERVAL: %w", err)
+	}
+
+	if interval <= 0 {
+		return 0, fmt.Errorf("OBSERVATION_CYCLE_INTERVAL must be positive, got %s", interval)
+	}
+
+	return interval, nil
 }
 
 func heartbeatLossHoldPolicy(heartbeatTimeout time.Duration) (domain.HeartbeatLossHoldPolicy, error) {
