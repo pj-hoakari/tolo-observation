@@ -21,6 +21,10 @@ type RouteCapacity struct {
 	Source RouteCapacitySource
 }
 
+func (r Route) TakesCapacityHint() bool {
+	return !r.OneWay && r.DirectionChangeable
+}
+
 func (h ArcHistory) EstablishedFlowP90() (float64, bool) {
 	return h.FlowDwell.FlowP90, h.FlowDwell.Span >= MinArcHistorySpan
 }

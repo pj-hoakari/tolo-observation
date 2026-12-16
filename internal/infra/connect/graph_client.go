@@ -28,6 +28,10 @@ func NewGraphSupplyClient(httpClient connecthttp.HTTPClient, baseURL string) *Gr
 
 func (c *GraphSupplyClient) CurrentGraph(ctx context.Context, eventID string) (domain.Graph, error) {
 	res, err := c.client.GetCurrentRevision(ctx, &graphv1.GetCurrentRevisionRequest{EventId: eventID})
+	if connectrpc.CodeOf(err) == connectrpc.CodeNotFound {
+		return domain.Graph{}, fmt.Errorf("call GetCurrentRevision: %w: %w", application.ErrGraphNotPublished, err)
+	}
+
 	if err != nil {
 		return domain.Graph{}, fmt.Errorf("call GetCurrentRevision: %w", err)
 	}

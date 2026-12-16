@@ -207,7 +207,7 @@ func flowGraph(
 		}
 
 		var capacityHint *float64
-		if !route.OneWay && route.DirectionChangeable {
+		if route.TakesCapacityHint() {
 			capacityHint = capacities[route.ID].Value
 		}
 

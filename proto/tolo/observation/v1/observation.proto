@@ -405,6 +405,27 @@ message EventOverview {
   repeated FlowWarning flow_warnings = 5;
   FlowCycle latest_flow_cycle = 6;
   FlowCycle last_optimized_flow_cycle = 7;
+  repeated RouteControlState route_controls = 8;
+}
+
+message RouteControlState {
+  string route_id = 1;
+  tolo.kernel.v1.DirectionAttribute direction_attribute = 2;
+  bool direction_changeable = 3;
+  RouteDirection current_direction = 4;
+  optional RouteCapacity capacity = 5;
+}
+
+message RouteCapacity {
+  double value = 1;
+  RouteCapacitySource source = 2;
+}
+
+enum RouteCapacitySource {
+  ROUTE_CAPACITY_SOURCE_UNSPECIFIED = 0;
+  ROUTE_CAPACITY_SOURCE_ENTERED = 1;
+  ROUTE_CAPACITY_SOURCE_DANGER_FLAG = 2;
+  ROUTE_CAPACITY_SOURCE_HISTORY = 3;
 }
 
 message FlowCycle {
@@ -413,6 +434,58 @@ message FlowCycle {
   repeated FlowTriggerEvidence trigger_evidences = 3;
   repeated FlowFallback fallbacks = 4;
   optional double reproduction_error = 5;
+  FlowProposals proposals = 6;
+}
+
+message FlowProposals {
+  repeated FlowDirectionProposal direction_proposals = 1;
+  repeated FlowRestrictionProposal restriction_proposals = 2;
+  repeated FlowDetourProposal detour_proposals = 3;
+}
+
+message FlowDirectionProposal {
+  string route_id = 1;
+  RouteDirection proposed_direction = 2;
+  FlowDirectionChange change = 3;
+  double confidence = 4;
+}
+
+enum FlowDirectionChange {
+  FLOW_DIRECTION_CHANGE_UNSPECIFIED = 0;
+  FLOW_DIRECTION_CHANGE_CONVERT_ONE_WAY = 1;
+  FLOW_DIRECTION_CHANGE_RELEASE_ONE_WAY = 2;
+  FLOW_DIRECTION_CHANGE_FLIP_ONE_WAY = 3;
+}
+
+message FlowRestrictionProposal {
+  string route_id = 1;
+  FlowRestrictionAction action = 2;
+  optional double limit_value = 3;
+  FlowRestrictionReason reason = 4;
+  double confidence = 5;
+  optional double limit_ratio = 6;
+}
+
+enum FlowRestrictionAction {
+  FLOW_RESTRICTION_ACTION_UNSPECIFIED = 0;
+  FLOW_RESTRICTION_ACTION_CLOSE = 1;
+  FLOW_RESTRICTION_ACTION_LIMIT = 2;
+  FLOW_RESTRICTION_ACTION_RESUME = 3;
+}
+
+enum FlowRestrictionReason {
+  FLOW_RESTRICTION_REASON_UNSPECIFIED = 0;
+  FLOW_RESTRICTION_REASON_UNDRAINABLE_STAGNATION = 1;
+  FLOW_RESTRICTION_REASON_RESIDUAL_STAGNATION = 2;
+  FLOW_RESTRICTION_REASON_PUNCTURE = 3;
+  FLOW_RESTRICTION_REASON_DANGER_UPSTREAM = 4;
+  FLOW_RESTRICTION_REASON_OVERLOAD = 5;
+}
+
+message FlowDetourProposal {
+  string origin_route_id = 1;
+  repeated string route_ids = 2;
+  double confidence = 3;
 }
 
 message FlowTriggerEvidence {

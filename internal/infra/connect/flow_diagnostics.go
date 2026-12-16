@@ -89,12 +89,21 @@ func newProtoFlowCycle(outcome domain.OptimizationOutcome) (*observationv1.FlowC
 		reproductionError = proto.Float64(feedback.GetForecastSummary().GetReproductionError())
 	}
 
+	var proposals *observationv1.FlowProposals
+
+	if outcome.Verdict == flowv1.Verdict_VERDICT_OPTIMIZED.String() && outcome.OptimizationResult != nil {
+		if proposals, err = newProtoFlowProposals(outcome.OptimizationResult); err != nil {
+			return nil, err
+		}
+	}
+
 	return &observationv1.FlowCycle{
 		Verdict:           flowEnum[observationv1.FlowVerdict](outcome.Verdict, observationv1.FlowVerdict_value),
 		JudgedAt:          timestamppb.New(outcome.ServerTime),
 		TriggerEvidences:  evidences,
 		Fallbacks:         fallbacks,
 		ReproductionError: reproductionError,
+		Proposals:         proposals,
 	}, nil
 }
 

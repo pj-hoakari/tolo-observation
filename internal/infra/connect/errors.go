@@ -57,6 +57,7 @@ var clientErrors = []struct {
 	{domain.ErrObservationPointNotFound, connectrpc.CodeNotFound, "observation point not found"},
 	{domain.ErrRouteNotFound, connectrpc.CodeNotFound, "route not found"},
 	{domain.ErrPointNotFound, connectrpc.CodeNotFound, "point not found"},
+	{application.ErrGraphNotPublished, connectrpc.CodeNotFound, "graph is not published"},
 	{domain.ErrEdgeDeviceUnregistered, connectrpc.CodeFailedPrecondition, "edge device is unregistered"},
 	{domain.ErrEdgeDeviceCameraUnsupported, connectrpc.CodeFailedPrecondition, "camera edge device does not support this operation"},
 	{domain.ErrRouteAuthoredOneWay, connectrpc.CodeFailedPrecondition, "route is authored one-way"},

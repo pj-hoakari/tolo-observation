@@ -189,7 +189,7 @@ func newObservationFlowWithCycles(
 			Now:              time.Now,
 		}),
 		application.NewMeasurementIngestService(devices, measurements, graphs, cycles(cycle)),
-		application.NewStatusQueryService(snapshots, guestStatusRepository, dangerFlags),
+		application.NewStatusQueryService(snapshots, guestStatusRepository, dangerFlags, graphs, routeDirections, routeFlowBaselines),
 		application.NewObservationSettingsService(settings),
 		application.NewRouteDirectionService(graphs, routeDirections),
 		application.NewDangerFlagService(graphs, snapshots, dangerFlags, time.Now),

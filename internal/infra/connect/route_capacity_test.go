@@ -1,6 +1,7 @@
 package connect
 
 import (
+	connectrpc "connectrpc.com/connect/v2"
 	"fmt"
 	"maps"
 	"slices"
@@ -11,6 +12,7 @@ import (
 
 	kernelv1 "github.com/pj-hoakari/tolo-kernel-proto/gen/tolo/kernel/v1"
 	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
+	observationv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1"
 	"github.com/pj-hoakari/tolo-observation/internal/domain"
 	dbinfra "github.com/pj-hoakari/tolo-observation/internal/infra/db"
 )
@@ -169,5 +171,131 @@ func TestObservationCycleDiscardsTheCapacityOfARouteWhoseSensorSetChanged(t *tes
 
 	if got, err := baselines.ListFlowP90s(ctx, eventID); err != nil || !maps.Equal(got, map[string]float64{"r2": 7}) {
 		t.Errorf("frozen flow_p90 = %v, %v, want only r2, whose sensor set did not change", got, err)
+	}
+}
+
+func TestEventOverviewShowsRouteControlsAndTheProposalsOfTheLastOptimizedCycle(t *testing.T) {
+	const eventID = "ca9ac17e00000003"
+
+	flow := newObservationFlow(t)
+	ctx := t.Context()
+	flags := dbinfra.NewPostgresDangerFlagRepository(testDB)
+	directions := dbinfra.NewPostgresRouteDirectionRepository(testDB)
+
+	addCapacityRoutes(flow.graph)
+
+	if err := directions.Save(ctx, testTenantPublicID, eventID, "r-danger", domain.RouteDirectionToFrom); err != nil {
+		t.Fatalf("Save() error = %v", err)
+	}
+
+	if err := flags.Raise(ctx, testTenantPublicID, eventID, domain.DangerFlag{
+		Target: domain.GraphAnchor{RouteID: "r-danger"}, RecordedCapacity: proto.Float64(8), RaisedBy: "staff", RaisedAt: time.Now().Add(-time.Hour),
+	}); err != nil {
+		t.Fatalf("Raise() error = %v", err)
+	}
+
+	flow.flow.judgeAs(flowv1.Verdict_VERDICT_OPTIMIZED, nil)
+	flow.flow.respondWith(&flowv1.OptimizationResult{
+		DirectionProposal: []*flowv1.DirectionProposal{
+			{EdgeId: "r-entered", ProposedDirection: flowv1.ProposedDirection_PROPOSED_DIRECTION_B_TO_A, Confidence: 0.9, ChangeType: flowv1.DirectionChangeType_DIRECTION_CHANGE_TYPE_CONVERT_ONEWAY},
+			{EdgeId: "r-danger", ProposedDirection: flowv1.ProposedDirection_PROPOSED_DIRECTION_BIDIRECTIONAL, Confidence: 0.8, ChangeType: flowv1.DirectionChangeType_DIRECTION_CHANGE_TYPE_RELEASE_ONEWAY},
+			{EdgeId: "r1", ProposedDirection: flowv1.ProposedDirection_PROPOSED_DIRECTION_BIDIRECTIONAL, Confidence: 1, ChangeType: flowv1.DirectionChangeType_DIRECTION_CHANGE_TYPE_KEEP},
+		},
+		RestrictionProposal: []*flowv1.RestrictionProposal{{
+			EdgeId: "r2", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitValue: proto.Float64(12), LimitRatio: proto.Float64(0.5),
+			Reason: flowv1.RestrictionReason_RESTRICTION_REASON_RESIDUAL_TAU, Confidence: 0.7,
+		}},
+		DetourPaths: []*flowv1.DetourPathProposal{{OriginEdgeId: "r1", EdgeIds: []string{"r2", "r-entered"}, Confidence: 0.6}},
+	}, nil)
+
+	report := observeRoute(t, flow, eventID, "r1")
+	report(t)
+
+	flow.flow.judgeAs(flowv1.Verdict_VERDICT_SKIPPED_NO_TRIGGER, nil)
+	report(t)
+
+	res, err := flow.statusQueries.GetEventOverview(authorized(ctx, flow.token(t, eventID, "events.read"),
+		&observationv1.GetEventOverviewRequest{EventId: eventID}))
+	if err != nil {
+		t.Fatalf("GetEventOverview() error = %v", err)
+	}
+
+	overview := res.GetOverview()
+
+	if proposals := overview.GetLatestFlowCycle().GetProposals(); proposals != nil {
+		t.Errorf("latest skipped cycle proposals = %v, want unset", proposals)
+	}
+
+	wantProposals := &observationv1.FlowProposals{
+		DirectionProposals: []*observationv1.FlowDirectionProposal{
+			{RouteId: "r-entered", ProposedDirection: observationv1.RouteDirection_ROUTE_DIRECTION_TO_FROM, Change: observationv1.FlowDirectionChange_FLOW_DIRECTION_CHANGE_CONVERT_ONE_WAY, Confidence: 0.9},
+			{RouteId: "r-danger", ProposedDirection: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS, Change: observationv1.FlowDirectionChange_FLOW_DIRECTION_CHANGE_RELEASE_ONE_WAY, Confidence: 0.8},
+		},
+		RestrictionProposals: []*observationv1.FlowRestrictionProposal{{
+			RouteId: "r2", Action: observationv1.FlowRestrictionAction_FLOW_RESTRICTION_ACTION_LIMIT, LimitValue: proto.Float64(12), LimitRatio: proto.Float64(0.5),
+			Reason: observationv1.FlowRestrictionReason_FLOW_RESTRICTION_REASON_RESIDUAL_STAGNATION, Confidence: 0.7,
+		}},
+		DetourProposals: []*observationv1.FlowDetourProposal{{OriginRouteId: "r1", RouteIds: []string{"r2", "r-entered"}, Confidence: 0.6}},
+	}
+	if got := overview.GetLastOptimizedFlowCycle().GetProposals(); !proto.Equal(got, wantProposals) {
+		t.Errorf("last optimized proposals = %v, want %v without KEEP", got, wantProposals)
+	}
+
+	both := kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_BOTH_WAYS
+	capacity := func(value float64, source observationv1.RouteCapacitySource) *observationv1.RouteCapacity {
+		return &observationv1.RouteCapacity{Value: value, Source: source}
+	}
+
+	wantControls := map[string]*observationv1.RouteControlState{
+		"r1": {RouteId: "r1", DirectionAttribute: both, CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS},
+		"r2": {RouteId: "r2", DirectionAttribute: both, CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS},
+		"r-entered": {
+			RouteId: "r-entered", DirectionAttribute: both, DirectionChangeable: true, CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS,
+			Capacity: capacity(40, observationv1.RouteCapacitySource_ROUTE_CAPACITY_SOURCE_ENTERED),
+		},
+		"r-danger": {
+			RouteId: "r-danger", DirectionAttribute: both, DirectionChangeable: true, CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_TO_FROM,
+			Capacity: capacity(8, observationv1.RouteCapacitySource_ROUTE_CAPACITY_SOURCE_DANGER_FLAG),
+		},
+		"r-history": {RouteId: "r-history", DirectionAttribute: both, DirectionChangeable: true, CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS},
+		"r-unknown": {RouteId: "r-unknown", DirectionAttribute: both, DirectionChangeable: true, CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS},
+		"r-fixed":   {RouteId: "r-fixed", DirectionAttribute: both, CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS},
+		"r-one-way": {
+			RouteId: "r-one-way", DirectionAttribute: kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_ONE_WAY, DirectionChangeable: true,
+			CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_FROM_TO,
+		},
+	}
+
+	if len(overview.GetRouteControls()) != len(wantControls) {
+		t.Errorf("route controls = %v, want every route of the current graph", overview.GetRouteControls())
+	}
+
+	for _, control := range overview.GetRouteControls() {
+		if want := wantControls[control.GetRouteId()]; !proto.Equal(control, want) {
+			t.Errorf("route control = %v, want %v", control, want)
+		}
+	}
+}
+
+func TestEventOverviewWithoutAPublishedGraphHasNoRouteControls(t *testing.T) {
+	const eventID = "ca9ac17e00000004"
+
+	flow := newObservationFlow(t)
+	ctx := t.Context()
+
+	flow.graph.unpublish()
+
+	res, err := flow.statusQueries.GetEventOverview(authorized(ctx, flow.token(t, eventID, "events.read"),
+		&observationv1.GetEventOverviewRequest{EventId: eventID}))
+	if err != nil || len(res.GetOverview().GetRouteControls()) != 0 {
+		t.Errorf("GetEventOverview() = %v, %v, want an overview without route controls", res, err)
+	}
+
+	_, err = flow.interventions.ToggleDangerFlag(authorized(ctx, flow.token(t, eventID, "events.operate"),
+		&observationv1.ToggleDangerFlagRequest{EventId: eventID, Flag: &kernelv1.DangerFlag{
+			Target: &kernelv1.DangerFlag_RouteId{RouteId: "r1"}, Active: true,
+		}}))
+	if code := connectrpc.CodeOf(err); code != connectrpc.CodeNotFound {
+		t.Errorf("ToggleDangerFlag() code = %v, want %v", code, connectrpc.CodeNotFound)
 	}
 }

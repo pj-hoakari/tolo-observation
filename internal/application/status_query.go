@@ -11,11 +11,20 @@ import (
 	"github.com/pj-hoakari/tolo-observation/internal/tenantctx"
 )
 
+var ErrGraphNotPublished = errors.New("graph is not published")
+
 type EventOverview struct {
 	Snapshot      *domain.Snapshot
 	Latest        *domain.OptimizationOutcome
 	LastOptimized *domain.OptimizationOutcome
 	DangerFlags   []domain.DangerFlag
+	RouteControls []RouteControl
+}
+
+type RouteControl struct {
+	Route     domain.Route
+	Direction domain.RouteDirection
+	Capacity  domain.RouteCapacity
 }
 
 type StatusQueryUseCases interface {
@@ -27,14 +36,27 @@ type StatusQueryService struct {
 	snapshots     repository.SnapshotRepository
 	guestStatuses repository.GuestStatusRepository
 	dangerFlags   repository.DangerFlagRepository
+	graphs        GraphSupply
+	directions    repository.RouteDirectionRepository
+	baselines     repository.RouteFlowBaselineRepository
 }
 
 func NewStatusQueryService(
 	snapshots repository.SnapshotRepository,
 	guestStatuses repository.GuestStatusRepository,
 	dangerFlags repository.DangerFlagRepository,
+	graphs GraphSupply,
+	directions repository.RouteDirectionRepository,
+	baselines repository.RouteFlowBaselineRepository,
 ) *StatusQueryService {
-	return &StatusQueryService{snapshots: snapshots, guestStatuses: guestStatuses, dangerFlags: dangerFlags}
+	return &StatusQueryService{
+		snapshots:     snapshots,
+		guestStatuses: guestStatuses,
+		dangerFlags:   dangerFlags,
+		graphs:        graphs,
+		directions:    directions,
+		baselines:     baselines,
+	}
 }
 
 func (s *StatusQueryService) GetEventOverview(ctx context.Context, eventID string) (EventOverview, error) {
@@ -47,11 +69,17 @@ func (s *StatusQueryService) GetEventOverview(ctx context.Context, eventID strin
 		return EventOverview{}, fmt.Errorf("list danger flags: %w", err)
 	}
 
+	controls, err := s.routeControls(ctx, eventID, flags)
+	if err != nil {
+		return EventOverview{}, err
+	}
+
 	overview := EventOverview{
 		Snapshot:      nil,
 		Latest:        nil,
 		LastOptimized: nil,
-		DangerFlags:   slices.DeleteFunc(flags, func(flag domain.DangerFlag) bool { return flag.LoweredAt != nil }),
+		DangerFlags:   slices.DeleteFunc(slices.Clone(flags), func(flag domain.DangerFlag) bool { return flag.LoweredAt != nil }),
+		RouteControls: controls,
 	}
 
 	snapshot, err := s.snapshots.LatestSnapshot(ctx, eventID)
@@ -86,6 +114,53 @@ func (s *StatusQueryService) GetEventOverview(ctx context.Context, eventID strin
 	overview.LastOptimized = &lastOptimized
 
 	return overview, nil
+}
+
+func (s *StatusQueryService) routeControls(
+	ctx context.Context,
+	eventID string,
+	flags []domain.DangerFlag,
+) ([]RouteControl, error) {
+	graph, err := s.graphs.CurrentGraph(ctx, eventID)
+	if errors.Is(err, ErrGraphNotPublished) {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("get current graph: %w", err)
+	}
+
+	directions, err := s.directions.ListByEvent(ctx, eventID)
+	if err != nil {
+		return nil, fmt.Errorf("list route directions: %w", err)
+	}
+
+	flowP90s, err := s.baselines.ListFlowP90s(ctx, eventID)
+	if err != nil {
+		return nil, fmt.Errorf("list route flow p90: %w", err)
+	}
+
+	capacities := domain.ResolveRouteCapacities(graph.Routes, flags, flowP90s)
+	controls := make([]RouteControl, 0, len(graph.Routes))
+
+	for _, route := range graph.Routes {
+		control := RouteControl{Route: route, Direction: domain.RouteDirectionBothWays, Capacity: domain.RouteCapacity{Value: nil, Source: domain.RouteCapacitySourceUnknown}}
+
+		switch direction, stored := directions[route.ID]; {
+		case route.OneWay:
+			control.Direction = domain.RouteDirectionFromTo
+		case stored:
+			control.Direction = direction
+		}
+
+		if route.TakesCapacityHint() {
+			control.Capacity = capacities[route.ID]
+		}
+
+		controls = append(controls, control)
+	}
+
+	return controls, nil
 }
 
 func (s *StatusQueryService) GetGuestSnapshot(ctx context.Context, eventID string) (domain.GuestStatus, error) {

@@ -207,7 +207,7 @@ func run() error {
 		jwtSettings,
 		edgeDevices,
 		measurements,
-		application.NewStatusQueryService(snapshots, guestStatuses, dangerFlags),
+		application.NewStatusQueryService(snapshots, guestStatuses, dangerFlags, graphs, routeDirections, routeFlowBaselines),
 		application.NewObservationSettingsService(observationSettings),
 		application.NewRouteDirectionService(graphs, routeDirections),
 		application.NewDangerFlagService(graphs, snapshots, dangerFlags, time.Now),

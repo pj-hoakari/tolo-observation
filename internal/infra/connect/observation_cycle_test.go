@@ -37,6 +37,7 @@ type graphStub struct {
 	qrTenantIDs    []string
 	authorizations []string
 	extraRoutes    []*kernelv1.Route
+	unpublished    bool
 }
 
 func startGraphStub(t *testing.T) (*graphStub, string) {
@@ -78,7 +79,12 @@ func (s *graphStub) GetCurrentRevision(
 	info, _ := connectrpc.CallInfoForServerContext(ctx)
 	s.authorizations = append(s.authorizations, info.RequestHeader().Get("Authorization"))
 	extraRoutes := slices.Clone(s.extraRoutes)
+	unpublished := s.unpublished
 	s.mu.Unlock()
+
+	if unpublished {
+		return nil, connectrpc.NewError(connectrpc.CodeNotFound, "revision not found")
+	}
 
 	return &kernelv1.Graph{
 		EventId:    req.GetEventId(),
@@ -95,6 +101,13 @@ func (s *graphStub) GetCurrentRevision(
 			{RouteId: "r2", FromPointId: "p2", ToPointId: "p3", Direction: kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_BOTH_WAYS},
 		}, extraRoutes...),
 	}, nil
+}
+
+func (s *graphStub) unpublish() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.unpublished = true
 }
 
 func (s *graphStub) addRoute(route *kernelv1.Route) {

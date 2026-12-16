@@ -442,6 +442,7 @@ func (s *StatusQueryService) GetEventOverview(
 			FlowWarnings:           warnings,
 			LatestFlowCycle:        cycles[0],
 			LastOptimizedFlowCycle: cycles[1],
+			RouteControls:          newProtoRouteControls(overview.RouteControls),
 		},
 	}, nil
 }
