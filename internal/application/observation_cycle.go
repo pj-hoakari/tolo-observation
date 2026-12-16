@@ -224,17 +224,27 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 
 	previous := latestSaved
 
-	if latestSaved != nil && latestSaved.Verdict != domain.VerdictOptimized {
+	if latestSaved != nil {
+		lastOptimized := latestSaved
+
+		if latestSaved.Verdict != domain.VerdictOptimized {
+			found, err := c.snapshots.LatestOptimizedOutcome(ctx, eventID)
+
+			switch {
+			case err == nil:
+				lastOptimized = &found
+			case errors.Is(err, repository.ErrOptimizationOutcomeMissing):
+				lastOptimized = nil
+			default:
+				return fmt.Errorf("find last optimized outcome: %w", err)
+			}
+		}
+
 		withLastResult := *latestSaved
 		withLastResult.OptimizationResult = nil
 
-		lastOptimized, err := c.snapshots.LatestOptimizedOutcome(ctx, eventID)
-
-		switch {
-		case err == nil:
+		if lastOptimized != nil && len(domain.SensorSetsChangedAfter(sensorSets, lastOptimized.ServerTime)) == 0 {
 			withLastResult.OptimizationResult = lastOptimized.OptimizationResult
-		case !errors.Is(err, repository.ErrOptimizationOutcomeMissing):
-			return fmt.Errorf("find last optimized outcome: %w", err)
 		}
 
 		previous = &withLastResult
