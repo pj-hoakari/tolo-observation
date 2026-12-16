@@ -342,7 +342,7 @@ func (c *ObservationCycle) freezeFlowP90s(
 	established := map[string]float64{}
 
 	for _, arc := range arcHistory {
-		if flowP90, ok := arc.EstablishedFlowP90(); ok && flowP90 > 0 {
+		if flowP90, ok := arc.EstablishedFlowP90(); ok {
 			established[arc.RouteID] = flowP90
 		}
 	}

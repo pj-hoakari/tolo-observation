@@ -405,3 +405,59 @@ func TestEventOverviewWithAnUnreadableGraphKeepsEverythingButRouteControls(t *te
 		t.Errorf("overview = %v, want the snapshot, the latest cycle and the raised danger flag", overview)
 	}
 }
+
+func TestObservationCycleKeepsAFrozenZeroFlowP90WithoutAHistoryCapacity(t *testing.T) {
+	const eventID = "ca9ac17e00000007"
+
+	flow := newObservationFlow(t)
+	ctx := t.Context()
+	snapshots := dbinfra.NewPostgresSnapshotRepository(testDB)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+
+	addCapacityRoutes(flow.graph)
+
+	seed := func(windowEnd time.Time, flow float64) {
+		t.Helper()
+
+		stagnation := 1.0
+		if err := snapshots.SaveSnapshot(ctx, testTenantPublicID, domain.Snapshot{
+			ID:          fmt.Sprintf("seed-zero-%d", windowEnd.UnixMicro()),
+			EventID:     eventID,
+			WindowStart: windowEnd.Add(-time.Minute),
+			WindowEnd:   windowEnd,
+			RouteScores: []domain.RouteScore{{
+				RouteID: "r-history", Forward: flow, Backward: 0, StagnationScore: &stagnation, Exhaustive: true,
+			}},
+		}); err != nil {
+			t.Fatalf("SaveSnapshot: %v", err)
+		}
+	}
+
+	for minutes := 300; minutes >= 60; minutes -= 30 {
+		seed(now.Add(-time.Duration(minutes)*time.Minute), 0)
+	}
+
+	report := observeRoute(t, flow, eventID, "r1")
+
+	hint := func(req *flowv1.OptimizeRequest) *float64 {
+		for _, edge := range req.GetGraph().GetEdges() {
+			if edge.GetEdgeId() == "r-history" {
+				return edge.CapacityHint
+			}
+		}
+
+		return nil
+	}
+
+	if got := hint(report(t)); got != nil {
+		t.Errorf("r-history capacity hint over a zero flow history = %v, want none", *got)
+	}
+
+	for minutes := 50; minutes >= 5; minutes -= 5 {
+		seed(now.Add(-time.Duration(minutes)*time.Minute), 60)
+	}
+
+	if got := hint(report(t)); got != nil {
+		t.Errorf("r-history capacity hint after busier windows = %v, want none because the frozen flow_p90 is 0", *got)
+	}
+}
