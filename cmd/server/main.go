@@ -172,6 +172,7 @@ func run() error {
 	routeDirections := dbinfra.NewPostgresRouteDirectionRepository(db)
 	dangerFlags := dbinfra.NewPostgresDangerFlagRepository(db)
 	routeFlowBaselines := dbinfra.NewPostgresRouteFlowBaselineRepository(db)
+	routeRestrictions := dbinfra.NewPostgresRouteRestrictionRepository(db)
 
 	graphs := connectinfra.NewGraphSupplyClient(http.DefaultClient, graphAuthoringURL)
 
@@ -212,6 +213,7 @@ func run() error {
 		application.NewObservationSettingsService(observationSettings),
 		application.NewRouteDirectionService(graphs, routeDirections),
 		application.NewDangerFlagService(graphs, snapshots, dangerFlags, dangerFlagSnapshotMaxAgeCycles*observationCycleInterval, time.Now),
+		application.NewRouteRestrictionService(graphs, routeRestrictions, time.Now),
 	)
 	if err != nil {
 		return fmt.Errorf("build handler: %w", err)

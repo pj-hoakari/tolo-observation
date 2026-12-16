@@ -76,6 +76,9 @@ const (
 	// ManualInterventionServiceSetRouteDirectionProcedure is the procedure name of the
 	// ManualInterventionService's SetRouteDirection RPC.
 	ManualInterventionServiceSetRouteDirectionProcedure = "/tolo.observation.v1.ManualInterventionService/SetRouteDirection"
+	// ManualInterventionServiceSetRouteRestrictionProcedure is the procedure name of the
+	// ManualInterventionService's SetRouteRestriction RPC.
+	ManualInterventionServiceSetRouteRestrictionProcedure = "/tolo.observation.v1.ManualInterventionService/SetRouteRestriction"
 	// StatusQueryServiceGetGuestSnapshotProcedure is the procedure name of the StatusQueryService's
 	// GetGuestSnapshot RPC.
 	StatusQueryServiceGetGuestSnapshotProcedure = "/tolo.observation.v1.StatusQueryService/GetGuestSnapshot"
@@ -479,6 +482,13 @@ var (
 			Procedure:  ManualInterventionServiceSetRouteDirectionProcedure,
 		}
 	})
+	manualInterventionServiceSetRouteRestrictionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tolo_observation_v1_observation_proto.Services().ByName("ManualInterventionService").Methods().ByName("SetRouteRestriction"),
+			Procedure:  ManualInterventionServiceSetRouteRestrictionProcedure,
+		}
+	})
 )
 
 // ManualInterventionServiceClient is a client for the tolo.observation.v1.ManualInterventionService
@@ -490,6 +500,7 @@ type ManualInterventionServiceClient interface {
 	ReportCongestion(context.Context, *v1.ReportCongestionRequest) (*v1.ReportCongestionResponse, error)
 	CorrectQueue(context.Context, *v1.CorrectQueueRequest) (*v1.CorrectQueueResponse, error)
 	SetRouteDirection(context.Context, *v1.SetRouteDirectionRequest) (*v1.SetRouteDirectionResponse, error)
+	SetRouteRestriction(context.Context, *v1.SetRouteRestrictionRequest) (*v1.SetRouteRestrictionResponse, error)
 }
 
 // NewManualInterventionServiceClient constructs a client for the
@@ -508,6 +519,7 @@ type ManualInterventionServiceHandler interface {
 	ReportCongestion(context.Context, *v1.ReportCongestionRequest) (*v1.ReportCongestionResponse, error)
 	CorrectQueue(context.Context, *v1.CorrectQueueRequest) (*v1.CorrectQueueResponse, error)
 	SetRouteDirection(context.Context, *v1.SetRouteDirectionRequest) (*v1.SetRouteDirectionResponse, error)
+	SetRouteRestriction(context.Context, *v1.SetRouteRestrictionRequest) (*v1.SetRouteRestrictionResponse, error)
 }
 
 // RegisterManualInterventionServiceHandler registers svc as the
@@ -521,6 +533,7 @@ func RegisterManualInterventionServiceHandler(server *connect.Server, svc Manual
 		connect.Method{Spec: manualInterventionServiceReportCongestionSpec(), Handler: adapter.reportCongestion},
 		connect.Method{Spec: manualInterventionServiceCorrectQueueSpec(), Handler: adapter.correctQueue},
 		connect.Method{Spec: manualInterventionServiceSetRouteDirectionSpec(), Handler: adapter.setRouteDirection},
+		connect.Method{Spec: manualInterventionServiceSetRouteRestrictionSpec(), Handler: adapter.setRouteRestriction},
 	)
 }
 
@@ -549,6 +562,10 @@ func (UnimplementedManualInterventionServiceHandler) CorrectQueue(context.Contex
 
 func (UnimplementedManualInterventionServiceHandler) SetRouteDirection(context.Context, *v1.SetRouteDirectionRequest) (*v1.SetRouteDirectionResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.observation.v1.ManualInterventionService.SetRouteDirection is not implemented")
+}
+
+func (UnimplementedManualInterventionServiceHandler) SetRouteRestriction(context.Context, *v1.SetRouteRestrictionRequest) (*v1.SetRouteRestrictionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.observation.v1.ManualInterventionService.SetRouteRestriction is not implemented")
 }
 
 type manualInterventionServiceClient struct {
@@ -598,6 +615,14 @@ func (c *manualInterventionServiceClient) CorrectQueue(ctx context.Context, req 
 func (c *manualInterventionServiceClient) SetRouteDirection(ctx context.Context, req *v1.SetRouteDirectionRequest) (*v1.SetRouteDirectionResponse, error) {
 	var res v1.SetRouteDirectionResponse
 	if err := c.client.CallUnary(ctx, manualInterventionServiceSetRouteDirectionSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *manualInterventionServiceClient) SetRouteRestriction(ctx context.Context, req *v1.SetRouteRestrictionRequest) (*v1.SetRouteRestrictionResponse, error) {
+	var res v1.SetRouteRestrictionResponse
+	if err := c.client.CallUnary(ctx, manualInterventionServiceSetRouteRestrictionSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -673,6 +698,18 @@ func (h manualInterventionServiceHandler) setRouteDirection(ctx context.Context,
 		return err
 	}
 	res, err := h.svc.SetRouteDirection(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h manualInterventionServiceHandler) setRouteRestriction(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetRouteRestrictionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetRouteRestriction(ctx, &req)
 	if err != nil {
 		return err
 	}

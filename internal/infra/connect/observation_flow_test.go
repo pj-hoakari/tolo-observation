@@ -150,6 +150,7 @@ func newObservationFlowWithCycles(
 	routeDirections := dbinfra.NewPostgresRouteDirectionRepository(testDB)
 	dangerFlags := dbinfra.NewPostgresDangerFlagRepository(testDB)
 	routeFlowBaselines := dbinfra.NewPostgresRouteFlowBaselineRepository(testDB)
+	routeRestrictions := dbinfra.NewPostgresRouteRestrictionRepository(testDB)
 	graph, graphURL := startGraphStub(t)
 	flow, flowURL := startFlowStub(t)
 	operation, operationURL := startOperationStub(t)
@@ -193,6 +194,7 @@ func newObservationFlowWithCycles(
 		application.NewObservationSettingsService(settings),
 		application.NewRouteDirectionService(graphs, routeDirections),
 		application.NewDangerFlagService(graphs, snapshots, dangerFlags, time.Minute, time.Now),
+		application.NewRouteRestrictionService(graphs, routeRestrictions, time.Now),
 	)
 	if err != nil {
 		t.Fatalf("RoutesWithVerifier() error = %v", err)

@@ -98,6 +98,11 @@ func TestGeneratedPoliciesMatchTheSpecification(t *testing.T) {
 			TokenUses:      []string{"event_access"},
 			RequiredScopes: []string{"events.read"},
 		},
+		observationv1connect.ManualInterventionServiceSetRouteRestrictionProcedure: {
+			Level:          authz.LevelAuthenticated,
+			TokenUses:      []string{"event_access"},
+			RequiredScopes: []string{"events.operate"},
+		},
 		observationv1connect.ObservationSettingsServiceUpdateObservationSettingsProcedure: {
 			Level:          authz.LevelAuthenticated,
 			TokenUses:      []string{"event_access"},

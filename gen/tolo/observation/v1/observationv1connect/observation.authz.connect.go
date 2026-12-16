@@ -30,6 +30,7 @@ var ManualInterventionServicePolicies = authz.Policies{
 	ManualInterventionServiceReportCongestionProcedure:      {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
 	ManualInterventionServiceCorrectQueueProcedure:          {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
 	ManualInterventionServiceSetRouteDirectionProcedure:     {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
+	ManualInterventionServiceSetRouteRestrictionProcedure:   {Level: authz.LevelAuthenticated, RequiredScopes: []string{"events.operate"}, TokenUses: []string{"event_access"}},
 }
 
 // StatusQueryServicePolicies is the effective policy of every procedure of tolo.observation.v1.StatusQueryService.

@@ -112,6 +112,13 @@ service ManualInterventionService {
       token_uses: "event_access"
     };
   }
+  rpc SetRouteRestriction(SetRouteRestrictionRequest) returns (SetRouteRestrictionResponse) {
+    option (authz.v1.auth_policy) = {
+      level: AUTH_LEVEL_AUTHENTICATED
+      required_scopes: "events.operate"
+      token_uses: "event_access"
+    };
+  }
 }
 
 service StatusQueryService {
@@ -341,6 +348,14 @@ message SetRouteDirectionRequest {
 }
 
 message SetRouteDirectionResponse {}
+
+message SetRouteRestrictionRequest {
+  string event_id = 1;
+  string route_id = 2;
+  bool closed = 3;
+}
+
+message SetRouteRestrictionResponse {}
 
 enum RouteDirection {
   ROUTE_DIRECTION_UNSPECIFIED = 0;
