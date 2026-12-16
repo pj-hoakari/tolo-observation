@@ -39,20 +39,21 @@ package: `tolo.observation.v1`
 | ReportCongestion | 混雑を手動報告する | スタッフアプリ | `event_access` + events.operate | CongestionManuallyReported |
 | CorrectQueue | 行列状態を手動補正する（局所行列誘導へ渡す） | スタッフアプリ | `event_access` + events.operate | QueueManuallyCorrected |
 | SetRouteDirection | スタッフが採ったルートの向き（両通行、from→to の一方通行、to→from の一方通行）を保存する。保存した向きは次回の最適化要求でルートの現在の向きとして Flow へ渡す（ADR-0170） | スタッフアプリ、管理 UI | `event_access` + events.operate | RouteDirectionSetByOperator |
+| SetRouteRestriction | スタッフがルートを閉じたこと、開け直したことを保存する。閉じたルートは次回の最適化要求で無効のエッジとして Flow へ渡す（ADR-0173） | スタッフアプリ、管理 UI | `event_access` + events.operate | RouteRestrictionSetByOperator |
 
 ### 状況の参照
 
 | RPC | 説明（ユビキタス言語） | 呼び出し元 | 認可 | 関連ドメインイベント |
 |---|---|---|---|---|
 | GetGuestSnapshot | その時点のゲスト向け状況を集約して返す。通常経路は Guest Service への push であり、本 RPC は push 欠落時の復旧・突き合わせ用 | Guest Service（復旧時のみ） | サービス間（token_use=service） | （復旧用参照） |
-| GetEventOverview | スタッフ向けの詳細状況（スナップショット・提案・危険フラグ・行列状態・流れの判定とその理由・ルートの向きと容量ヒント）を返す | スタッフアプリ、管理 UI | `event_access` + events.read | （参照のみ） |
+| GetEventOverview | スタッフ向けの詳細状況（スナップショット・提案・危険フラグ・行列状態・流れの判定とその理由・ルートの向きと容量ヒントと閉鎖）を返す | スタッフアプリ、管理 UI | `event_access` + events.read | （参照のみ） |
 
 ### 観測設定値
 
 | RPC | 説明（ユビキタス言語） | 呼び出し元 | 認可 | 関連ドメインイベント |
 |---|---|---|---|---|
-| GetObservationSettings | イベントの観測設定値（履歴期間とイベント種別）を返す | 管理 UI | `event_access` + events.read | （参照のみ） |
-| UpdateObservationSettings | イベントの観測設定値（履歴期間とイベント種別）を変更する | 管理 UI | `event_access` + events.manage | ObservationSettingsChanged／EventTypeAssigned |
+| GetObservationSettings | イベントの観測設定値（履歴期間、イベント種別、通行制限の提案を使うか）を返す | 管理 UI | `event_access` + events.read | （参照のみ） |
+| UpdateObservationSettings | イベントの観測設定値（履歴期間、イベント種別、通行制限の提案を使うか）を変更する | 管理 UI | `event_access` + events.manage | ObservationSettingsChanged／EventTypeAssigned |
 
 ### 呼び出す側（本サービスがクライアントになる RPC）
 
@@ -97,6 +98,7 @@ service ManualInterventionService {
   rpc ReportCongestion(ReportCongestionRequest) returns (ReportCongestionResponse);
   rpc CorrectQueue(CorrectQueueRequest) returns (CorrectQueueResponse);
   rpc SetRouteDirection(SetRouteDirectionRequest) returns (SetRouteDirectionResponse);
+  rpc SetRouteRestriction(SetRouteRestrictionRequest) returns (SetRouteRestrictionResponse);
 }
 
 service StatusQueryService {
@@ -316,6 +318,14 @@ enum RouteDirection {
   ROUTE_DIRECTION_TO_FROM = 3;    // ルートの to のポイントから from のポイントへの一方通行
 }
 
+// スタッフが閉じたルート。閉じたルートは最適化の要求で無効のエッジとして送る（ADR-0173）
+message SetRouteRestrictionRequest {
+  string event_id = 1;
+  string route_id = 2;
+  bool closed = 3;  // true で閉じる。false で開け直す
+}
+message SetRouteRestrictionResponse {}
+
 // ---- 状況参照 ----
 
 message GetGuestSnapshotRequest {
@@ -369,18 +379,26 @@ message EventOverview {
   repeated FlowWarning flow_warnings = 5;             // 最新の判定の警告
   FlowCycle latest_flow_cycle = 6;                    // 最新の判定。判定がまだなければ未設定
   FlowCycle last_optimized_flow_cycle = 7;            // 提案を出した最後の判定。なければ未設定
-  repeated RouteControlState route_controls = 8;      // 現在の版のルートごとの向きと容量ヒント。グラフを読めないときは空（ADR-0172）
+  repeated RouteControlState route_controls = 8;      // 現在の版のルートごとの向き、容量ヒント、閉鎖。グラフを読めないときは空（ADR-0172、ADR-0173）
   // 行列状態のフィールドは意図的に未宣言（参考 proto の範囲外とし、実装フェーズで宣言する）
   // 宣言するときも tolo.flow.v1／tolo.line.v1 の型は使わない（本 RPC は Service Gateway を経由してスタッフアプリと管理 UI へ返す）
 }
 
-// ルートの向きと容量ヒント。運営者とスタッフが提案を採るかを決めるために読む
+// ルートの向き、容量ヒント、閉鎖。運営者とスタッフが提案を採るかを決めるために読む
 message RouteControlState {
   string route_id = 1;
   tolo.kernel.v1.DirectionAttribute direction_attribute = 2;  // グラフの方向属性
   bool direction_changeable = 3;                             // 方向変更可
   RouteDirection current_direction = 4;  // 今の向き（保存した向き）。保存していない両通行のルートは BOTH_WAYS、グラフで一方通行のルートは FROM_TO
   optional RouteCapacity capacity = 5;   // 方向変更可のルートで Flow へ送る容量ヒント。方向変更可でないルートと、容量がまだ分からないルートでは未設定
+  RouteRestriction restriction = 6;  // ルートの閉鎖。SetRouteRestriction を受けていないルートでは未設定（ADR-0173）
+}
+
+// ルートの閉鎖。最後に SetRouteRestriction で変えた状態
+message RouteRestriction {
+  bool closed = 1;                               // 閉じている
+  string operated_by = 2;                        // 最後に閉じたか開け直したユーザー
+  google.protobuf.Timestamp operated_at = 3;     // その時刻（サーバーの時刻）
 }
 
 message RouteCapacity {
@@ -427,7 +445,7 @@ message FlowCycle {
 // Flow の最適化結果の提案。Flow の型を使わずに写し、エッジをルートの識別子へ、エッジ端点の向きをルートの from→to の向きへ戻す
 message FlowProposals {
   repeated FlowDirectionProposal direction_proposals = 1;      // 方向の提案。KEEP は含めない
-  repeated FlowRestrictionProposal restriction_proposals = 2;  // 通行制限の提案。機能2 が無効なら空
+  repeated FlowRestrictionProposal restriction_proposals = 2;  // 通行制限の提案。CLOSE と、limit_ratio が 1 未満の LIMIT だけを入れる。いま閉じているルートへの CLOSE は入れない。機能2 が無効なら空（ADR-0173）
   repeated FlowDetourProposal detour_proposals = 3;            // 迂回経路
 }
 
@@ -458,7 +476,7 @@ enum FlowRestrictionAction {
   FLOW_RESTRICTION_ACTION_UNSPECIFIED = 0;
   FLOW_RESTRICTION_ACTION_CLOSE = 1;   // 通行止め
   FLOW_RESTRICTION_ACTION_LIMIT = 2;   // 流入制限
-  FLOW_RESTRICTION_ACTION_RESUME = 3;  // 解除
+  FLOW_RESTRICTION_ACTION_RESUME = 3;  // 解除。GetEventOverview では返さず、Operation へも渡さない（ADR-0173）
 }
 
 enum FlowRestrictionReason {
@@ -511,6 +529,7 @@ enum EventType {
 message ObservationSettings {
   int32 history_window_days = 1;  // Flow／Line へ同梱する履歴を切り出す期間（日）。既定 30
   EventType event_type = 2;
+  bool restriction_proposals_enabled = 3;  // 通行制限の提案（Flow の機能2）を使う。既定 false（ADR-0173）
 }
 
 message GetObservationSettingsRequest {
@@ -543,10 +562,17 @@ message UpdateObservationSettingsResponse {
   `FlowCycle.reproduction_error` は保存した Flow のフィードバック値の `forecast_summary.reproduction_error` を写す（ADR-0153）。Flow は残差で推定を縮退させず、本サービスもしきい値で判定せずに値のまま返す。需要予測のサマリは提案を出した判定にだけあるため、提案を出さなかった判定では未設定になる
 - Flow／Line への履歴の切り出し・同梱は本サービスの責務。Flow へは同一イベントの観測値から計算した統計と時系列（`OptimizeRequest.history_digest`）と前回の最適化結果（`previous_result`）を、Line へは履歴一式（`GuideQueuesRequest.history`）を渡す
   Flow／Line は永続化層を直接参照しない
-- 観測設定値（`ObservationSettings`）はイベント単位で本サービスが持つ。`history_window_days` は Flow／Line へ同梱する履歴を切り出す期間、`event_type` はイベントの性質を表す
-  イベントの作成は Tenant Management から同期しない。観測設定値を保存していないイベントには、`GetObservationSettings` が既定値（`history_window_days = 30`、`EVENT_TYPE_UNSPECIFIED`）を返す
-  `UpdateObservationSettings` は2つの項目をまとめて置き換える。`history_window_days` が1未満の場合と、`event_type` が `EVENT_TYPE_UNSPECIFIED` の場合は `invalid_argument` を返す
-  `history_window_days` が変わったときは ObservationSettingsChanged、`event_type` が変わったときは EventTypeAssigned が成立する
+- Flow へ渡す `detection_state` と `previous_result` は、保存した Flow の結果から次のように選ぶ（`design/flow_control/flow_control_external_integration_v0.md` §3.2.8。ADR-0173）
+  `detection_state` は、判定によらず最後に保存した結果のものを渡す
+  `previous_result` は、判定が `OPTIMIZED` の結果のうち最後に保存したものを渡す。そのような結果がなければ渡さない。経過時間では外さない
+  その結果を求めたときの公開したグラフの版が今の版と異なるときは渡さない。版を記録する前に保存した結果も、版が異なるものとして扱う
+  その結果の `server_time` より後に、いずれかの対象の観測点の組み合わせが変わったときは渡さない。初めて現れた対象の組み合わせは、変わったものとして扱わない
+  `previous_result` を入れた要求に Flow が `invalid_argument` を返したときは、`previous_result` を外して 1 回だけ送り直し、その応答の結果を保存する
+  `previous_result` を渡さないサイクルでは、Flow の機能2 の `RESUME` と境界制御の `RESUME` は判定の材料を持たないので出ない
+- 観測設定値（`ObservationSettings`）はイベント単位で本サービスが持つ。`history_window_days` は Flow／Line へ同梱する履歴を切り出す期間、`event_type` はイベントの性質、`restriction_proposals_enabled` は通行制限の提案を使うかを表す
+  イベントの作成は Tenant Management から同期しない。観測設定値を保存していないイベントには、`GetObservationSettings` が既定値（`history_window_days = 30`、`EVENT_TYPE_UNSPECIFIED`、`restriction_proposals_enabled = false`）を返す
+  `UpdateObservationSettings` は3つの項目をまとめて置き換える。`restriction_proposals_enabled` を入れない要求は false を設定する。`history_window_days` が1未満の場合と、`event_type` が `EVENT_TYPE_UNSPECIFIED` の場合は `invalid_argument` を返す
+  `history_window_days` か `restriction_proposals_enabled` が変わったときは ObservationSettingsChanged、`event_type` が変わったときは EventTypeAssigned が成立する
   既定値の30日は、実測にもとづき運用で調整する前提の初期値である。観測設定値に新しい項目を足すのは、必要が生じた時点とする
 - Flow へ送る `OptimizeRequest.event_context.term` は、イベントの性質（短期＝会期が数日に満たないイベント、長期＝会期が数日以上にわたるイベント）を表し、本サービスがイベント種別から決める。境界の日数は定めず、管理者が会期から種別を選ぶ。`EVENT_TYPE_LONG_TERM` は `EVENT_TERM_LONG`、`EVENT_TYPE_SHORT_TERM` と種別が未設定のイベントは `EVENT_TERM_SHORT` として送る
   未設定を短期として扱うのは、性質の分からないイベントのフィードバック値を、長期イベントの参照値に混ぜないためである
@@ -571,13 +597,30 @@ message UpdateObservationSettingsResponse {
   立ち上げと立ち下げは、それぞれ最適化の要求の `events` に `DANGER_FLAG_UP` と `DANGER_FLAG_DOWN` として 1 回だけ入れる。時刻の範囲では選ばず、フラグごとに送ったかどうかを記録し、まだ送っていないものを次の要求に入れる
   立っている対象に立てる要求と、立っていない対象に下げる要求は、何も変えずに成功を返す。`flag` の対象が空なら `invalid_argument` を返す。立てる要求は現在の版のグラフにない対象なら `not_found` を返す。下げる要求は、対象が現在の版のグラフになくても、立っているフラグを下げる。現在の版のグラフにない対象のフラグと、その立ち上げと立ち下げは Flow へ送らない
   `DangerFlag.operated_by` と `operated_at` には要求の値を使わず、呼び出したユーザーとサーバーの時刻を入れる。`GetEventOverview.danger_flags` は、いま立っている危険フラグを返す
+- 通行制限の提案（Flow の機能2）は、`restriction_proposals_enabled` が true のイベントでだけ使う（ADR-0173）
+  true のイベントでは、最適化の要求で `config.restriction_proposal_enabled` を true、`config.tau_danger_threshold` を 1.5 とし、履歴の要約の窓の系列に `directional_flow_samples` を入れる。しきい値 1.5 は本サービスの定数で、観測設定値に出さない
+  `directional_flow_samples` はルートごとに、窓の系列の流量（`flow_samples`）と同じ観測スナップショットの方向別の流量から作る。from→to の流量を `A_TO_B`、to→from の流量を `B_TO_A` の系列とする
+  false のイベントでは `config.restriction_proposal_enabled` を false として送り、しきい値と `directional_flow_samples` を送らない。下のルートの閉鎖は切り替えによらず送る。上の `previous_result` の選び方を除くと、最適化の要求が ADR-0173 の前と同じになるのは、閉じたルートがなく、開閉のイベントもないときである
+- ルートの閉鎖（`SetRouteRestriction`）は、イベントとルートごとに本サービスが保存する（ADR-0173）
+  閉じているかどうかと、最後に変えた操作者と時刻を保存する。操作者と時刻には、呼び出したユーザーとサーバーの時刻を入れる
+  `route_id` が空なら `invalid_argument` を返す。閉じる要求は、ルートが現在の版のグラフになければ `not_found` を返す。閉じているルートに閉じる要求は何も変えずに成功を返す
+  開け直す要求（`closed = false`）は常に成功する。閉じていないルートと、現在の版のグラフにないルートでも成功を返す。閉じているルートは開け、操作者と時刻を記録する
+  開け直すかどうかはスタッフが決める。本サービスは自動では開けない。Flow の `RESUME` も開け直す契機にしない
+  閉じているルートは、`restriction_proposals_enabled` によらず、最適化の要求で Flow の `Edge.enabled = false` として送る。要求を組み立てるときに重ねるだけで、公開したグラフは変えない。現在の版のグラフにないルートの閉鎖と、その `DISABLE` と `ENABLE` は送らない
+  ルートごとに Flow へ最後に送った開閉を記録し、要求で送る開閉がその記録と異なるときは、閉じるなら `DISABLE`、開けるなら `ENABLE` を、対象を `edge:<route_id>` として `events` に 1 回入れる。記録は最適化の結果を保存できたときに更新する。開け直したルートは、`ENABLE` を受けた Flow がウォームアップ（60 分。`available_history_hours` が 4 時間未満なら 15 分以下。ADR-0159）を始める。ウォームアップの間も危険フラグの立ち上げ（`DANGER_FLAG_UP`）によるトリガーは発火する
+  閉鎖は観測点の組み合わせによらない通路の状態なので、`SENSOR_SET_CHANGED` を送っても捨てない
+  `SetRouteRestriction` は `restriction_proposals_enabled` によらず受け付ける
 - `GetEventOverview` は、運営者とスタッフが今の提案と通路の状態を見て提案を採るための画面に使う（ADR-0172）
   `FlowCycle.proposals` は、保存した Flow の最適化結果から、判定が `OPTIMIZED` のときだけ写す。今の提案は `last_optimized_flow_cycle` の提案で、その時刻は `judged_at` である
   `FlowCycle.proposals` には、現在の版のグラフにないルートの提案を入れない。画面は提案を `route_controls` と突き合わせて読む
   `route_controls` は現在の版のルートをすべて返す。グラフを読めないときは、エラーにせず空で返す。`capacity` は、方向変更可のルートで、次回の最適化の要求で送る容量ヒントとその出どころを返す
   提案の採否は保存しない。採った向きは `SetRouteDirection` で保存し、画面は `current_direction` と提案の向きを比べて採ったかどうかを読む
+  `FlowCycle.proposals.restriction_proposals` には、`CLOSE` と、`limit_ratio` が 1 未満の `LIMIT` だけを入れる。`limit_ratio` のない `LIMIT` と `RESUME` は入れない（ADR-0173）。いま閉じているルートへの `CLOSE` も入れない。スタッフアプリと管理 UI は同じ提案を読む
+  `CLOSE` を採るときは `SetRouteRestriction` で閉じ、画面は `route_controls` の `restriction` から閉じたかどうかを読む。`LIMIT` は採ったことを保存せず、上限を今の流量に対する割合（`limit_ratio`）で示す
+  Operation の `RequestProposalDelivery` へ写す通行制限の提案も、`RESUME` と、`limit_ratio` がないか 1 以上の `LIMIT` を除く（ADR-0173）。閉じているルートへの `CLOSE` と現在の版のグラフにないルートの提案は、`GetEventOverview` だけで除く
+  保存する最適化の結果は絞り込まない。次の `previous_result` には Flow が出した提案がすべて入る
 - Flow／Line の型（`tolo.flow.v1`／`tolo.line.v1`）を使うのは本サービスだけである。本サービスは Flow／Line と他サービスの間の腐敗防止層として、次の経路で型を変換する
-  - Operation.RequestProposalDelivery: Flow の最適化結果（`OptimizeResponse.optimization_result`）を `tolo.operation.v1.FlowProposals` へ、Line の応答（`GuideQueuesResponse`）を `tolo.operation.v1.LineGuidance` へ変換する。Line の `guest_digest` は含めない
+  - Operation.RequestProposalDelivery: Flow の最適化結果（`OptimizeResponse.optimization_result`）を `tolo.operation.v1.FlowProposals` へ、Line の応答（`GuideQueuesResponse`）を `tolo.operation.v1.LineGuidance` へ変換する。Line の `guest_digest` は含めない。Flow の提案は変換して重要度、方向、通行制限、迂回、境界制御のどれも残らなければ送らない
   - Operation.RecordFeedbackValues: Flow のフィードバック値（`OptimizeResponse.feedback_values`）を `tolo.operation.v1.FeedbackValues` へ変換する。`feedback_values` のない応答では呼ばない（ADR-0156）
   - Reference Aggregation.GetReferenceValues: 応答の `tolo.refagg.v1.ReferenceValue` を Flow の参照値（`OptimizeRequest.references`）へ変換する
   変換では、Flow／Line の識別子（ノード・エッジ）をグラフ要素の識別子（`point_id`／`route_id`）へ、エッジ端点の向きをルートの from→to の向きへ戻す
