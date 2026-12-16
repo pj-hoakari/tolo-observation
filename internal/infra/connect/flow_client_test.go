@@ -177,7 +177,7 @@ func TestFlowRequestLeavesOutScoresThatAreNotExhaustive(t *testing.T) {
 	}
 
 	var series []string
-	for _, arc := range flowHistoryDigest([]domain.Snapshot{snapshot}, nil, edges).GetWindowSeries() {
+	for _, arc := range flowHistoryDigest([]domain.Snapshot{snapshot}, nil, edges, false).GetWindowSeries() {
 		series = append(series, arc.GetEdgeId())
 	}
 
@@ -266,7 +266,7 @@ func TestFlowGraphSendsTheAdoptedDirectionOfTwoWayRoutes(t *testing.T) {
 			graph, _, _ := flowGraph(domain.Graph{
 				Points: []domain.Point{{ID: "p1"}, {ID: "p2"}},
 				Routes: []domain.Route{{ID: "r1", FromPointID: "p1", ToPointID: "p2", OneWay: tc.oneWay}},
-			}, tc.directions, nil, nil, func(domain.GraphAnchor) *int32 { return nil })
+			}, tc.directions, nil, nil, nil, func(domain.GraphAnchor) *int32 { return nil })
 
 			edge := graph.GetEdges()[0]
 			if edge.GetDirectionConstraint() != tc.wantConstraint || edge.GetCurrentDirection() != tc.wantCurrent {
@@ -290,7 +290,7 @@ func TestFlowHistoryDigestSendsFlowStatsAfterFourHoursAndTheShareOfEstablishedEd
 			RouteID: "r2", P90Stagnation: 6, MeanStagnation: 3, FirstStart: start, LastEnd: start.Add(time.Hour),
 			FlowDwell: domain.FlowDwellSummary{FlowP90: 18, FreeFlowDwellMin: &dwell, Span: time.Hour},
 		},
-	}, map[string]bool{"r1": true, "r2": true, "r3": true, "r4": true})
+	}, map[string]bool{"r1": true, "r2": true, "r3": true, "r4": true}, false)
 
 	stats := map[string]string{}
 	for _, stat := range digest.GetArcStats() {

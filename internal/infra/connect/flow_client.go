@@ -23,7 +23,8 @@ import (
 var storedProtoJSON = protojson.UnmarshalOptions{DiscardUnknown: true}
 
 const (
-	flowRequestSchemaVersion = "request/1"
+	flowRequestSchemaVersion      = "request/1"
+	restrictionTauDangerThreshold = 1.5
 )
 
 // FlowControlConfig carries the resolved values this service sends to Flow
@@ -131,7 +132,13 @@ func newOptimizeRequest(input application.OptimizeInput, config FlowControlConfi
 		}
 	}
 
-	graph, nodes, edges := flowGraph(input.Graph, input.RouteDirections, input.DangerFlags, input.RouteCapacities, resolution)
+	graph, nodes, edges := flowGraph(input.Graph, input.RouteDirections, input.DangerFlags, input.RouteCapacities, input.ClosedRoutes, resolution)
+
+	flowConfig := defaultFlowConfig(config)
+	if input.RestrictionProposalsEnabled {
+		flowConfig.RestrictionProposalEnabled = proto.Bool(true)
+		flowConfig.TauDangerThreshold = proto.Float64(restrictionTauDangerThreshold)
+	}
 
 	return &flowv1.OptimizeRequest{
 		RequestId:     proto.String(rand.Text()),
@@ -146,12 +153,12 @@ func newOptimizeRequest(input application.OptimizeInput, config FlowControlConfi
 		},
 		Graph:          graph,
 		Observations:   flowObservations(snapshot, input.Gaps, nodes, edges),
-		HistoryDigest:  flowHistoryDigest(input.History, input.ArcHistory, edges),
+		HistoryDigest:  flowHistoryDigest(input.History, input.ArcHistory, edges, input.RestrictionProposalsEnabled),
 		DetectionState: detectionState,
 		References:     new(flowv1.Reference),
 		PreviousResult: previousResult,
-		Events:         flowEvents(input.SensorSetChanges, input.DangerToggles, nodes, edges),
-		Config:         defaultFlowConfig(config),
+		Events:         flowEvents(input.SensorSetChanges, input.DangerToggles, input.RouteRestrictionChanges, nodes, edges),
+		Config:         flowConfig,
 		ServerTime:     timestamppb.New(input.ServerTime),
 	}, nil
 }
@@ -169,6 +176,7 @@ func flowGraph(
 	directions map[string]domain.RouteDirection,
 	dangerFlags map[domain.GraphAnchor]domain.DangerFlag,
 	capacities map[string]domain.RouteCapacity,
+	closed map[string]bool,
 	resolution func(domain.GraphAnchor) *int32,
 ) (*flowv1.Graph, map[string]bool, map[string]bool) {
 	nodes := make([]*flowv1.Node, 0, len(graph.Points))
@@ -219,7 +227,7 @@ func flowGraph(
 			EndpointB:           proto.String(route.ToPointID),
 			DirectionConstraint: constraint.Enum(),
 			CurrentDirection:    current.Enum(),
-			Enabled:             proto.Bool(true),
+			Enabled:             proto.Bool(!closed[route.ID]),
 			ObservationType:     flowv1.ObservationType_OBSERVATION_TYPE_VECTOR.Enum(),
 			AttributeTags:       nil,
 			TimeResolutionS:     resolution(domain.GraphAnchor{PointID: "", RouteID: route.ID}),
@@ -340,6 +348,7 @@ func flowObservations(snapshot domain.Snapshot, gaps domain.Gaps, nodeIDs, edgeI
 func flowEvents(
 	changes []domain.SensorSet,
 	toggles []domain.DangerFlagToggle,
+	restrictions []domain.RouteRestriction,
 	nodeIDs, edgeIDs map[string]bool,
 ) []*flowv1.Event {
 	type event struct {
@@ -348,7 +357,7 @@ func flowEvents(
 		at     time.Time
 	}
 
-	occurred := make([]event, 0, len(changes)+len(toggles))
+	occurred := make([]event, 0, len(changes)+len(toggles)+len(restrictions))
 
 	for _, change := range changes {
 		occurred = append(occurred, event{flowv1.EventKind_EVENT_KIND_SENSOR_SET_CHANGED, change.Anchor, change.ChangedAt})
@@ -361,6 +370,15 @@ func flowEvents(
 		}
 
 		occurred = append(occurred, event{kind, toggle.Target, toggle.OperatedAt})
+	}
+
+	for _, restriction := range restrictions {
+		kind := flowv1.EventKind_EVENT_KIND_ENABLE
+		if restriction.Closed {
+			kind = flowv1.EventKind_EVENT_KIND_DISABLE
+		}
+
+		occurred = append(occurred, event{kind, domain.GraphAnchor{PointID: "", RouteID: restriction.RouteID}, restriction.OperatedAt})
 	}
 
 	slices.SortStableFunc(occurred, func(a, b event) int { return a.at.Compare(b.at) })
@@ -423,6 +441,7 @@ func flowHistoryDigest(
 	history []domain.Snapshot,
 	arcHistory []domain.ArcHistory,
 	edgeIDs map[string]bool,
+	directional bool,
 ) *flowv1.HistoryDigest {
 	series := map[string]*flowv1.ArcWindowSeries{}
 	digest := new(flowv1.HistoryDigest)
@@ -494,10 +513,27 @@ func flowHistoryDigest(
 			if score.StagnationScore != nil {
 				arc.StagnationSamples = append(arc.StagnationSamples, &flowv1.TimedValue{At: at, Value: *score.StagnationScore})
 			}
+
+			if directional {
+				appendDirectionalFlowSamples(arc, at, score)
+			}
 		}
 	}
 
 	return digest
+}
+
+func appendDirectionalFlowSamples(arc *flowv1.ArcWindowSeries, at *timestamppb.Timestamp, score domain.RouteScore) {
+	if arc.DirectionalFlowSamples == nil {
+		arc.DirectionalFlowSamples = &flowv1.DirectionalFlowSamples{Series: []*flowv1.DirectionalSeries{
+			{Direction: flowv1.FlowDirection_FLOW_DIRECTION_A_TO_B, Samples: nil},
+			{Direction: flowv1.FlowDirection_FLOW_DIRECTION_B_TO_A, Samples: nil},
+		}}
+	}
+
+	forward, backward := arc.DirectionalFlowSamples.Series[0], arc.DirectionalFlowSamples.Series[1]
+	forward.Samples = append(forward.Samples, &flowv1.TimedValue{At: at, Value: score.Forward})
+	backward.Samples = append(backward.Samples, &flowv1.TimedValue{At: at, Value: score.Backward})
 }
 
 func defaultFlowConfig(config FlowControlConfig) *flowv1.ResolvedConfig {

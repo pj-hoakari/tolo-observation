@@ -18,15 +18,16 @@ const (
 const DefaultHistoryWindowDays = 30
 
 type ObservationSettings struct {
-	HistoryWindowDays int32
-	EventType         EventType
+	HistoryWindowDays           int32
+	EventType                   EventType
+	RestrictionProposalsEnabled bool
 }
 
 func DefaultObservationSettings() ObservationSettings {
-	return ObservationSettings{HistoryWindowDays: DefaultHistoryWindowDays, EventType: EventTypeUnspecified}
+	return ObservationSettings{HistoryWindowDays: DefaultHistoryWindowDays, EventType: EventTypeUnspecified, RestrictionProposalsEnabled: false}
 }
 
-func NewObservationSettings(historyWindowDays int32, eventType EventType) (ObservationSettings, error) {
+func NewObservationSettings(historyWindowDays int32, eventType EventType, restrictionProposalsEnabled bool) (ObservationSettings, error) {
 	if historyWindowDays < 1 {
 		return ObservationSettings{}, ErrInvalidHistoryWindow
 	}
@@ -35,5 +36,9 @@ func NewObservationSettings(historyWindowDays int32, eventType EventType) (Obser
 		return ObservationSettings{}, ErrEventTypeRequired
 	}
 
-	return ObservationSettings{HistoryWindowDays: historyWindowDays, EventType: eventType}, nil
+	return ObservationSettings{
+		HistoryWindowDays:           historyWindowDays,
+		EventType:                   eventType,
+		RestrictionProposalsEnabled: restrictionProposalsEnabled,
+	}, nil
 }

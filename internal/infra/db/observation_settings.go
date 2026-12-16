@@ -27,9 +27,10 @@ func NewPostgresObservationSettingsRepository(db *sqlx.DB) *PostgresObservationS
 }
 
 type observationSettingsRow struct {
-	TenantPublicID    string `db:"tenant_public_id"`
-	HistoryWindowDays int32  `db:"history_window_days"`
-	EventType         string `db:"event_type"`
+	TenantPublicID              string `db:"tenant_public_id"`
+	HistoryWindowDays           int32  `db:"history_window_days"`
+	EventType                   string `db:"event_type"`
+	RestrictionProposalsEnabled bool   `db:"restriction_proposals_enabled"`
 }
 
 func (r *PostgresObservationSettingsRepository) Find(
@@ -39,7 +40,7 @@ func (r *PostgresObservationSettingsRepository) Find(
 	var row observationSettingsRow
 
 	err := sqlx.GetContext(ctx, Executor(ctx, r.db), &row, `
-		SELECT tenant_public_id, history_window_days, event_type
+		SELECT tenant_public_id, history_window_days, event_type, restriction_proposals_enabled
 		FROM observation_settings
 		WHERE event_id = $1`, eventID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -56,7 +57,11 @@ func (r *PostgresObservationSettingsRepository) Find(
 
 	for eventType, value := range eventTypeValues {
 		if value == row.EventType {
-			return domain.ObservationSettings{HistoryWindowDays: row.HistoryWindowDays, EventType: eventType}, nil
+			return domain.ObservationSettings{
+				HistoryWindowDays:           row.HistoryWindowDays,
+				EventType:                   eventType,
+				RestrictionProposalsEnabled: row.RestrictionProposalsEnabled,
+			}, nil
 		}
 	}
 
@@ -69,12 +74,13 @@ func (r *PostgresObservationSettingsRepository) Save(
 	settings domain.ObservationSettings,
 ) error {
 	result, err := Executor(ctx, r.db).ExecContext(ctx, `
-		INSERT INTO observation_settings (event_id, tenant_public_id, history_window_days, event_type)
-		VALUES ($1, $2, $3, $4)
+		INSERT INTO observation_settings (event_id, tenant_public_id, history_window_days, event_type, restriction_proposals_enabled)
+		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (event_id) DO UPDATE
-		SET history_window_days = EXCLUDED.history_window_days, event_type = EXCLUDED.event_type, updated_at = now()
+		SET history_window_days = EXCLUDED.history_window_days, event_type = EXCLUDED.event_type,
+			restriction_proposals_enabled = EXCLUDED.restriction_proposals_enabled, updated_at = now()
 		WHERE observation_settings.tenant_public_id = EXCLUDED.tenant_public_id`,
-		eventID, tenantPublicID, settings.HistoryWindowDays, eventTypeValues[settings.EventType])
+		eventID, tenantPublicID, settings.HistoryWindowDays, eventTypeValues[settings.EventType], settings.RestrictionProposalsEnabled)
 	if err != nil {
 		return fmt.Errorf("upsert observation settings: %w", err)
 	}

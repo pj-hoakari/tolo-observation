@@ -21,21 +21,24 @@ type GraphSupply interface {
 }
 
 type OptimizeInput struct {
-	TenantPublicID   string
-	EventType        domain.EventType
-	Graph            domain.Graph
-	RouteDirections  map[string]domain.RouteDirection
-	DangerFlags      map[domain.GraphAnchor]domain.DangerFlag
-	DangerToggles    []domain.DangerFlagToggle
-	RouteCapacities  map[string]domain.RouteCapacity
-	Snapshot         domain.Snapshot
-	Gaps             domain.Gaps
-	SensorSetChanges []domain.SensorSet
-	History          []domain.Snapshot
-	ArcHistory       []domain.ArcHistory
-	AvailableHistory time.Duration
-	Previous         *domain.OptimizationOutcome
-	ServerTime       time.Time
+	TenantPublicID              string
+	EventType                   domain.EventType
+	Graph                       domain.Graph
+	RouteDirections             map[string]domain.RouteDirection
+	DangerFlags                 map[domain.GraphAnchor]domain.DangerFlag
+	DangerToggles               []domain.DangerFlagToggle
+	RouteCapacities             map[string]domain.RouteCapacity
+	ClosedRoutes                map[string]bool
+	RouteRestrictionChanges     []domain.RouteRestriction
+	Snapshot                    domain.Snapshot
+	Gaps                        domain.Gaps
+	SensorSetChanges            []domain.SensorSet
+	History                     []domain.Snapshot
+	ArcHistory                  []domain.ArcHistory
+	AvailableHistory            time.Duration
+	Previous                    *domain.OptimizationOutcome
+	ServerTime                  time.Time
+	RestrictionProposalsEnabled bool
 }
 
 type FlowControl interface {
@@ -74,6 +77,7 @@ type ObservationCycle struct {
 	directions   repository.RouteDirectionRepository
 	dangerFlags  repository.DangerFlagRepository
 	baselines    repository.RouteFlowBaselineRepository
+	restrictions repository.RouteRestrictionRepository
 	guests       repository.GuestStatusRepository
 	guestPublish GuestStatusPublisher
 	config       ObservationCycleConfig
@@ -91,6 +95,7 @@ func NewObservationCycle(
 	directions repository.RouteDirectionRepository,
 	dangerFlags repository.DangerFlagRepository,
 	baselines repository.RouteFlowBaselineRepository,
+	restrictions repository.RouteRestrictionRepository,
 	guests repository.GuestStatusRepository,
 	guestPublish GuestStatusPublisher,
 	config ObservationCycleConfig,
@@ -111,6 +116,7 @@ func NewObservationCycle(
 		directions:   directions,
 		dangerFlags:  dangerFlags,
 		baselines:    baselines,
+		restrictions: restrictions,
 		guests:       guests,
 		guestPublish: guestPublish,
 		config:       config,
@@ -234,25 +240,35 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 
 	dangerToggles := domain.PendingDangerFlagToggles(dangerFlags, windowEnd)
 
+	restrictions, err := c.restrictions.ListByEvent(ctx, eventID)
+	if err != nil {
+		return fmt.Errorf("list route restrictions: %w", err)
+	}
+
+	restrictionChanges := domain.UndeliveredRouteRestrictions(restrictions)
+
 	optimizeCtx, cancel := context.WithTimeout(ctx, c.config.OptimizeTimeout)
 	defer cancel()
 
 	outcome, err := c.flow.Optimize(optimizeCtx, OptimizeInput{
-		TenantPublicID:   tenantPublicID,
-		EventType:        settings.EventType,
-		Graph:            graph,
-		RouteDirections:  directions,
-		DangerFlags:      domain.DangerFlagsRaisedAsOf(dangerFlags, windowEnd),
-		DangerToggles:    dangerToggles,
-		RouteCapacities:  domain.ResolveRouteCapacities(graph.Routes, dangerFlags, flowP90s),
-		Snapshot:         snapshot,
-		Gaps:             gaps,
-		SensorSetChanges: sensorSetChanges,
-		History:          history,
-		ArcHistory:       arcHistory,
-		AvailableHistory: availableHistory,
-		Previous:         previous,
-		ServerTime:       windowEnd,
+		TenantPublicID:              tenantPublicID,
+		EventType:                   settings.EventType,
+		Graph:                       graph,
+		RouteDirections:             directions,
+		DangerFlags:                 domain.DangerFlagsRaisedAsOf(dangerFlags, windowEnd),
+		DangerToggles:               dangerToggles,
+		RouteCapacities:             domain.ResolveRouteCapacities(graph.Routes, dangerFlags, flowP90s),
+		ClosedRoutes:                domain.ClosedRoutes(restrictions),
+		RouteRestrictionChanges:     restrictionChanges,
+		Snapshot:                    snapshot,
+		Gaps:                        gaps,
+		SensorSetChanges:            sensorSetChanges,
+		History:                     history,
+		ArcHistory:                  arcHistory,
+		AvailableHistory:            availableHistory,
+		Previous:                    previous,
+		ServerTime:                  windowEnd,
+		RestrictionProposalsEnabled: settings.RestrictionProposalsEnabled,
 	})
 	if err != nil {
 		return fmt.Errorf("optimize: %w", err)
@@ -268,6 +284,10 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 
 	if err := c.dangerFlags.MarkTogglesSent(ctx, tenantPublicID, eventID, dangerToggles, windowEnd); err != nil {
 		return fmt.Errorf("mark danger flag toggles sent: %w", err)
+	}
+
+	if err := c.restrictions.MarkDelivered(ctx, tenantPublicID, eventID, restrictionChanges); err != nil {
+		return fmt.Errorf("mark route restrictions delivered: %w", err)
 	}
 
 	return nil

@@ -334,18 +334,21 @@ func newProtoObservationPoint(point domain.ObservationPoint) *observationv1.Obse
 type ManualInterventionService struct {
 	observationv1connect.UnimplementedManualInterventionServiceHandler
 
-	routeDirections application.RouteDirectionUseCases
-	dangerFlags     application.DangerFlagUseCases
+	routeDirections   application.RouteDirectionUseCases
+	dangerFlags       application.DangerFlagUseCases
+	routeRestrictions application.RouteRestrictionUseCases
 }
 
 func NewManualInterventionService(
 	routeDirections application.RouteDirectionUseCases,
 	dangerFlags application.DangerFlagUseCases,
+	routeRestrictions application.RouteRestrictionUseCases,
 ) *ManualInterventionService {
 	return &ManualInterventionService{
 		UnimplementedManualInterventionServiceHandler: observationv1connect.UnimplementedManualInterventionServiceHandler{},
-		routeDirections: routeDirections,
-		dangerFlags:     dangerFlags,
+		routeDirections:   routeDirections,
+		dangerFlags:       dangerFlags,
+		routeRestrictions: routeRestrictions,
 	}
 }
 
@@ -377,6 +380,21 @@ func (s *ManualInterventionService) SetRouteDirection(
 	}
 
 	return &observationv1.SetRouteDirectionResponse{}, nil
+}
+
+func (s *ManualInterventionService) SetRouteRestriction(
+	ctx context.Context,
+	req *observationv1.SetRouteRestrictionRequest,
+) (*observationv1.SetRouteRestrictionResponse, error) {
+	if err := s.routeRestrictions.SetRouteRestriction(ctx, application.SetRouteRestrictionInput{
+		EventID: req.GetEventId(),
+		RouteID: req.GetRouteId(),
+		Closed:  req.GetClosed(),
+	}); err != nil {
+		return nil, clientError(ctx, err)
+	}
+
+	return &observationv1.SetRouteRestrictionResponse{}, nil
 }
 
 func domainRouteDirection(direction observationv1.RouteDirection) domain.RouteDirection {
@@ -569,9 +587,10 @@ func (s *ObservationSettingsService) UpdateObservationSettings(
 	req *observationv1.UpdateObservationSettingsRequest,
 ) (*observationv1.UpdateObservationSettingsResponse, error) {
 	settings, err := s.useCases.UpdateObservationSettings(ctx, application.UpdateObservationSettingsInput{
-		EventID:           req.GetEventId(),
-		HistoryWindowDays: req.GetSettings().GetHistoryWindowDays(),
-		EventType:         domainEventType(req.GetSettings().GetEventType()),
+		EventID:                     req.GetEventId(),
+		HistoryWindowDays:           req.GetSettings().GetHistoryWindowDays(),
+		EventType:                   domainEventType(req.GetSettings().GetEventType()),
+		RestrictionProposalsEnabled: req.GetSettings().GetRestrictionProposalsEnabled(),
 	})
 	if err != nil {
 		return nil, clientError(ctx, err)
@@ -584,8 +603,9 @@ func (s *ObservationSettingsService) UpdateObservationSettings(
 
 func newProtoObservationSettings(settings domain.ObservationSettings) *observationv1.ObservationSettings {
 	return &observationv1.ObservationSettings{
-		HistoryWindowDays: settings.HistoryWindowDays,
-		EventType:         protoEventType(settings.EventType),
+		HistoryWindowDays:           settings.HistoryWindowDays,
+		EventType:                   protoEventType(settings.EventType),
+		RestrictionProposalsEnabled: settings.RestrictionProposalsEnabled,
 	}
 }
 

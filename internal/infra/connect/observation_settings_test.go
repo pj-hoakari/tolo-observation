@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	connectrpc "connectrpc.com/connect/v2"
+	"google.golang.org/protobuf/proto"
 
 	observationv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1"
 )
@@ -43,14 +44,14 @@ func TestObservationSettings(t *testing.T) {
 
 	t.Run("answers the defaults for an event without stored settings", func(t *testing.T) {
 		got := get(t, otherEventPublicID)
-		if got.GetHistoryWindowDays() != 30 || got.GetEventType() != observationv1.EventType_EVENT_TYPE_UNSPECIFIED {
-			t.Errorf("settings = %v, want 30 days and an unspecified event type", got)
+		if got.GetHistoryWindowDays() != 30 || got.GetEventType() != observationv1.EventType_EVENT_TYPE_UNSPECIFIED || got.GetRestrictionProposalsEnabled() {
+			t.Errorf("settings = %v, want 30 days, an unspecified event type and restriction proposals off", got)
 		}
 	})
 
 	t.Run("stores the settings an update sends", func(t *testing.T) {
 		for _, want := range []*observationv1.ObservationSettings{
-			{HistoryWindowDays: 7, EventType: observationv1.EventType_EVENT_TYPE_LONG_TERM},
+			{HistoryWindowDays: 7, EventType: observationv1.EventType_EVENT_TYPE_LONG_TERM, RestrictionProposalsEnabled: true},
 			{HistoryWindowDays: 1, EventType: observationv1.EventType_EVENT_TYPE_SHORT_TERM},
 		} {
 			updated, err := update(settingsEventPublicID, want)
@@ -58,12 +59,11 @@ func TestObservationSettings(t *testing.T) {
 				t.Fatalf("UpdateObservationSettings() error = %v", err)
 			}
 
-			if updated.GetHistoryWindowDays() != want.GetHistoryWindowDays() || updated.GetEventType() != want.GetEventType() {
+			if !proto.Equal(updated, want) {
 				t.Errorf("updated settings = %v, want %v", updated, want)
 			}
 
-			got := get(t, settingsEventPublicID)
-			if got.GetHistoryWindowDays() != want.GetHistoryWindowDays() || got.GetEventType() != want.GetEventType() {
+			if got := get(t, settingsEventPublicID); !proto.Equal(got, want) {
 				t.Errorf("stored settings = %v, want %v", got, want)
 			}
 		}

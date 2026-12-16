@@ -11,9 +11,10 @@ import (
 )
 
 type UpdateObservationSettingsInput struct {
-	EventID           string
-	HistoryWindowDays int32
-	EventType         domain.EventType
+	EventID                     string
+	HistoryWindowDays           int32
+	EventType                   domain.EventType
+	RestrictionProposalsEnabled bool
 }
 
 type ObservationSettingsUseCases interface {
@@ -53,7 +54,7 @@ func (s *ObservationSettingsService) UpdateObservationSettings(
 		return domain.ObservationSettings{}, tenantctx.ErrMissing
 	}
 
-	settings, err := domain.NewObservationSettings(input.HistoryWindowDays, input.EventType)
+	settings, err := domain.NewObservationSettings(input.HistoryWindowDays, input.EventType, input.RestrictionProposalsEnabled)
 	if err != nil {
 		return domain.ObservationSettings{}, err
 	}
