@@ -209,3 +209,33 @@ func TestObservationCycleRequestsRestrictionProposalsOnlyWhileTheEventEnablesThe
 		t.Errorf("request after the switch is turned off = %v, want no restriction proposals and no directional flows", req)
 	}
 }
+
+func TestNewOptimizeRequestWithRestrictionProposalsOffStillSendsAClosedRouteDisabled(t *testing.T) {
+	input := recordedOptimizeInput()
+	input.ClosedRoutes = map[string]bool{"r2": true}
+	input.RouteRestrictionChanges = []domain.RouteRestriction{{RouteID: "r2", Closed: true, OperatedAt: input.ServerTime.Add(-time.Minute)}}
+
+	request, err := newOptimizeRequest(input, DefaultFlowControlConfig())
+	if err != nil {
+		t.Fatalf("newOptimizeRequest() error = %v", err)
+	}
+
+	if request.GetConfig().GetRestrictionProposalEnabled() || request.GetConfig().TauDangerThreshold != nil {
+		t.Errorf("config = %v/%v, want restriction proposals off", request.GetConfig().GetRestrictionProposalEnabled(), request.GetConfig().TauDangerThreshold)
+	}
+
+	enabled := map[string]bool{}
+	for _, edge := range request.GetGraph().GetEdges() {
+		enabled[edge.GetEdgeId()] = edge.GetEnabled()
+	}
+
+	if want := map[string]bool{"r1": true, "r2": false, "r-scalar": true}; !maps.Equal(enabled, want) {
+		t.Errorf("edge enabled = %v, want %v", enabled, want)
+	}
+
+	if !slices.ContainsFunc(request.GetEvents(), func(event *flowv1.Event) bool {
+		return event.GetKind() == flowv1.EventKind_EVENT_KIND_DISABLE && event.GetTargetId() == "edge:r2"
+	}) {
+		t.Errorf("events = %v, want DISABLE for r2", request.GetEvents())
+	}
+}
