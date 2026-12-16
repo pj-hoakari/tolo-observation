@@ -21,23 +21,23 @@ type GraphSupply interface {
 }
 
 type OptimizeInput struct {
-	TenantPublicID   string
-	EventType        domain.EventType
-	Graph            domain.Graph
-	RouteDirections  map[string]domain.RouteDirection
-	DangerFlags      map[domain.GraphAnchor]domain.DangerFlag
-	DangerToggles    []domain.DangerFlagToggle
-	RouteCapacities  map[string]domain.RouteCapacity
-	ClosedRoutes     map[string]bool
-	RouteRestrictionChanges []domain.RouteRestriction
-	Snapshot         domain.Snapshot
-	Gaps             domain.Gaps
-	SensorSetChanges []domain.SensorSet
-	History          []domain.Snapshot
-	ArcHistory       []domain.ArcHistory
-	AvailableHistory time.Duration
-	Previous         *domain.OptimizationOutcome
-	ServerTime       time.Time
+	TenantPublicID              string
+	EventType                   domain.EventType
+	Graph                       domain.Graph
+	RouteDirections             map[string]domain.RouteDirection
+	DangerFlags                 map[domain.GraphAnchor]domain.DangerFlag
+	DangerToggles               []domain.DangerFlagToggle
+	RouteCapacities             map[string]domain.RouteCapacity
+	ClosedRoutes                map[string]bool
+	RouteRestrictionChanges     []domain.RouteRestriction
+	Snapshot                    domain.Snapshot
+	Gaps                        domain.Gaps
+	SensorSetChanges            []domain.SensorSet
+	History                     []domain.Snapshot
+	ArcHistory                  []domain.ArcHistory
+	AvailableHistory            time.Duration
+	Previous                    *domain.OptimizationOutcome
+	ServerTime                  time.Time
 	RestrictionProposalsEnabled bool
 }
 
@@ -251,23 +251,23 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 	defer cancel()
 
 	outcome, err := c.flow.Optimize(optimizeCtx, OptimizeInput{
-		TenantPublicID:   tenantPublicID,
-		EventType:        settings.EventType,
-		Graph:            graph,
-		RouteDirections:  directions,
-		DangerFlags:      domain.DangerFlagsRaisedAsOf(dangerFlags, windowEnd),
-		DangerToggles:    dangerToggles,
-		RouteCapacities:  domain.ResolveRouteCapacities(graph.Routes, dangerFlags, flowP90s),
-		ClosedRoutes:     domain.ClosedRoutes(restrictions),
-		RouteRestrictionChanges: restrictionChanges,
-		Snapshot:         snapshot,
-		Gaps:             gaps,
-		SensorSetChanges: sensorSetChanges,
-		History:          history,
-		ArcHistory:       arcHistory,
-		AvailableHistory: availableHistory,
-		Previous:         previous,
-		ServerTime:       windowEnd,
+		TenantPublicID:              tenantPublicID,
+		EventType:                   settings.EventType,
+		Graph:                       graph,
+		RouteDirections:             directions,
+		DangerFlags:                 domain.DangerFlagsRaisedAsOf(dangerFlags, windowEnd),
+		DangerToggles:               dangerToggles,
+		RouteCapacities:             domain.ResolveRouteCapacities(graph.Routes, dangerFlags, flowP90s),
+		ClosedRoutes:                domain.ClosedRoutes(restrictions),
+		RouteRestrictionChanges:     restrictionChanges,
+		Snapshot:                    snapshot,
+		Gaps:                        gaps,
+		SensorSetChanges:            sensorSetChanges,
+		History:                     history,
+		ArcHistory:                  arcHistory,
+		AvailableHistory:            availableHistory,
+		Previous:                    previous,
+		ServerTime:                  windowEnd,
 		RestrictionProposalsEnabled: settings.RestrictionProposalsEnabled,
 	})
 	if err != nil {

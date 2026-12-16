@@ -27,10 +27,10 @@ func NewPostgresObservationSettingsRepository(db *sqlx.DB) *PostgresObservationS
 }
 
 type observationSettingsRow struct {
-	TenantPublicID    string `db:"tenant_public_id"`
-	HistoryWindowDays int32  `db:"history_window_days"`
-	EventType         string `db:"event_type"`
-	RestrictionProposalsEnabled bool `db:"restriction_proposals_enabled"`
+	TenantPublicID              string `db:"tenant_public_id"`
+	HistoryWindowDays           int32  `db:"history_window_days"`
+	EventType                   string `db:"event_type"`
+	RestrictionProposalsEnabled bool   `db:"restriction_proposals_enabled"`
 }
 
 func (r *PostgresObservationSettingsRepository) Find(

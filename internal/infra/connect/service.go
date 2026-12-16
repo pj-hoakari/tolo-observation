@@ -587,9 +587,9 @@ func (s *ObservationSettingsService) UpdateObservationSettings(
 	req *observationv1.UpdateObservationSettingsRequest,
 ) (*observationv1.UpdateObservationSettingsResponse, error) {
 	settings, err := s.useCases.UpdateObservationSettings(ctx, application.UpdateObservationSettingsInput{
-		EventID:           req.GetEventId(),
-		HistoryWindowDays: req.GetSettings().GetHistoryWindowDays(),
-		EventType:         domainEventType(req.GetSettings().GetEventType()),
+		EventID:                     req.GetEventId(),
+		HistoryWindowDays:           req.GetSettings().GetHistoryWindowDays(),
+		EventType:                   domainEventType(req.GetSettings().GetEventType()),
 		RestrictionProposalsEnabled: req.GetSettings().GetRestrictionProposalsEnabled(),
 	})
 	if err != nil {
@@ -603,8 +603,8 @@ func (s *ObservationSettingsService) UpdateObservationSettings(
 
 func newProtoObservationSettings(settings domain.ObservationSettings) *observationv1.ObservationSettings {
 	return &observationv1.ObservationSettings{
-		HistoryWindowDays: settings.HistoryWindowDays,
-		EventType:         protoEventType(settings.EventType),
+		HistoryWindowDays:           settings.HistoryWindowDays,
+		EventType:                   protoEventType(settings.EventType),
 		RestrictionProposalsEnabled: settings.RestrictionProposalsEnabled,
 	}
 }

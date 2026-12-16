@@ -15,9 +15,9 @@ import (
 var ErrGraphNotPublished = errors.New("graph is not published")
 
 type EventOverview struct {
-	Snapshot      *domain.Snapshot
-	Latest        *domain.OptimizationOutcome
-	LastOptimized *domain.OptimizationOutcome
+	Snapshot       *domain.Snapshot
+	Latest         *domain.OptimizationOutcome
+	LastOptimized  *domain.OptimizationOutcome
 	DangerFlags    []domain.DangerFlag
 	RouteControls  []RouteControl
 	GraphAvailable bool

@@ -13,10 +13,10 @@ import (
 
 	kernelv1 "github.com/pj-hoakari/tolo-kernel-proto/gen/tolo/kernel/v1"
 	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
-	operationv1 "github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1"
 	observationv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1"
 	"github.com/pj-hoakari/tolo-observation/internal/domain"
 	dbinfra "github.com/pj-hoakari/tolo-observation/internal/infra/db"
+	operationv1 "github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1"
 )
 
 func setRouteRestriction(t *testing.T, flow observationFlow, token, eventID, routeID string, closed bool) error {

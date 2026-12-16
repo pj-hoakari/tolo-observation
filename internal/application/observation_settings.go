@@ -11,9 +11,9 @@ import (
 )
 
 type UpdateObservationSettingsInput struct {
-	EventID           string
-	HistoryWindowDays int32
-	EventType         domain.EventType
+	EventID                     string
+	HistoryWindowDays           int32
+	EventType                   domain.EventType
 	RestrictionProposalsEnabled bool
 }
 
