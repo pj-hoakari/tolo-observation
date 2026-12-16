@@ -431,6 +431,10 @@ func (s *StatusQueryService) GetEventOverview(
 		if cycles[i], err = newProtoFlowCycle(*outcome); err != nil {
 			return nil, clientError(ctx, err)
 		}
+
+		if overview.GraphAvailable {
+			dropProposalsOutsideGraph(cycles[i].GetProposals(), overview.RouteControls)
+		}
 	}
 
 	return &observationv1.GetEventOverviewResponse{

@@ -2,6 +2,7 @@ package connect
 
 import (
 	"fmt"
+	"slices"
 
 	kernelv1 "github.com/pj-hoakari/tolo-kernel-proto/gen/tolo/kernel/v1"
 	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
@@ -87,6 +88,27 @@ func newProtoFlowProposals(stored []byte) (*observationv1.FlowProposals, error) 
 	}
 
 	return proposals, nil
+}
+
+func dropProposalsOutsideGraph(proposals *observationv1.FlowProposals, controls []application.RouteControl) {
+	if proposals == nil {
+		return
+	}
+
+	inGraph := make(map[string]bool, len(controls))
+	for _, control := range controls {
+		inGraph[control.Route.ID] = true
+	}
+
+	proposals.DirectionProposals = slices.DeleteFunc(proposals.DirectionProposals, func(proposal *observationv1.FlowDirectionProposal) bool {
+		return !inGraph[proposal.GetRouteId()]
+	})
+	proposals.RestrictionProposals = slices.DeleteFunc(proposals.RestrictionProposals, func(proposal *observationv1.FlowRestrictionProposal) bool {
+		return !inGraph[proposal.GetRouteId()]
+	})
+	proposals.DetourProposals = slices.DeleteFunc(proposals.DetourProposals, func(proposal *observationv1.FlowDetourProposal) bool {
+		return !inGraph[proposal.GetOriginRouteId()] || slices.ContainsFunc(proposal.GetRouteIds(), func(routeID string) bool { return !inGraph[routeID] })
+	})
 }
 
 func newProtoRouteControls(controls []application.RouteControl) []*observationv1.RouteControlState {

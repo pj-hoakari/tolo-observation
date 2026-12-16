@@ -299,3 +299,109 @@ func TestEventOverviewWithoutAPublishedGraphHasNoRouteControls(t *testing.T) {
 		t.Errorf("ToggleDangerFlag() code = %v, want %v", code, connectrpc.CodeNotFound)
 	}
 }
+
+func TestEventOverviewOmitsProposalsForRoutesOutsideTheCurrentGraph(t *testing.T) {
+	const eventID = "ca9ac17e00000005"
+
+	flow := newObservationFlow(t)
+	ctx := t.Context()
+
+	addCapacityRoutes(flow.graph)
+
+	flow.flow.judgeAs(flowv1.Verdict_VERDICT_OPTIMIZED, nil)
+	flow.flow.respondWith(&flowv1.OptimizationResult{
+		DirectionProposal: []*flowv1.DirectionProposal{
+			{EdgeId: "r-entered", ProposedDirection: flowv1.ProposedDirection_PROPOSED_DIRECTION_A_TO_B, Confidence: 0.9, ChangeType: flowv1.DirectionChangeType_DIRECTION_CHANGE_TYPE_CONVERT_ONEWAY},
+			{EdgeId: "r-danger", ProposedDirection: flowv1.ProposedDirection_PROPOSED_DIRECTION_A_TO_B, Confidence: 0.9, ChangeType: flowv1.DirectionChangeType_DIRECTION_CHANGE_TYPE_CONVERT_ONEWAY},
+		},
+		RestrictionProposal: []*flowv1.RestrictionProposal{
+			{EdgeId: "r2", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, Confidence: 0.7},
+			{EdgeId: "r-danger", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, Confidence: 0.7},
+		},
+		DetourPaths: []*flowv1.DetourPathProposal{
+			{OriginEdgeId: "r1", EdgeIds: []string{"r2"}, Confidence: 0.6},
+			{OriginEdgeId: "r-danger", EdgeIds: []string{"r2"}, Confidence: 0.6},
+			{OriginEdgeId: "r1", EdgeIds: []string{"r2", "r-danger"}, Confidence: 0.6},
+		},
+	}, nil)
+
+	observeRoute(t, flow, eventID, "r1")(t)
+
+	proposedRoutes := func(t *testing.T) []string {
+		t.Helper()
+
+		res, err := flow.statusQueries.GetEventOverview(authorized(ctx, flow.token(t, eventID, "events.read"),
+			&observationv1.GetEventOverviewRequest{EventId: eventID}))
+		if err != nil {
+			t.Fatalf("GetEventOverview() error = %v", err)
+		}
+
+		proposals := res.GetOverview().GetLastOptimizedFlowCycle().GetProposals()
+
+		var routes []string
+		for _, proposal := range proposals.GetDirectionProposals() {
+			routes = append(routes, "direction "+proposal.GetRouteId())
+		}
+
+		for _, proposal := range proposals.GetRestrictionProposals() {
+			routes = append(routes, "restriction "+proposal.GetRouteId())
+		}
+
+		for _, proposal := range proposals.GetDetourProposals() {
+			routes = append(routes, fmt.Sprintf("detour %s %v", proposal.GetOriginRouteId(), proposal.GetRouteIds()))
+		}
+
+		return routes
+	}
+
+	flow.graph.removeRoute("r-danger")
+
+	want := []string{"direction r-entered", "restriction r2", "detour r1 [r2]"}
+	if got := proposedRoutes(t); !slices.Equal(got, want) {
+		t.Errorf("proposals after r-danger left the graph = %v, want %v", got, want)
+	}
+
+	flow.graph.setUnavailable(true)
+
+	want = []string{
+		"direction r-entered", "direction r-danger", "restriction r2", "restriction r-danger",
+		"detour r1 [r2]", "detour r-danger [r2]", "detour r1 [r2 r-danger]",
+	}
+	if got := proposedRoutes(t); !slices.Equal(got, want) {
+		t.Errorf("proposals while the graph cannot be read = %v, want every proposal kept", got)
+	}
+}
+
+func TestEventOverviewWithAnUnreadableGraphKeepsEverythingButRouteControls(t *testing.T) {
+	const eventID = "ca9ac17e00000006"
+
+	flow := newObservationFlow(t)
+	ctx := t.Context()
+
+	observeRoute(t, flow, eventID, "r1")(t)
+
+	if _, err := flow.interventions.ToggleDangerFlag(authorized(ctx, flow.token(t, eventID, "events.operate"),
+		&observationv1.ToggleDangerFlagRequest{EventId: eventID, Flag: &kernelv1.DangerFlag{
+			Target: &kernelv1.DangerFlag_RouteId{RouteId: "r1"}, Active: true,
+		}})); err != nil {
+		t.Fatalf("ToggleDangerFlag() error = %v", err)
+	}
+
+	flow.graph.setUnavailable(true)
+
+	res, err := flow.statusQueries.GetEventOverview(authorized(ctx, flow.token(t, eventID, "events.read"),
+		&observationv1.GetEventOverviewRequest{EventId: eventID}))
+	if err != nil {
+		t.Fatalf("GetEventOverview() error = %v, want the overview without route controls", err)
+	}
+
+	overview := res.GetOverview()
+
+	if controls := overview.GetRouteControls(); len(controls) != 0 {
+		t.Errorf("route controls = %v, want none while the graph cannot be read", controls)
+	}
+
+	if overview.GetSnapshot() == nil || overview.GetLatestFlowCycle() == nil || len(overview.GetDangerFlags()) != 1 {
+		t.Errorf("overview = %v, want the snapshot, the latest cycle and the raised danger flag", overview)
+	}
+}

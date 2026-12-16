@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 
 	"github.com/pj-hoakari/tolo-observation/internal/domain"
@@ -17,8 +18,9 @@ type EventOverview struct {
 	Snapshot      *domain.Snapshot
 	Latest        *domain.OptimizationOutcome
 	LastOptimized *domain.OptimizationOutcome
-	DangerFlags   []domain.DangerFlag
-	RouteControls []RouteControl
+	DangerFlags    []domain.DangerFlag
+	RouteControls  []RouteControl
+	GraphAvailable bool
 }
 
 type RouteControl struct {
@@ -69,17 +71,18 @@ func (s *StatusQueryService) GetEventOverview(ctx context.Context, eventID strin
 		return EventOverview{}, fmt.Errorf("list danger flags: %w", err)
 	}
 
-	controls, err := s.routeControls(ctx, eventID, flags)
+	controls, graphAvailable, err := s.routeControls(ctx, eventID, flags)
 	if err != nil {
 		return EventOverview{}, err
 	}
 
 	overview := EventOverview{
-		Snapshot:      nil,
-		Latest:        nil,
-		LastOptimized: nil,
-		DangerFlags:   slices.DeleteFunc(slices.Clone(flags), func(flag domain.DangerFlag) bool { return flag.LoweredAt != nil }),
-		RouteControls: controls,
+		Snapshot:       nil,
+		Latest:         nil,
+		LastOptimized:  nil,
+		DangerFlags:    slices.DeleteFunc(slices.Clone(flags), func(flag domain.DangerFlag) bool { return flag.LoweredAt != nil }),
+		RouteControls:  controls,
+		GraphAvailable: graphAvailable,
 	}
 
 	snapshot, err := s.snapshots.LatestSnapshot(ctx, eventID)
@@ -120,24 +123,26 @@ func (s *StatusQueryService) routeControls(
 	ctx context.Context,
 	eventID string,
 	flags []domain.DangerFlag,
-) ([]RouteControl, error) {
+) ([]RouteControl, bool, error) {
 	graph, err := s.graphs.CurrentGraph(ctx, eventID)
-	if errors.Is(err, ErrGraphNotPublished) {
-		return nil, nil
-	}
 
-	if err != nil {
-		return nil, fmt.Errorf("get current graph: %w", err)
+	switch {
+	case errors.Is(err, ErrGraphNotPublished):
+		return nil, false, nil
+	case err != nil:
+		slog.WarnContext(ctx, "route controls omitted: current graph unavailable", "event_id", eventID, "error", err)
+
+		return nil, false, nil
 	}
 
 	directions, err := s.directions.ListByEvent(ctx, eventID)
 	if err != nil {
-		return nil, fmt.Errorf("list route directions: %w", err)
+		return nil, false, fmt.Errorf("list route directions: %w", err)
 	}
 
 	flowP90s, err := s.baselines.ListFlowP90s(ctx, eventID)
 	if err != nil {
-		return nil, fmt.Errorf("list route flow p90: %w", err)
+		return nil, false, fmt.Errorf("list route flow p90: %w", err)
 	}
 
 	capacities := domain.ResolveRouteCapacities(graph.Routes, flags, flowP90s)
@@ -160,7 +165,7 @@ func (s *StatusQueryService) routeControls(
 		controls = append(controls, control)
 	}
 
-	return controls, nil
+	return controls, true, nil
 }
 
 func (s *StatusQueryService) GetGuestSnapshot(ctx context.Context, eventID string) (domain.GuestStatus, error) {
