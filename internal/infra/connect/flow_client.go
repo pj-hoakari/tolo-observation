@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"slices"
 	"time"
@@ -66,6 +67,13 @@ func (c *FlowControlClient) Optimize(
 	}
 
 	res, err := c.client.Optimize(ctx, req)
+	if connectrpc.CodeOf(err) == connectrpc.CodeInvalidArgument && req.PreviousResult != nil {
+		slog.WarnContext(ctx, "flow control rejected the request, retrying without previous_result", "event_id", req.GetEventId(), "error", err)
+
+		req.PreviousResult = nil
+		res, err = c.client.Optimize(ctx, req)
+	}
+
 	if err != nil {
 		return domain.OptimizationOutcome{}, fmt.Errorf("call Optimize: %w", err)
 	}
@@ -77,6 +85,7 @@ func (c *FlowControlClient) Optimize(
 
 	outcome := domain.OptimizationOutcome{
 		SnapshotID:         input.Snapshot.ID,
+		GraphRevisionID:    input.Graph.RevisionID,
 		ServerTime:         input.ServerTime,
 		Verdict:            res.GetVerdict().String(),
 		DetectionState:     detectionState,

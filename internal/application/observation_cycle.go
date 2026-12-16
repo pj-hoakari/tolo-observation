@@ -208,7 +208,7 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 	}
 
 	var (
-		previous      *domain.OptimizationOutcome
+		latestSaved   *domain.OptimizationOutcome
 		previousCycle time.Time
 	)
 
@@ -216,10 +216,40 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 
 	switch {
 	case err == nil:
-		previous = &latest
+		latestSaved = &latest
 		previousCycle = latest.ServerTime
 	case !errors.Is(err, repository.ErrOptimizationOutcomeMissing):
 		return fmt.Errorf("find previous optimization outcome: %w", err)
+	}
+
+	previous := latestSaved
+
+	if latestSaved != nil {
+		lastOptimized := latestSaved
+
+		if latestSaved.Verdict != domain.VerdictOptimized {
+			found, err := c.snapshots.LatestOptimizedOutcome(ctx, eventID)
+
+			switch {
+			case err == nil:
+				lastOptimized = &found
+			case errors.Is(err, repository.ErrOptimizationOutcomeMissing):
+				lastOptimized = nil
+			default:
+				return fmt.Errorf("find last optimized outcome: %w", err)
+			}
+		}
+
+		withLastResult := *latestSaved
+		withLastResult.OptimizationResult = nil
+
+		if lastOptimized != nil &&
+			lastOptimized.GraphRevisionID == graph.RevisionID &&
+			len(domain.SensorSetsChangedAfter(sensorSets, lastOptimized.ServerTime)) == 0 {
+			withLastResult.OptimizationResult = lastOptimized.OptimizationResult
+		}
+
+		previous = &withLastResult
 	}
 
 	sensorSetChanges := domain.SensorSetsChangedAfter(sensorSets, previousCycle)
@@ -276,7 +306,7 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 
 	outcome.SnapshotID = snapshot.ID
 
-	if err := c.snapshots.SaveOptimizationOutcome(ctx, eventID, previous, outcome); err != nil {
+	if err := c.snapshots.SaveOptimizationOutcome(ctx, eventID, latestSaved, outcome); err != nil {
 		return fmt.Errorf("save optimization outcome: %w", err)
 	}
 
