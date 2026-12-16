@@ -57,3 +57,59 @@ func TestObservationCycleSendsTheLastOptimizedResultAsThePreviousResult(t *testi
 		t.Errorf("detection_state.consecutive_skip_count after a skipped cycle = %d, want 3 from the skipped cycle right before", got)
 	}
 }
+
+func TestObservationCycleRetriesWithoutThePreviousResultWhenFlowControlRejectsTheRequest(t *testing.T) {
+	const eventID = "9e5u170000000002"
+
+	flow := newObservationFlow(t)
+	report := reporterForEvent(t, flow, eventID)
+	token := flow.token(t, eventID, "events.report")
+
+	rejected := operationTestResult()
+	rejected.RestrictionProposal = []*flowv1.RestrictionProposal{{EdgeId: "r1"}}
+
+	flow.flow.judgeAs(flowv1.Verdict_VERDICT_OPTIMIZED, nil)
+	flow.flow.respondWith(rejected, nil)
+
+	if err := report(token); err != nil {
+		t.Fatalf("ReportMeasurements() error = %v", err)
+	}
+
+	recovered := operationTestResult()
+	flow.flow.respondWith(recovered, nil)
+	flow.flow.rejectPreviousResult(true)
+
+	if err := report(token); err != nil {
+		t.Fatalf("ReportMeasurements() error = %v", err)
+	}
+
+	requests, _ := flow.flow.received()
+	if len(requests) != 3 {
+		t.Fatalf("Optimize calls = %d, want 3: the first cycle, then the rejected request and its retry", len(requests))
+	}
+
+	if got := requests[1].GetPreviousResult(); !proto.Equal(got, rejected) {
+		t.Errorf("previous_result of the rejected request = %v, want %v", got, rejected)
+	}
+
+	if got := requests[2].GetPreviousResult(); got != nil {
+		t.Errorf("previous_result of the retry = %v, want none", got)
+	}
+
+	flow.flow.rejectPreviousResult(false)
+
+	if err := report(token); err != nil {
+		t.Fatalf("ReportMeasurements() error = %v", err)
+	}
+
+	requests, _ = flow.flow.received()
+	next := requests[len(requests)-1]
+
+	if got := next.GetPreviousResult(); !proto.Equal(got, recovered) {
+		t.Errorf("previous_result after the retry = %v, want the result the retry saved %v", got, recovered)
+	}
+
+	if got := next.GetDetectionState().GetConsecutiveSkipCount(); got != 3 {
+		t.Errorf("detection_state.consecutive_skip_count after the retry = %d, want 3 from the saved retry", got)
+	}
+}

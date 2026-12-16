@@ -211,6 +211,7 @@ type flowStub struct {
 	diagnostics    *flowv1.Diagnostics
 	verdict        flowv1.Verdict
 	gate           chan chan struct{}
+	rejectPrevious bool
 }
 
 func startFlowStub(t *testing.T) (*flowStub, string) {
@@ -265,6 +266,10 @@ func (s *flowStub) Optimize(
 	s.requests = append(s.requests, req)
 	s.authorizations = append(s.authorizations, info.RequestHeader().Get("Authorization"))
 
+	if s.rejectPrevious && req.PreviousResult != nil {
+		return nil, connectrpc.NewError(connectrpc.CodeInvalidArgument, "invalid optimization request: unknown restriction action: 0")
+	}
+
 	verdict := flowv1.Verdict_VERDICT_SKIPPED_NO_TRIGGER
 	if s.verdict != flowv1.Verdict_VERDICT_UNSPECIFIED {
 		verdict = s.verdict
@@ -303,6 +308,13 @@ func (s *flowStub) judgeAs(verdict flowv1.Verdict, diagnostics *flowv1.Diagnosti
 
 	s.verdict = verdict
 	s.diagnostics = diagnostics
+}
+
+func (s *flowStub) rejectPreviousResult(reject bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.rejectPrevious = reject
 }
 
 func (s *flowStub) holdCalls(gate chan chan struct{}) {
