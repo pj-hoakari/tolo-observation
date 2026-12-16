@@ -189,3 +189,46 @@ func TestObservationCycleDropsThePreviousResultComputedBeforeASensorSetChange(t 
 		t.Errorf("previous_result after the cycle that reported the change = %v, want its result %v", got, afterChange)
 	}
 }
+
+func TestObservationCycleDropsThePreviousResultComputedAgainstAnotherGraphRevision(t *testing.T) {
+	const eventID = "9e5u170000000004"
+
+	flow := newObservationFlow(t)
+	report := reporterForEvent(t, flow, eventID)
+	token := flow.token(t, eventID, "events.report")
+
+	runCycle := func(t *testing.T, verdict flowv1.Verdict, result *flowv1.OptimizationResult) *flowv1.OptimizeRequest {
+		t.Helper()
+
+		flow.flow.respondWith(result, nil)
+		flow.flow.judgeAs(verdict, nil)
+
+		if err := report(token); err != nil {
+			t.Fatalf("ReportMeasurements() error = %v", err)
+		}
+
+		requests, _ := flow.flow.received()
+
+		return requests[len(requests)-1]
+	}
+
+	beforeRepublish := operationTestResult()
+	runCycle(t, flowv1.Verdict_VERDICT_OPTIMIZED, beforeRepublish)
+
+	if got := runCycle(t, flowv1.Verdict_VERDICT_SKIPPED_NO_TRIGGER, nil).GetPreviousResult(); !proto.Equal(got, beforeRepublish) {
+		t.Fatalf("previous_result under the same revision = %v, want %v", got, beforeRepublish)
+	}
+
+	flow.graph.publish("rev-2")
+
+	afterRepublish := operationTestResult()
+	afterRepublish.RestrictionProposal = []*flowv1.RestrictionProposal{{EdgeId: "r1"}}
+
+	if got := runCycle(t, flowv1.Verdict_VERDICT_OPTIMIZED, afterRepublish).GetPreviousResult(); got != nil {
+		t.Errorf("previous_result after a republish = %v, want none", got)
+	}
+
+	if got := runCycle(t, flowv1.Verdict_VERDICT_SKIPPED_NO_TRIGGER, nil).GetPreviousResult(); !proto.Equal(got, afterRepublish) {
+		t.Errorf("previous_result after an optimized cycle under the new revision = %v, want its result %v", got, afterRepublish)
+	}
+}

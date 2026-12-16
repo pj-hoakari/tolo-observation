@@ -243,7 +243,9 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		withLastResult := *latestSaved
 		withLastResult.OptimizationResult = nil
 
-		if lastOptimized != nil && len(domain.SensorSetsChangedAfter(sensorSets, lastOptimized.ServerTime)) == 0 {
+		if lastOptimized != nil &&
+			lastOptimized.GraphRevisionID == graph.RevisionID &&
+			len(domain.SensorSetsChangedAfter(sensorSets, lastOptimized.ServerTime)) == 0 {
 			withLastResult.OptimizationResult = lastOptimized.OptimizationResult
 		}
 

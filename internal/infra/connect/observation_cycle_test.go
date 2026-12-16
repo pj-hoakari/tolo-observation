@@ -40,12 +40,13 @@ type graphStub struct {
 	removedRoutes  []string
 	unpublished    bool
 	unavailable    bool
+	revision       string
 }
 
 func startGraphStub(t *testing.T) (*graphStub, string) {
 	t.Helper()
 
-	stub := &graphStub{}
+	stub := &graphStub{revision: "rev-1"}
 	mux := http.NewServeMux()
 	srv := connectrpc.NewServer()
 	graphv1connect.RegisterGraphSupplyServiceHandler(srv, stub)
@@ -84,6 +85,7 @@ func (s *graphStub) GetCurrentRevision(
 	removedRoutes := slices.Clone(s.removedRoutes)
 	unpublished := s.unpublished
 	unavailable := s.unavailable
+	revision := s.revision
 	s.mu.Unlock()
 
 	if unpublished {
@@ -96,7 +98,7 @@ func (s *graphStub) GetCurrentRevision(
 
 	graph := &kernelv1.Graph{
 		EventId:    req.GetEventId(),
-		RevisionId: "rev-1",
+		RevisionId: revision,
 		Points: []*kernelv1.Point{
 			{PointId: "p1", Type: kernelv1.PointType_POINT_TYPE_GOAL},
 			{PointId: "p2", Type: kernelv1.PointType_POINT_TYPE_TRANSIT_ONLY},
@@ -114,6 +116,13 @@ func (s *graphStub) GetCurrentRevision(
 	})
 
 	return graph, nil
+}
+
+func (s *graphStub) publish(revision string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.revision = revision
 }
 
 func (s *graphStub) setUnavailable(unavailable bool) {
@@ -158,11 +167,11 @@ func (s *graphStub) GetObservationPointMappings(
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if req.GetRevisionId() != "rev-1" {
+	if req.GetRevisionId() != s.revision {
 		return nil, connectrpc.NewError(connectrpc.CodeNotFound, "revision not found")
 	}
 
-	return &graphv1.GetMappingsResponse{RevisionId: "rev-1", Mappings: s.mappings}, nil
+	return &graphv1.GetMappingsResponse{RevisionId: s.revision, Mappings: s.mappings}, nil
 }
 
 func (s *graphStub) placeQr(qrLocationID string, anchor *kernelv1.GraphAnchor) {
@@ -185,11 +194,11 @@ func (s *graphStub) GetQrLocations(
 		return nil, connectrpc.NewError(connectrpc.CodePermissionDenied, "revision belongs to another tenant")
 	}
 
-	if req.GetRevisionId() != "rev-1" {
+	if req.GetRevisionId() != s.revision {
 		return nil, connectrpc.NewError(connectrpc.CodeNotFound, "revision not found")
 	}
 
-	return &graphv1.GetQrLocationsResponse{RevisionId: "rev-1", QrLocations: s.qrLocations}, nil
+	return &graphv1.GetQrLocationsResponse{RevisionId: s.revision, QrLocations: s.qrLocations}, nil
 }
 
 func (s *graphStub) receivedQrTenantIDs() []string {

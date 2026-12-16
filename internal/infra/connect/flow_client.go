@@ -85,6 +85,7 @@ func (c *FlowControlClient) Optimize(
 
 	outcome := domain.OptimizationOutcome{
 		SnapshotID:         input.Snapshot.ID,
+		GraphRevisionID:    input.Graph.RevisionID,
 		ServerTime:         input.ServerTime,
 		Verdict:            res.GetVerdict().String(),
 		DetectionState:     detectionState,

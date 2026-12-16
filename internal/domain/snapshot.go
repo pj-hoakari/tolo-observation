@@ -519,6 +519,7 @@ const VerdictOptimized = "VERDICT_OPTIMIZED"
 
 type OptimizationOutcome struct {
 	SnapshotID         string
+	GraphRevisionID    string
 	ServerTime         time.Time
 	Verdict            string
 	DetectionState     []byte
