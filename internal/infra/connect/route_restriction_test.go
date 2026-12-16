@@ -279,6 +279,7 @@ func TestEventOverviewShowsRouteRestrictionsAndOnlyActionableRestrictionProposal
 	flow.flow.respondWith(&flowv1.OptimizationResult{
 		RestrictionProposal: []*flowv1.RestrictionProposal{
 			{EdgeId: "r1", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_CLOSE, Reason: flowv1.RestrictionReason_RESTRICTION_REASON_UNDRAINABLE_STAGNATION, Confidence: 0.9},
+			{EdgeId: "r2", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_CLOSE, Confidence: 0.7},
 			{EdgeId: "r2", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitValue: proto.Float64(6), LimitRatio: proto.Float64(0.5), Reason: flowv1.RestrictionReason_RESTRICTION_REASON_RESIDUAL_TAU, Confidence: 0.8},
 			{EdgeId: "r2", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitValue: proto.Float64(12), LimitRatio: proto.Float64(1), Confidence: 0.8},
 			{EdgeId: "r1", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitValue: proto.Float64(3), Confidence: 0.5},
@@ -321,7 +322,7 @@ func TestEventOverviewShowsRouteRestrictionsAndOnlyActionableRestrictionProposal
 		if got := cycle.GetProposals().GetRestrictionProposals(); !slices.EqualFunc(got, want, func(a, b *observationv1.FlowRestrictionProposal) bool {
 			return proto.Equal(a, b)
 		}) {
-			t.Errorf("%s restriction proposals = %v, want only CLOSE and LIMIT below the observed flow in the graph %v", name, got, want)
+			t.Errorf("%s restriction proposals = %v, want only CLOSE of open routes and LIMIT below the observed flow in the graph %v", name, got, want)
 		}
 	}
 
@@ -337,7 +338,7 @@ func TestEventOverviewShowsRouteRestrictionsAndOnlyActionableRestrictionProposal
 		delivered = append(delivered, proposal.GetAction().String()+" "+proposal.GetRouteId())
 	}
 
-	wantDelivered := []string{"RESTRICTION_ACTION_CLOSE r1", "RESTRICTION_ACTION_LIMIT r2", "RESTRICTION_ACTION_CLOSE r-gone"}
+	wantDelivered := []string{"RESTRICTION_ACTION_CLOSE r1", "RESTRICTION_ACTION_CLOSE r2", "RESTRICTION_ACTION_LIMIT r2", "RESTRICTION_ACTION_CLOSE r-gone"}
 	if !slices.Equal(delivered, wantDelivered) {
 		t.Errorf("restriction proposals delivered to Operation = %v, want %v filtered as in the overview", delivered, wantDelivered)
 	}

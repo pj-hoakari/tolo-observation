@@ -115,15 +115,19 @@ func dropProposalsOutsideGraph(proposals *observationv1.FlowProposals, controls 
 	}
 
 	inGraph := make(map[string]bool, len(controls))
+	closed := make(map[string]bool, len(controls))
+
 	for _, control := range controls {
 		inGraph[control.Route.ID] = true
+		closed[control.Route.ID] = control.Restriction != nil && control.Restriction.Closed
 	}
 
 	proposals.DirectionProposals = slices.DeleteFunc(proposals.DirectionProposals, func(proposal *observationv1.FlowDirectionProposal) bool {
 		return !inGraph[proposal.GetRouteId()]
 	})
 	proposals.RestrictionProposals = slices.DeleteFunc(proposals.RestrictionProposals, func(proposal *observationv1.FlowRestrictionProposal) bool {
-		return !inGraph[proposal.GetRouteId()]
+		return !inGraph[proposal.GetRouteId()] ||
+			(closed[proposal.GetRouteId()] && proposal.GetAction() == observationv1.FlowRestrictionAction_FLOW_RESTRICTION_ACTION_CLOSE)
 	})
 	proposals.DetourProposals = slices.DeleteFunc(proposals.DetourProposals, func(proposal *observationv1.FlowDetourProposal) bool {
 		return !inGraph[proposal.GetOriginRouteId()] || slices.ContainsFunc(proposal.GetRouteIds(), func(routeID string) bool { return !inGraph[routeID] })
