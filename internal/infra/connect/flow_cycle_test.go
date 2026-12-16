@@ -69,7 +69,8 @@ func TestFlowCycleMarksOnlyQueueEntriesAsQueued(t *testing.T) {
 				{"source": "TRIGGER_EVIDENCE_SOURCE_PUNCTURE", "occurredAt": "2026-12-01T08:58:00Z", "edgeId": "r3"},
 				{"source": "TRIGGER_EVIDENCE_SOURCE_SURGE", "occurredAt": "2026-12-01T09:00:00Z", "edgeId": "r4", "metricValue": 12.5, "thresholdValue": 8},
 				{"source": "TRIGGER_EVIDENCE_SOURCE_DANGER", "occurredAt": "2026-12-01T09:00:00Z", "nodeId": "p1"},
-				{"source": "TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED", "occurredAt": "2026-12-01T09:00:00Z", "metricValue": 2}
+				{"source": "TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED", "occurredAt": "2026-12-01T09:00:00Z", "metricValue": 2},
+				{"source": "TRIGGER_EVIDENCE_SOURCE_ONE_WAY_REVIEW", "occurredAt": "2026-12-01T09:00:00Z", "edgeId": "r5"}
 			]
 		}`),
 	})
@@ -82,7 +83,7 @@ func TestFlowCycleMarksOnlyQueueEntriesAsQueued(t *testing.T) {
 		got = append(got, evidence.GetQueued())
 	}
 
-	if want := []bool{true, true, true, false, false, false}; !slices.Equal(got, want) {
+	if want := []bool{true, true, true, false, false, false, false}; !slices.Equal(got, want) {
 		t.Errorf("queued = %v, want %v: only surge, stagnation and puncture without an observed value", got, want)
 	}
 }

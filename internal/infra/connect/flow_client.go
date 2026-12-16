@@ -483,7 +483,6 @@ func defaultFlowConfig(config FlowControlConfig) *flowv1.ResolvedConfig {
 		OptimizationMode:                flowv1.OptimizationMode_OPTIMIZATION_MODE_LIGHTWEIGHT.Enum(),
 		LocalRadiusHops:                 proto.Int32(2),
 		MaxTriggerZones:                 proto.Int32(4),
-		GreedyImproveMargin:             proto.Float64(0.05),
 		RestrictionProposalEnabled:      proto.Bool(false),
 		TauDangerThreshold:              nil,
 		PunctureTriggerEnabled:          proto.Bool(false),

@@ -172,7 +172,8 @@ func queuedFlowEvidence(evidence *flowv1.TriggerEvidence) bool {
 	case flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_UNSPECIFIED,
 		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_DANGER,
 		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY,
-		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED:
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED,
+		flowv1.TriggerEvidenceSource_TRIGGER_EVIDENCE_SOURCE_ONE_WAY_REVIEW:
 		return false
 	}
 
