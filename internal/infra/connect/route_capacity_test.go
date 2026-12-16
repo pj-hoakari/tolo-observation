@@ -315,8 +315,8 @@ func TestEventOverviewOmitsProposalsForRoutesOutsideTheCurrentGraph(t *testing.T
 			{EdgeId: "r-danger", ProposedDirection: flowv1.ProposedDirection_PROPOSED_DIRECTION_A_TO_B, Confidence: 0.9, ChangeType: flowv1.DirectionChangeType_DIRECTION_CHANGE_TYPE_CONVERT_ONEWAY},
 		},
 		RestrictionProposal: []*flowv1.RestrictionProposal{
-			{EdgeId: "r2", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, Confidence: 0.7},
-			{EdgeId: "r-danger", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, Confidence: 0.7},
+			{EdgeId: "r2", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitRatio: proto.Float64(0.5), Confidence: 0.7},
+			{EdgeId: "r-danger", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitRatio: proto.Float64(0.5), Confidence: 0.7},
 		},
 		DetourPaths: []*flowv1.DetourPathProposal{
 			{OriginEdgeId: "r1", EdgeIds: []string{"r2"}, Confidence: 0.6},

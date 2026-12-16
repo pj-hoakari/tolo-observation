@@ -24,9 +24,10 @@ type EventOverview struct {
 }
 
 type RouteControl struct {
-	Route     domain.Route
-	Direction domain.RouteDirection
-	Capacity  domain.RouteCapacity
+	Route       domain.Route
+	Direction   domain.RouteDirection
+	Capacity    domain.RouteCapacity
+	Restriction *domain.RouteRestriction
 }
 
 type StatusQueryUseCases interface {
@@ -41,6 +42,7 @@ type StatusQueryService struct {
 	graphs        GraphSupply
 	directions    repository.RouteDirectionRepository
 	baselines     repository.RouteFlowBaselineRepository
+	restrictions  repository.RouteRestrictionRepository
 }
 
 func NewStatusQueryService(
@@ -50,6 +52,7 @@ func NewStatusQueryService(
 	graphs GraphSupply,
 	directions repository.RouteDirectionRepository,
 	baselines repository.RouteFlowBaselineRepository,
+	restrictions repository.RouteRestrictionRepository,
 ) *StatusQueryService {
 	return &StatusQueryService{
 		snapshots:     snapshots,
@@ -58,6 +61,7 @@ func NewStatusQueryService(
 		graphs:        graphs,
 		directions:    directions,
 		baselines:     baselines,
+		restrictions:  restrictions,
 	}
 }
 
@@ -145,11 +149,30 @@ func (s *StatusQueryService) routeControls(
 		return nil, false, fmt.Errorf("list route flow p90: %w", err)
 	}
 
+	restrictions, err := s.restrictions.ListByEvent(ctx, eventID)
+	if err != nil {
+		return nil, false, fmt.Errorf("list route restrictions: %w", err)
+	}
+
+	restrictionsByRoute := make(map[string]domain.RouteRestriction, len(restrictions))
+	for _, restriction := range restrictions {
+		restrictionsByRoute[restriction.RouteID] = restriction
+	}
+
 	capacities := domain.ResolveRouteCapacities(graph.Routes, flags, flowP90s)
 	controls := make([]RouteControl, 0, len(graph.Routes))
 
 	for _, route := range graph.Routes {
-		control := RouteControl{Route: route, Direction: domain.RouteDirectionBothWays, Capacity: domain.RouteCapacity{Value: nil, Source: domain.RouteCapacitySourceUnknown}}
+		control := RouteControl{
+			Route:       route,
+			Direction:   domain.RouteDirectionBothWays,
+			Capacity:    domain.RouteCapacity{Value: nil, Source: domain.RouteCapacitySourceUnknown},
+			Restriction: nil,
+		}
+
+		if restriction, stored := restrictionsByRoute[route.ID]; stored {
+			control.Restriction = &restriction
+		}
 
 		switch direction, stored := directions[route.ID]; {
 		case route.OneWay:

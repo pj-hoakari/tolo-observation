@@ -429,6 +429,13 @@ message RouteControlState {
   bool direction_changeable = 3;
   RouteDirection current_direction = 4;
   optional RouteCapacity capacity = 5;
+  RouteRestriction restriction = 6;
+}
+
+message RouteRestriction {
+  bool closed = 1;
+  string operated_by = 2;
+  google.protobuf.Timestamp operated_at = 3;
 }
 
 message RouteCapacity {

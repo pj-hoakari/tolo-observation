@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	kernelv1 "github.com/pj-hoakari/tolo-kernel-proto/gen/tolo/kernel/v1"
 	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
 	observationv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1"
@@ -68,6 +70,10 @@ func newProtoFlowProposals(stored []byte) (*observationv1.FlowProposals, error) 
 	}
 
 	for _, proposal := range result.GetRestrictionProposal() {
+		if !actionableRestriction(proposal) {
+			continue
+		}
+
 		proposals.RestrictionProposals = append(proposals.RestrictionProposals, &observationv1.FlowRestrictionProposal{
 			RouteId: proposal.GetEdgeId(),
 			Action: flowEnum[observationv1.FlowRestrictionAction](
@@ -88,6 +94,19 @@ func newProtoFlowProposals(stored []byte) (*observationv1.FlowProposals, error) 
 	}
 
 	return proposals, nil
+}
+
+func actionableRestriction(proposal *flowv1.RestrictionProposal) bool {
+	switch proposal.GetAction() {
+	case flowv1.RestrictionAction_RESTRICTION_ACTION_CLOSE:
+		return true
+	case flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT:
+		return proposal.LimitRatio != nil && proposal.GetLimitRatio() < 1
+	case flowv1.RestrictionAction_RESTRICTION_ACTION_RESUME, flowv1.RestrictionAction_RESTRICTION_ACTION_UNSPECIFIED:
+		return false
+	default:
+		return false
+	}
 }
 
 func dropProposalsOutsideGraph(proposals *observationv1.FlowProposals, controls []application.RouteControl) {
@@ -126,12 +145,21 @@ func newProtoRouteControls(controls []application.RouteControl) []*observationv1
 			DirectionChangeable: control.Route.DirectionChangeable,
 			CurrentDirection:    protoRouteDirections[control.Direction],
 			Capacity:            nil,
+			Restriction:         nil,
 		}
 
 		if control.Capacity.Value != nil {
 			state.Capacity = &observationv1.RouteCapacity{
 				Value:  *control.Capacity.Value,
 				Source: routeCapacitySources[control.Capacity.Source],
+			}
+		}
+
+		if restriction := control.Restriction; restriction != nil {
+			state.Restriction = &observationv1.RouteRestriction{
+				Closed:     restriction.Closed,
+				OperatedBy: restriction.OperatedBy,
+				OperatedAt: timestamppb.New(restriction.OperatedAt),
 			}
 		}
 

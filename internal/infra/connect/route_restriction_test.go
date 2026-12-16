@@ -6,6 +6,8 @@ import (
 	"time"
 
 	connectrpc "connectrpc.com/connect/v2"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/pj-hoakari/internal-jwt-handling/jwtgen"
 
@@ -262,5 +264,75 @@ func TestObservationCycleKeepsARouteClosedAcrossASensorSetChange(t *testing.T) {
 
 	if got := storedRouteRestrictions(t, eventID)["r1"]; !got.Closed || !got.DeliveredClosed {
 		t.Errorf("r1 = %+v, want closed and delivered", got)
+	}
+}
+
+func TestEventOverviewShowsRouteRestrictionsAndOnlyActionableRestrictionProposals(t *testing.T) {
+	const eventID = "c105ed0000000004"
+
+	flow := newObservationFlow(t)
+	ctx := t.Context()
+	token := flow.token(t, eventID, "events.operate")
+
+	flow.flow.judgeAs(flowv1.Verdict_VERDICT_OPTIMIZED, nil)
+	flow.flow.respondWith(&flowv1.OptimizationResult{
+		RestrictionProposal: []*flowv1.RestrictionProposal{
+			{EdgeId: "r1", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_CLOSE, Reason: flowv1.RestrictionReason_RESTRICTION_REASON_UNDRAINABLE_STAGNATION, Confidence: 0.9},
+			{EdgeId: "r2", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitValue: proto.Float64(6), LimitRatio: proto.Float64(0.5), Reason: flowv1.RestrictionReason_RESTRICTION_REASON_RESIDUAL_TAU, Confidence: 0.8},
+			{EdgeId: "r2", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitValue: proto.Float64(12), LimitRatio: proto.Float64(1), Confidence: 0.8},
+			{EdgeId: "r1", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitValue: proto.Float64(3), Confidence: 0.5},
+			{EdgeId: "r2", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_RESUME, Confidence: 0.9},
+			{EdgeId: "r-gone", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_CLOSE, Confidence: 0.9},
+		},
+	}, nil)
+
+	observeRoute(t, flow, eventID, "r1")(t)
+
+	for _, step := range []struct {
+		routeID string
+		closed  bool
+	}{{"r1", true}, {"r1", false}, {"r2", true}} {
+		if err := setRouteRestriction(t, flow, token, eventID, step.routeID, step.closed); err != nil {
+			t.Fatalf("SetRouteRestriction(%s, closed=%v) error = %v", step.routeID, step.closed, err)
+		}
+	}
+
+	res, err := flow.statusQueries.GetEventOverview(authorized(ctx, flow.token(t, eventID, "events.read"),
+		&observationv1.GetEventOverviewRequest{EventId: eventID}))
+	if err != nil {
+		t.Fatalf("GetEventOverview() error = %v", err)
+	}
+
+	overview := res.GetOverview()
+
+	want := []*observationv1.FlowRestrictionProposal{
+		{
+			RouteId: "r1", Action: observationv1.FlowRestrictionAction_FLOW_RESTRICTION_ACTION_CLOSE,
+			Reason: observationv1.FlowRestrictionReason_FLOW_RESTRICTION_REASON_UNDRAINABLE_STAGNATION, Confidence: 0.9,
+		},
+		{
+			RouteId: "r2", Action: observationv1.FlowRestrictionAction_FLOW_RESTRICTION_ACTION_LIMIT, LimitValue: proto.Float64(6), LimitRatio: proto.Float64(0.5),
+			Reason: observationv1.FlowRestrictionReason_FLOW_RESTRICTION_REASON_RESIDUAL_STAGNATION, Confidence: 0.8,
+		},
+	}
+
+	for name, cycle := range map[string]*observationv1.FlowCycle{"latest": overview.GetLatestFlowCycle(), "last optimized": overview.GetLastOptimizedFlowCycle()} {
+		if got := cycle.GetProposals().GetRestrictionProposals(); !slices.EqualFunc(got, want, func(a, b *observationv1.FlowRestrictionProposal) bool {
+			return proto.Equal(a, b)
+		}) {
+			t.Errorf("%s restriction proposals = %v, want only CLOSE and LIMIT below the observed flow in the graph %v", name, got, want)
+		}
+	}
+
+	restrictions := storedRouteRestrictions(t, eventID)
+	wantRestrictions := map[string]*observationv1.RouteRestriction{
+		"r1": {Closed: false, OperatedBy: jwtgen.DefaultSubject, OperatedAt: timestamppb.New(restrictions["r1"].OperatedAt)},
+		"r2": {Closed: true, OperatedBy: jwtgen.DefaultSubject, OperatedAt: timestamppb.New(restrictions["r2"].OperatedAt)},
+	}
+
+	for _, control := range overview.GetRouteControls() {
+		if got, want := control.GetRestriction(), wantRestrictions[control.GetRouteId()]; !proto.Equal(got, want) {
+			t.Errorf("route %s restriction = %v, want %v", control.GetRouteId(), got, want)
+		}
 	}
 }
