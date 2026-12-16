@@ -37,6 +37,9 @@ type graphStub struct {
 	qrTenantIDs    []string
 	authorizations []string
 	extraRoutes    []*kernelv1.Route
+	removedRoutes  []string
+	unpublished    bool
+	unavailable    bool
 }
 
 func startGraphStub(t *testing.T) (*graphStub, string) {
@@ -78,9 +81,20 @@ func (s *graphStub) GetCurrentRevision(
 	info, _ := connectrpc.CallInfoForServerContext(ctx)
 	s.authorizations = append(s.authorizations, info.RequestHeader().Get("Authorization"))
 	extraRoutes := slices.Clone(s.extraRoutes)
+	removedRoutes := slices.Clone(s.removedRoutes)
+	unpublished := s.unpublished
+	unavailable := s.unavailable
 	s.mu.Unlock()
 
-	return &kernelv1.Graph{
+	if unpublished {
+		return nil, connectrpc.NewError(connectrpc.CodeNotFound, "revision not found")
+	}
+
+	if unavailable {
+		return nil, connectrpc.NewError(connectrpc.CodeUnavailable, "graph authoring is down")
+	}
+
+	graph := &kernelv1.Graph{
 		EventId:    req.GetEventId(),
 		RevisionId: "rev-1",
 		Points: []*kernelv1.Point{
@@ -94,7 +108,40 @@ func (s *graphStub) GetCurrentRevision(
 			{RouteId: "r1", FromPointId: "p1", ToPointId: "p2", Direction: kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_BOTH_WAYS},
 			{RouteId: "r2", FromPointId: "p2", ToPointId: "p3", Direction: kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_BOTH_WAYS},
 		}, extraRoutes...),
-	}, nil
+	}
+	graph.Routes = slices.DeleteFunc(graph.Routes, func(route *kernelv1.Route) bool {
+		return slices.Contains(removedRoutes, route.GetRouteId())
+	})
+
+	return graph, nil
+}
+
+func (s *graphStub) setUnavailable(unavailable bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.unavailable = unavailable
+}
+
+func (s *graphStub) removeRoute(routeID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.removedRoutes = append(s.removedRoutes, routeID)
+}
+
+func (s *graphStub) restoreRoutes() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.removedRoutes = nil
+}
+
+func (s *graphStub) unpublish() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.unpublished = true
 }
 
 func (s *graphStub) addRoute(route *kernelv1.Route) {

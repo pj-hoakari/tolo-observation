@@ -335,13 +335,33 @@ type ManualInterventionService struct {
 	observationv1connect.UnimplementedManualInterventionServiceHandler
 
 	routeDirections application.RouteDirectionUseCases
+	dangerFlags     application.DangerFlagUseCases
 }
 
-func NewManualInterventionService(routeDirections application.RouteDirectionUseCases) *ManualInterventionService {
+func NewManualInterventionService(
+	routeDirections application.RouteDirectionUseCases,
+	dangerFlags application.DangerFlagUseCases,
+) *ManualInterventionService {
 	return &ManualInterventionService{
 		UnimplementedManualInterventionServiceHandler: observationv1connect.UnimplementedManualInterventionServiceHandler{},
 		routeDirections: routeDirections,
+		dangerFlags:     dangerFlags,
 	}
+}
+
+func (s *ManualInterventionService) ToggleDangerFlag(
+	ctx context.Context,
+	req *observationv1.ToggleDangerFlagRequest,
+) (*observationv1.ToggleDangerFlagResponse, error) {
+	if err := s.dangerFlags.ToggleDangerFlag(ctx, application.ToggleDangerFlagInput{
+		EventID: req.GetEventId(),
+		Target:  domain.GraphAnchor{PointID: req.GetFlag().GetPointId(), RouteID: req.GetFlag().GetRouteId()},
+		Raised:  req.GetFlag().GetActive(),
+	}); err != nil {
+		return nil, clientError(ctx, err)
+	}
+
+	return &observationv1.ToggleDangerFlagResponse{}, nil
 }
 
 func (s *ManualInterventionService) SetRouteDirection(
@@ -411,19 +431,45 @@ func (s *StatusQueryService) GetEventOverview(
 		if cycles[i], err = newProtoFlowCycle(*outcome); err != nil {
 			return nil, clientError(ctx, err)
 		}
+
+		if overview.GraphAvailable {
+			dropProposalsOutsideGraph(cycles[i].GetProposals(), overview.RouteControls)
+		}
 	}
 
 	return &observationv1.GetEventOverviewResponse{
 		Overview: &observationv1.EventOverview{
 			Snapshot:               newProtoSnapshot(overview.Snapshot),
 			Risks:                  nil,
-			DangerFlags:            nil,
+			DangerFlags:            newProtoDangerFlags(overview.DangerFlags),
 			FlowElementStates:      elementStates,
 			FlowWarnings:           warnings,
 			LatestFlowCycle:        cycles[0],
 			LastOptimizedFlowCycle: cycles[1],
+			RouteControls:          newProtoRouteControls(overview.RouteControls),
 		},
 	}, nil
+}
+
+func newProtoDangerFlags(flags []domain.DangerFlag) []*kernelv1.DangerFlag {
+	converted := make([]*kernelv1.DangerFlag, 0, len(flags))
+
+	for _, flag := range flags {
+		danger := &kernelv1.DangerFlag{
+			Target:     &kernelv1.DangerFlag_RouteId{RouteId: flag.Target.RouteID},
+			Active:     true,
+			OperatedBy: flag.RaisedBy,
+			OperatedAt: timestamppb.New(flag.RaisedAt),
+		}
+
+		if flag.Target.PointID != "" {
+			danger.Target = &kernelv1.DangerFlag_PointId{PointId: flag.Target.PointID}
+		}
+
+		converted = append(converted, danger)
+	}
+
+	return converted
 }
 
 func (s *StatusQueryService) GetGuestSnapshot(

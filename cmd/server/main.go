@@ -37,6 +37,7 @@ const (
 	defaultHoldMaxDuration          = 5 * time.Minute
 	defaultStreamMaxAge             = 24 * time.Hour
 	defaultObservationCycleInterval = 30 * time.Second
+	dangerFlagSnapshotMaxAgeCycles  = 2
 	shutdownTimeout                 = 10 * time.Second
 	readHeaderTimeout               = 10 * time.Second
 )
@@ -169,6 +170,8 @@ func run() error {
 	observationSettings := dbinfra.NewPostgresObservationSettingsRepository(db)
 	guestStatuses := dbinfra.NewPostgresGuestStatusRepository(db)
 	routeDirections := dbinfra.NewPostgresRouteDirectionRepository(db)
+	dangerFlags := dbinfra.NewPostgresDangerFlagRepository(db)
+	routeFlowBaselines := dbinfra.NewPostgresRouteFlowBaselineRepository(db)
 
 	graphs := connectinfra.NewGraphSupplyClient(http.DefaultClient, graphAuthoringURL)
 
@@ -182,6 +185,8 @@ func run() error {
 		snapshots,
 		observationSettings,
 		routeDirections,
+		dangerFlags,
+		routeFlowBaselines,
 		guestStatuses,
 		pubsubinfra.NewGuestStatusPublisher(publisher),
 		application.ObservationCycleConfig{
@@ -203,9 +208,10 @@ func run() error {
 		jwtSettings,
 		edgeDevices,
 		measurements,
-		application.NewStatusQueryService(snapshots, guestStatuses),
+		application.NewStatusQueryService(snapshots, guestStatuses, dangerFlags, graphs, routeDirections, routeFlowBaselines),
 		application.NewObservationSettingsService(observationSettings),
 		application.NewRouteDirectionService(graphs, routeDirections),
+		application.NewDangerFlagService(graphs, snapshots, dangerFlags, dangerFlagSnapshotMaxAgeCycles*observationCycleInterval, time.Now),
 	)
 	if err != nil {
 		return fmt.Errorf("build handler: %w", err)

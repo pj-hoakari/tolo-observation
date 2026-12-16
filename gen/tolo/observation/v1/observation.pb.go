@@ -327,6 +327,220 @@ func (CrowdLevel) EnumDescriptor() ([]byte, []int) {
 	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{5}
 }
 
+type RouteCapacitySource int32
+
+const (
+	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_UNSPECIFIED RouteCapacitySource = 0
+	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_ENTERED     RouteCapacitySource = 1
+	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_DANGER_FLAG RouteCapacitySource = 2
+	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_HISTORY     RouteCapacitySource = 3
+)
+
+// Enum value maps for RouteCapacitySource.
+var (
+	RouteCapacitySource_name = map[int32]string{
+		0: "ROUTE_CAPACITY_SOURCE_UNSPECIFIED",
+		1: "ROUTE_CAPACITY_SOURCE_ENTERED",
+		2: "ROUTE_CAPACITY_SOURCE_DANGER_FLAG",
+		3: "ROUTE_CAPACITY_SOURCE_HISTORY",
+	}
+	RouteCapacitySource_value = map[string]int32{
+		"ROUTE_CAPACITY_SOURCE_UNSPECIFIED": 0,
+		"ROUTE_CAPACITY_SOURCE_ENTERED":     1,
+		"ROUTE_CAPACITY_SOURCE_DANGER_FLAG": 2,
+		"ROUTE_CAPACITY_SOURCE_HISTORY":     3,
+	}
+)
+
+func (x RouteCapacitySource) Enum() *RouteCapacitySource {
+	p := new(RouteCapacitySource)
+	*p = x
+	return p
+}
+
+func (x RouteCapacitySource) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RouteCapacitySource) Descriptor() protoreflect.EnumDescriptor {
+	return file_tolo_observation_v1_observation_proto_enumTypes[6].Descriptor()
+}
+
+func (RouteCapacitySource) Type() protoreflect.EnumType {
+	return &file_tolo_observation_v1_observation_proto_enumTypes[6]
+}
+
+func (x RouteCapacitySource) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RouteCapacitySource.Descriptor instead.
+func (RouteCapacitySource) EnumDescriptor() ([]byte, []int) {
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{6}
+}
+
+type FlowDirectionChange int32
+
+const (
+	FlowDirectionChange_FLOW_DIRECTION_CHANGE_UNSPECIFIED     FlowDirectionChange = 0
+	FlowDirectionChange_FLOW_DIRECTION_CHANGE_CONVERT_ONE_WAY FlowDirectionChange = 1
+	FlowDirectionChange_FLOW_DIRECTION_CHANGE_RELEASE_ONE_WAY FlowDirectionChange = 2
+	FlowDirectionChange_FLOW_DIRECTION_CHANGE_FLIP_ONE_WAY    FlowDirectionChange = 3
+)
+
+// Enum value maps for FlowDirectionChange.
+var (
+	FlowDirectionChange_name = map[int32]string{
+		0: "FLOW_DIRECTION_CHANGE_UNSPECIFIED",
+		1: "FLOW_DIRECTION_CHANGE_CONVERT_ONE_WAY",
+		2: "FLOW_DIRECTION_CHANGE_RELEASE_ONE_WAY",
+		3: "FLOW_DIRECTION_CHANGE_FLIP_ONE_WAY",
+	}
+	FlowDirectionChange_value = map[string]int32{
+		"FLOW_DIRECTION_CHANGE_UNSPECIFIED":     0,
+		"FLOW_DIRECTION_CHANGE_CONVERT_ONE_WAY": 1,
+		"FLOW_DIRECTION_CHANGE_RELEASE_ONE_WAY": 2,
+		"FLOW_DIRECTION_CHANGE_FLIP_ONE_WAY":    3,
+	}
+)
+
+func (x FlowDirectionChange) Enum() *FlowDirectionChange {
+	p := new(FlowDirectionChange)
+	*p = x
+	return p
+}
+
+func (x FlowDirectionChange) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FlowDirectionChange) Descriptor() protoreflect.EnumDescriptor {
+	return file_tolo_observation_v1_observation_proto_enumTypes[7].Descriptor()
+}
+
+func (FlowDirectionChange) Type() protoreflect.EnumType {
+	return &file_tolo_observation_v1_observation_proto_enumTypes[7]
+}
+
+func (x FlowDirectionChange) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FlowDirectionChange.Descriptor instead.
+func (FlowDirectionChange) EnumDescriptor() ([]byte, []int) {
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{7}
+}
+
+type FlowRestrictionAction int32
+
+const (
+	FlowRestrictionAction_FLOW_RESTRICTION_ACTION_UNSPECIFIED FlowRestrictionAction = 0
+	FlowRestrictionAction_FLOW_RESTRICTION_ACTION_CLOSE       FlowRestrictionAction = 1
+	FlowRestrictionAction_FLOW_RESTRICTION_ACTION_LIMIT       FlowRestrictionAction = 2
+	FlowRestrictionAction_FLOW_RESTRICTION_ACTION_RESUME      FlowRestrictionAction = 3
+)
+
+// Enum value maps for FlowRestrictionAction.
+var (
+	FlowRestrictionAction_name = map[int32]string{
+		0: "FLOW_RESTRICTION_ACTION_UNSPECIFIED",
+		1: "FLOW_RESTRICTION_ACTION_CLOSE",
+		2: "FLOW_RESTRICTION_ACTION_LIMIT",
+		3: "FLOW_RESTRICTION_ACTION_RESUME",
+	}
+	FlowRestrictionAction_value = map[string]int32{
+		"FLOW_RESTRICTION_ACTION_UNSPECIFIED": 0,
+		"FLOW_RESTRICTION_ACTION_CLOSE":       1,
+		"FLOW_RESTRICTION_ACTION_LIMIT":       2,
+		"FLOW_RESTRICTION_ACTION_RESUME":      3,
+	}
+)
+
+func (x FlowRestrictionAction) Enum() *FlowRestrictionAction {
+	p := new(FlowRestrictionAction)
+	*p = x
+	return p
+}
+
+func (x FlowRestrictionAction) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FlowRestrictionAction) Descriptor() protoreflect.EnumDescriptor {
+	return file_tolo_observation_v1_observation_proto_enumTypes[8].Descriptor()
+}
+
+func (FlowRestrictionAction) Type() protoreflect.EnumType {
+	return &file_tolo_observation_v1_observation_proto_enumTypes[8]
+}
+
+func (x FlowRestrictionAction) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FlowRestrictionAction.Descriptor instead.
+func (FlowRestrictionAction) EnumDescriptor() ([]byte, []int) {
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{8}
+}
+
+type FlowRestrictionReason int32
+
+const (
+	FlowRestrictionReason_FLOW_RESTRICTION_REASON_UNSPECIFIED            FlowRestrictionReason = 0
+	FlowRestrictionReason_FLOW_RESTRICTION_REASON_UNDRAINABLE_STAGNATION FlowRestrictionReason = 1
+	FlowRestrictionReason_FLOW_RESTRICTION_REASON_RESIDUAL_STAGNATION    FlowRestrictionReason = 2
+	FlowRestrictionReason_FLOW_RESTRICTION_REASON_PUNCTURE               FlowRestrictionReason = 3
+	FlowRestrictionReason_FLOW_RESTRICTION_REASON_DANGER_UPSTREAM        FlowRestrictionReason = 4
+	FlowRestrictionReason_FLOW_RESTRICTION_REASON_OVERLOAD               FlowRestrictionReason = 5
+)
+
+// Enum value maps for FlowRestrictionReason.
+var (
+	FlowRestrictionReason_name = map[int32]string{
+		0: "FLOW_RESTRICTION_REASON_UNSPECIFIED",
+		1: "FLOW_RESTRICTION_REASON_UNDRAINABLE_STAGNATION",
+		2: "FLOW_RESTRICTION_REASON_RESIDUAL_STAGNATION",
+		3: "FLOW_RESTRICTION_REASON_PUNCTURE",
+		4: "FLOW_RESTRICTION_REASON_DANGER_UPSTREAM",
+		5: "FLOW_RESTRICTION_REASON_OVERLOAD",
+	}
+	FlowRestrictionReason_value = map[string]int32{
+		"FLOW_RESTRICTION_REASON_UNSPECIFIED":            0,
+		"FLOW_RESTRICTION_REASON_UNDRAINABLE_STAGNATION": 1,
+		"FLOW_RESTRICTION_REASON_RESIDUAL_STAGNATION":    2,
+		"FLOW_RESTRICTION_REASON_PUNCTURE":               3,
+		"FLOW_RESTRICTION_REASON_DANGER_UPSTREAM":        4,
+		"FLOW_RESTRICTION_REASON_OVERLOAD":               5,
+	}
+)
+
+func (x FlowRestrictionReason) Enum() *FlowRestrictionReason {
+	p := new(FlowRestrictionReason)
+	*p = x
+	return p
+}
+
+func (x FlowRestrictionReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (FlowRestrictionReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_tolo_observation_v1_observation_proto_enumTypes[9].Descriptor()
+}
+
+func (FlowRestrictionReason) Type() protoreflect.EnumType {
+	return &file_tolo_observation_v1_observation_proto_enumTypes[9]
+}
+
+func (x FlowRestrictionReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use FlowRestrictionReason.Descriptor instead.
+func (FlowRestrictionReason) EnumDescriptor() ([]byte, []int) {
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{9}
+}
+
 type FlowObservationState int32
 
 const (
@@ -369,11 +583,11 @@ func (x FlowObservationState) String() string {
 }
 
 func (FlowObservationState) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_observation_v1_observation_proto_enumTypes[6].Descriptor()
+	return file_tolo_observation_v1_observation_proto_enumTypes[10].Descriptor()
 }
 
 func (FlowObservationState) Type() protoreflect.EnumType {
-	return &file_tolo_observation_v1_observation_proto_enumTypes[6]
+	return &file_tolo_observation_v1_observation_proto_enumTypes[10]
 }
 
 func (x FlowObservationState) Number() protoreflect.EnumNumber {
@@ -382,7 +596,7 @@ func (x FlowObservationState) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FlowObservationState.Descriptor instead.
 func (FlowObservationState) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{6}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{10}
 }
 
 type FlowHistoryTier int32
@@ -424,11 +638,11 @@ func (x FlowHistoryTier) String() string {
 }
 
 func (FlowHistoryTier) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_observation_v1_observation_proto_enumTypes[7].Descriptor()
+	return file_tolo_observation_v1_observation_proto_enumTypes[11].Descriptor()
 }
 
 func (FlowHistoryTier) Type() protoreflect.EnumType {
-	return &file_tolo_observation_v1_observation_proto_enumTypes[7]
+	return &file_tolo_observation_v1_observation_proto_enumTypes[11]
 }
 
 func (x FlowHistoryTier) Number() protoreflect.EnumNumber {
@@ -437,7 +651,7 @@ func (x FlowHistoryTier) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FlowHistoryTier.Descriptor instead.
 func (FlowHistoryTier) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{7}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{11}
 }
 
 type FlowJudgement int32
@@ -479,11 +693,11 @@ func (x FlowJudgement) String() string {
 }
 
 func (FlowJudgement) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_observation_v1_observation_proto_enumTypes[8].Descriptor()
+	return file_tolo_observation_v1_observation_proto_enumTypes[12].Descriptor()
 }
 
 func (FlowJudgement) Type() protoreflect.EnumType {
-	return &file_tolo_observation_v1_observation_proto_enumTypes[8]
+	return &file_tolo_observation_v1_observation_proto_enumTypes[12]
 }
 
 func (x FlowJudgement) Number() protoreflect.EnumNumber {
@@ -492,7 +706,7 @@ func (x FlowJudgement) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FlowJudgement.Descriptor instead.
 func (FlowJudgement) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{8}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{12}
 }
 
 type FlowWarningCode int32
@@ -558,11 +772,11 @@ func (x FlowWarningCode) String() string {
 }
 
 func (FlowWarningCode) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_observation_v1_observation_proto_enumTypes[9].Descriptor()
+	return file_tolo_observation_v1_observation_proto_enumTypes[13].Descriptor()
 }
 
 func (FlowWarningCode) Type() protoreflect.EnumType {
-	return &file_tolo_observation_v1_observation_proto_enumTypes[9]
+	return &file_tolo_observation_v1_observation_proto_enumTypes[13]
 }
 
 func (x FlowWarningCode) Number() protoreflect.EnumNumber {
@@ -571,7 +785,7 @@ func (x FlowWarningCode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FlowWarningCode.Descriptor instead.
 func (FlowWarningCode) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{9}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{13}
 }
 
 type FlowVerdict int32
@@ -625,11 +839,11 @@ func (x FlowVerdict) String() string {
 }
 
 func (FlowVerdict) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_observation_v1_observation_proto_enumTypes[10].Descriptor()
+	return file_tolo_observation_v1_observation_proto_enumTypes[14].Descriptor()
 }
 
 func (FlowVerdict) Type() protoreflect.EnumType {
-	return &file_tolo_observation_v1_observation_proto_enumTypes[10]
+	return &file_tolo_observation_v1_observation_proto_enumTypes[14]
 }
 
 func (x FlowVerdict) Number() protoreflect.EnumNumber {
@@ -638,7 +852,7 @@ func (x FlowVerdict) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FlowVerdict.Descriptor instead.
 func (FlowVerdict) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{10}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{14}
 }
 
 type FlowTriggerEvidenceSource int32
@@ -689,11 +903,11 @@ func (x FlowTriggerEvidenceSource) String() string {
 }
 
 func (FlowTriggerEvidenceSource) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_observation_v1_observation_proto_enumTypes[11].Descriptor()
+	return file_tolo_observation_v1_observation_proto_enumTypes[15].Descriptor()
 }
 
 func (FlowTriggerEvidenceSource) Type() protoreflect.EnumType {
-	return &file_tolo_observation_v1_observation_proto_enumTypes[11]
+	return &file_tolo_observation_v1_observation_proto_enumTypes[15]
 }
 
 func (x FlowTriggerEvidenceSource) Number() protoreflect.EnumNumber {
@@ -702,7 +916,7 @@ func (x FlowTriggerEvidenceSource) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FlowTriggerEvidenceSource.Descriptor instead.
 func (FlowTriggerEvidenceSource) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{11}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{15}
 }
 
 type FlowFallbackKind int32
@@ -774,11 +988,11 @@ func (x FlowFallbackKind) String() string {
 }
 
 func (FlowFallbackKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_observation_v1_observation_proto_enumTypes[12].Descriptor()
+	return file_tolo_observation_v1_observation_proto_enumTypes[16].Descriptor()
 }
 
 func (FlowFallbackKind) Type() protoreflect.EnumType {
-	return &file_tolo_observation_v1_observation_proto_enumTypes[12]
+	return &file_tolo_observation_v1_observation_proto_enumTypes[16]
 }
 
 func (x FlowFallbackKind) Number() protoreflect.EnumNumber {
@@ -787,7 +1001,7 @@ func (x FlowFallbackKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use FlowFallbackKind.Descriptor instead.
 func (FlowFallbackKind) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{12}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{16}
 }
 
 type EventType int32
@@ -823,11 +1037,11 @@ func (x EventType) String() string {
 }
 
 func (EventType) Descriptor() protoreflect.EnumDescriptor {
-	return file_tolo_observation_v1_observation_proto_enumTypes[13].Descriptor()
+	return file_tolo_observation_v1_observation_proto_enumTypes[17].Descriptor()
 }
 
 func (EventType) Type() protoreflect.EnumType {
-	return &file_tolo_observation_v1_observation_proto_enumTypes[13]
+	return &file_tolo_observation_v1_observation_proto_enumTypes[17]
 }
 
 func (x EventType) Number() protoreflect.EnumNumber {
@@ -836,7 +1050,7 @@ func (x EventType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use EventType.Descriptor instead.
 func (EventType) EnumDescriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{13}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{17}
 }
 
 type Measurement struct {
@@ -3084,6 +3298,7 @@ type EventOverview struct {
 	FlowWarnings           []*FlowWarning          `protobuf:"bytes,5,rep,name=flow_warnings,json=flowWarnings,proto3" json:"flow_warnings,omitempty"`
 	LatestFlowCycle        *FlowCycle              `protobuf:"bytes,6,opt,name=latest_flow_cycle,json=latestFlowCycle,proto3" json:"latest_flow_cycle,omitempty"`
 	LastOptimizedFlowCycle *FlowCycle              `protobuf:"bytes,7,opt,name=last_optimized_flow_cycle,json=lastOptimizedFlowCycle,proto3" json:"last_optimized_flow_cycle,omitempty"`
+	RouteControls          []*RouteControlState    `protobuf:"bytes,8,rep,name=route_controls,json=routeControls,proto3" json:"route_controls,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -3167,6 +3382,141 @@ func (x *EventOverview) GetLastOptimizedFlowCycle() *FlowCycle {
 	return nil
 }
 
+func (x *EventOverview) GetRouteControls() []*RouteControlState {
+	if x != nil {
+		return x.RouteControls
+	}
+	return nil
+}
+
+type RouteControlState struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	RouteId             string                 `protobuf:"bytes,1,opt,name=route_id,json=routeId,proto3" json:"route_id,omitempty"`
+	DirectionAttribute  v1.DirectionAttribute  `protobuf:"varint,2,opt,name=direction_attribute,json=directionAttribute,proto3,enum=tolo.kernel.v1.DirectionAttribute" json:"direction_attribute,omitempty"`
+	DirectionChangeable bool                   `protobuf:"varint,3,opt,name=direction_changeable,json=directionChangeable,proto3" json:"direction_changeable,omitempty"`
+	CurrentDirection    RouteDirection         `protobuf:"varint,4,opt,name=current_direction,json=currentDirection,proto3,enum=tolo.observation.v1.RouteDirection" json:"current_direction,omitempty"`
+	Capacity            *RouteCapacity         `protobuf:"bytes,5,opt,name=capacity,proto3,oneof" json:"capacity,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *RouteControlState) Reset() {
+	*x = RouteControlState{}
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RouteControlState) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RouteControlState) ProtoMessage() {}
+
+func (x *RouteControlState) ProtoReflect() protoreflect.Message {
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RouteControlState.ProtoReflect.Descriptor instead.
+func (*RouteControlState) Descriptor() ([]byte, []int) {
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *RouteControlState) GetRouteId() string {
+	if x != nil {
+		return x.RouteId
+	}
+	return ""
+}
+
+func (x *RouteControlState) GetDirectionAttribute() v1.DirectionAttribute {
+	if x != nil {
+		return x.DirectionAttribute
+	}
+	return v1.DirectionAttribute(0)
+}
+
+func (x *RouteControlState) GetDirectionChangeable() bool {
+	if x != nil {
+		return x.DirectionChangeable
+	}
+	return false
+}
+
+func (x *RouteControlState) GetCurrentDirection() RouteDirection {
+	if x != nil {
+		return x.CurrentDirection
+	}
+	return RouteDirection_ROUTE_DIRECTION_UNSPECIFIED
+}
+
+func (x *RouteControlState) GetCapacity() *RouteCapacity {
+	if x != nil {
+		return x.Capacity
+	}
+	return nil
+}
+
+type RouteCapacity struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Value         float64                `protobuf:"fixed64,1,opt,name=value,proto3" json:"value,omitempty"`
+	Source        RouteCapacitySource    `protobuf:"varint,2,opt,name=source,proto3,enum=tolo.observation.v1.RouteCapacitySource" json:"source,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RouteCapacity) Reset() {
+	*x = RouteCapacity{}
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RouteCapacity) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RouteCapacity) ProtoMessage() {}
+
+func (x *RouteCapacity) ProtoReflect() protoreflect.Message {
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RouteCapacity.ProtoReflect.Descriptor instead.
+func (*RouteCapacity) Descriptor() ([]byte, []int) {
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *RouteCapacity) GetValue() float64 {
+	if x != nil {
+		return x.Value
+	}
+	return 0
+}
+
+func (x *RouteCapacity) GetSource() RouteCapacitySource {
+	if x != nil {
+		return x.Source
+	}
+	return RouteCapacitySource_ROUTE_CAPACITY_SOURCE_UNSPECIFIED
+}
+
 type FlowCycle struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	Verdict           FlowVerdict            `protobuf:"varint,1,opt,name=verdict,proto3,enum=tolo.observation.v1.FlowVerdict" json:"verdict,omitempty"`
@@ -3174,13 +3524,14 @@ type FlowCycle struct {
 	TriggerEvidences  []*FlowTriggerEvidence `protobuf:"bytes,3,rep,name=trigger_evidences,json=triggerEvidences,proto3" json:"trigger_evidences,omitempty"`
 	Fallbacks         []*FlowFallback        `protobuf:"bytes,4,rep,name=fallbacks,proto3" json:"fallbacks,omitempty"`
 	ReproductionError *float64               `protobuf:"fixed64,5,opt,name=reproduction_error,json=reproductionError,proto3,oneof" json:"reproduction_error,omitempty"`
+	Proposals         *FlowProposals         `protobuf:"bytes,6,opt,name=proposals,proto3" json:"proposals,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
 
 func (x *FlowCycle) Reset() {
 	*x = FlowCycle{}
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[40]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3192,7 +3543,7 @@ func (x *FlowCycle) String() string {
 func (*FlowCycle) ProtoMessage() {}
 
 func (x *FlowCycle) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[40]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3205,7 +3556,7 @@ func (x *FlowCycle) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlowCycle.ProtoReflect.Descriptor instead.
 func (*FlowCycle) Descriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{40}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *FlowCycle) GetVerdict() FlowVerdict {
@@ -3243,6 +3594,285 @@ func (x *FlowCycle) GetReproductionError() float64 {
 	return 0
 }
 
+func (x *FlowCycle) GetProposals() *FlowProposals {
+	if x != nil {
+		return x.Proposals
+	}
+	return nil
+}
+
+type FlowProposals struct {
+	state                protoimpl.MessageState     `protogen:"open.v1"`
+	DirectionProposals   []*FlowDirectionProposal   `protobuf:"bytes,1,rep,name=direction_proposals,json=directionProposals,proto3" json:"direction_proposals,omitempty"`
+	RestrictionProposals []*FlowRestrictionProposal `protobuf:"bytes,2,rep,name=restriction_proposals,json=restrictionProposals,proto3" json:"restriction_proposals,omitempty"`
+	DetourProposals      []*FlowDetourProposal      `protobuf:"bytes,3,rep,name=detour_proposals,json=detourProposals,proto3" json:"detour_proposals,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *FlowProposals) Reset() {
+	*x = FlowProposals{}
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlowProposals) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlowProposals) ProtoMessage() {}
+
+func (x *FlowProposals) ProtoReflect() protoreflect.Message {
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlowProposals.ProtoReflect.Descriptor instead.
+func (*FlowProposals) Descriptor() ([]byte, []int) {
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *FlowProposals) GetDirectionProposals() []*FlowDirectionProposal {
+	if x != nil {
+		return x.DirectionProposals
+	}
+	return nil
+}
+
+func (x *FlowProposals) GetRestrictionProposals() []*FlowRestrictionProposal {
+	if x != nil {
+		return x.RestrictionProposals
+	}
+	return nil
+}
+
+func (x *FlowProposals) GetDetourProposals() []*FlowDetourProposal {
+	if x != nil {
+		return x.DetourProposals
+	}
+	return nil
+}
+
+type FlowDirectionProposal struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	RouteId           string                 `protobuf:"bytes,1,opt,name=route_id,json=routeId,proto3" json:"route_id,omitempty"`
+	ProposedDirection RouteDirection         `protobuf:"varint,2,opt,name=proposed_direction,json=proposedDirection,proto3,enum=tolo.observation.v1.RouteDirection" json:"proposed_direction,omitempty"`
+	Change            FlowDirectionChange    `protobuf:"varint,3,opt,name=change,proto3,enum=tolo.observation.v1.FlowDirectionChange" json:"change,omitempty"`
+	Confidence        float64                `protobuf:"fixed64,4,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *FlowDirectionProposal) Reset() {
+	*x = FlowDirectionProposal{}
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlowDirectionProposal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlowDirectionProposal) ProtoMessage() {}
+
+func (x *FlowDirectionProposal) ProtoReflect() protoreflect.Message {
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlowDirectionProposal.ProtoReflect.Descriptor instead.
+func (*FlowDirectionProposal) Descriptor() ([]byte, []int) {
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *FlowDirectionProposal) GetRouteId() string {
+	if x != nil {
+		return x.RouteId
+	}
+	return ""
+}
+
+func (x *FlowDirectionProposal) GetProposedDirection() RouteDirection {
+	if x != nil {
+		return x.ProposedDirection
+	}
+	return RouteDirection_ROUTE_DIRECTION_UNSPECIFIED
+}
+
+func (x *FlowDirectionProposal) GetChange() FlowDirectionChange {
+	if x != nil {
+		return x.Change
+	}
+	return FlowDirectionChange_FLOW_DIRECTION_CHANGE_UNSPECIFIED
+}
+
+func (x *FlowDirectionProposal) GetConfidence() float64 {
+	if x != nil {
+		return x.Confidence
+	}
+	return 0
+}
+
+type FlowRestrictionProposal struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	RouteId       string                 `protobuf:"bytes,1,opt,name=route_id,json=routeId,proto3" json:"route_id,omitempty"`
+	Action        FlowRestrictionAction  `protobuf:"varint,2,opt,name=action,proto3,enum=tolo.observation.v1.FlowRestrictionAction" json:"action,omitempty"`
+	LimitValue    *float64               `protobuf:"fixed64,3,opt,name=limit_value,json=limitValue,proto3,oneof" json:"limit_value,omitempty"`
+	Reason        FlowRestrictionReason  `protobuf:"varint,4,opt,name=reason,proto3,enum=tolo.observation.v1.FlowRestrictionReason" json:"reason,omitempty"`
+	Confidence    float64                `protobuf:"fixed64,5,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	LimitRatio    *float64               `protobuf:"fixed64,6,opt,name=limit_ratio,json=limitRatio,proto3,oneof" json:"limit_ratio,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlowRestrictionProposal) Reset() {
+	*x = FlowRestrictionProposal{}
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlowRestrictionProposal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlowRestrictionProposal) ProtoMessage() {}
+
+func (x *FlowRestrictionProposal) ProtoReflect() protoreflect.Message {
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlowRestrictionProposal.ProtoReflect.Descriptor instead.
+func (*FlowRestrictionProposal) Descriptor() ([]byte, []int) {
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *FlowRestrictionProposal) GetRouteId() string {
+	if x != nil {
+		return x.RouteId
+	}
+	return ""
+}
+
+func (x *FlowRestrictionProposal) GetAction() FlowRestrictionAction {
+	if x != nil {
+		return x.Action
+	}
+	return FlowRestrictionAction_FLOW_RESTRICTION_ACTION_UNSPECIFIED
+}
+
+func (x *FlowRestrictionProposal) GetLimitValue() float64 {
+	if x != nil && x.LimitValue != nil {
+		return *x.LimitValue
+	}
+	return 0
+}
+
+func (x *FlowRestrictionProposal) GetReason() FlowRestrictionReason {
+	if x != nil {
+		return x.Reason
+	}
+	return FlowRestrictionReason_FLOW_RESTRICTION_REASON_UNSPECIFIED
+}
+
+func (x *FlowRestrictionProposal) GetConfidence() float64 {
+	if x != nil {
+		return x.Confidence
+	}
+	return 0
+}
+
+func (x *FlowRestrictionProposal) GetLimitRatio() float64 {
+	if x != nil && x.LimitRatio != nil {
+		return *x.LimitRatio
+	}
+	return 0
+}
+
+type FlowDetourProposal struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OriginRouteId string                 `protobuf:"bytes,1,opt,name=origin_route_id,json=originRouteId,proto3" json:"origin_route_id,omitempty"`
+	RouteIds      []string               `protobuf:"bytes,2,rep,name=route_ids,json=routeIds,proto3" json:"route_ids,omitempty"`
+	Confidence    float64                `protobuf:"fixed64,3,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FlowDetourProposal) Reset() {
+	*x = FlowDetourProposal{}
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FlowDetourProposal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FlowDetourProposal) ProtoMessage() {}
+
+func (x *FlowDetourProposal) ProtoReflect() protoreflect.Message {
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FlowDetourProposal.ProtoReflect.Descriptor instead.
+func (*FlowDetourProposal) Descriptor() ([]byte, []int) {
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *FlowDetourProposal) GetOriginRouteId() string {
+	if x != nil {
+		return x.OriginRouteId
+	}
+	return ""
+}
+
+func (x *FlowDetourProposal) GetRouteIds() []string {
+	if x != nil {
+		return x.RouteIds
+	}
+	return nil
+}
+
+func (x *FlowDetourProposal) GetConfidence() float64 {
+	if x != nil {
+		return x.Confidence
+	}
+	return 0
+}
+
 type FlowTriggerEvidence struct {
 	state      protoimpl.MessageState    `protogen:"open.v1"`
 	Source     FlowTriggerEvidenceSource `protobuf:"varint,1,opt,name=source,proto3,enum=tolo.observation.v1.FlowTriggerEvidenceSource" json:"source,omitempty"`
@@ -3262,7 +3892,7 @@ type FlowTriggerEvidence struct {
 
 func (x *FlowTriggerEvidence) Reset() {
 	*x = FlowTriggerEvidence{}
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[41]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3274,7 +3904,7 @@ func (x *FlowTriggerEvidence) String() string {
 func (*FlowTriggerEvidence) ProtoMessage() {}
 
 func (x *FlowTriggerEvidence) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[41]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3287,7 +3917,7 @@ func (x *FlowTriggerEvidence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlowTriggerEvidence.ProtoReflect.Descriptor instead.
 func (*FlowTriggerEvidence) Descriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{41}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *FlowTriggerEvidence) GetSource() FlowTriggerEvidenceSource {
@@ -3385,7 +4015,7 @@ type FlowFallback struct {
 
 func (x *FlowFallback) Reset() {
 	*x = FlowFallback{}
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[42]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3397,7 +4027,7 @@ func (x *FlowFallback) String() string {
 func (*FlowFallback) ProtoMessage() {}
 
 func (x *FlowFallback) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[42]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3410,7 +4040,7 @@ func (x *FlowFallback) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlowFallback.ProtoReflect.Descriptor instead.
 func (*FlowFallback) Descriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{42}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *FlowFallback) GetKind() FlowFallbackKind {
@@ -3460,7 +4090,7 @@ type FlowElementState struct {
 
 func (x *FlowElementState) Reset() {
 	*x = FlowElementState{}
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[43]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3472,7 +4102,7 @@ func (x *FlowElementState) String() string {
 func (*FlowElementState) ProtoMessage() {}
 
 func (x *FlowElementState) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[43]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3485,7 +4115,7 @@ func (x *FlowElementState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlowElementState.ProtoReflect.Descriptor instead.
 func (*FlowElementState) Descriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{43}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{49}
 }
 
 // Deprecated: Marked as deprecated in tolo/observation/v1/observation.proto.
@@ -3575,7 +4205,7 @@ type FlowWarning struct {
 
 func (x *FlowWarning) Reset() {
 	*x = FlowWarning{}
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[44]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3587,7 +4217,7 @@ func (x *FlowWarning) String() string {
 func (*FlowWarning) ProtoMessage() {}
 
 func (x *FlowWarning) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[44]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3600,7 +4230,7 @@ func (x *FlowWarning) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FlowWarning.ProtoReflect.Descriptor instead.
 func (*FlowWarning) Descriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{44}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *FlowWarning) GetCode() FlowWarningCode {
@@ -3627,7 +4257,7 @@ type ObservationSettings struct {
 
 func (x *ObservationSettings) Reset() {
 	*x = ObservationSettings{}
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[45]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3639,7 +4269,7 @@ func (x *ObservationSettings) String() string {
 func (*ObservationSettings) ProtoMessage() {}
 
 func (x *ObservationSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[45]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3652,7 +4282,7 @@ func (x *ObservationSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObservationSettings.ProtoReflect.Descriptor instead.
 func (*ObservationSettings) Descriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{45}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ObservationSettings) GetHistoryWindowDays() int32 {
@@ -3678,7 +4308,7 @@ type GetObservationSettingsRequest struct {
 
 func (x *GetObservationSettingsRequest) Reset() {
 	*x = GetObservationSettingsRequest{}
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[46]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3690,7 +4320,7 @@ func (x *GetObservationSettingsRequest) String() string {
 func (*GetObservationSettingsRequest) ProtoMessage() {}
 
 func (x *GetObservationSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[46]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3703,7 +4333,7 @@ func (x *GetObservationSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetObservationSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetObservationSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{46}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *GetObservationSettingsRequest) GetEventId() string {
@@ -3722,7 +4352,7 @@ type GetObservationSettingsResponse struct {
 
 func (x *GetObservationSettingsResponse) Reset() {
 	*x = GetObservationSettingsResponse{}
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[47]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3734,7 +4364,7 @@ func (x *GetObservationSettingsResponse) String() string {
 func (*GetObservationSettingsResponse) ProtoMessage() {}
 
 func (x *GetObservationSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[47]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3747,7 +4377,7 @@ func (x *GetObservationSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetObservationSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetObservationSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{47}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *GetObservationSettingsResponse) GetSettings() *ObservationSettings {
@@ -3767,7 +4397,7 @@ type UpdateObservationSettingsRequest struct {
 
 func (x *UpdateObservationSettingsRequest) Reset() {
 	*x = UpdateObservationSettingsRequest{}
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[48]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3779,7 +4409,7 @@ func (x *UpdateObservationSettingsRequest) String() string {
 func (*UpdateObservationSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateObservationSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[48]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3792,7 +4422,7 @@ func (x *UpdateObservationSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateObservationSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateObservationSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{48}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *UpdateObservationSettingsRequest) GetEventId() string {
@@ -3818,7 +4448,7 @@ type UpdateObservationSettingsResponse struct {
 
 func (x *UpdateObservationSettingsResponse) Reset() {
 	*x = UpdateObservationSettingsResponse{}
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[49]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3830,7 +4460,7 @@ func (x *UpdateObservationSettingsResponse) String() string {
 func (*UpdateObservationSettingsResponse) ProtoMessage() {}
 
 func (x *UpdateObservationSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tolo_observation_v1_observation_proto_msgTypes[49]
+	mi := &file_tolo_observation_v1_observation_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3843,7 +4473,7 @@ func (x *UpdateObservationSettingsResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use UpdateObservationSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdateObservationSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{49}
+	return file_tolo_observation_v1_observation_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *UpdateObservationSettingsResponse) GetSettings() *ObservationSettings {
@@ -4002,7 +4632,7 @@ const file_tolo_observation_v1_observation_proto_rawDesc = "" +
 	"\x17GetEventOverviewRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\"Z\n" +
 	"\x18GetEventOverviewResponse\x12>\n" +
-	"\boverview\x18\x01 \x01(\v2\".tolo.observation.v1.EventOverviewR\boverview\"\x88\x04\n" +
+	"\boverview\x18\x01 \x01(\v2\".tolo.observation.v1.EventOverviewR\boverview\"\xd7\x04\n" +
 	"\rEventOverview\x12?\n" +
 	"\bsnapshot\x18\x01 \x01(\v2#.tolo.kernel.v1.ObservationSnapshotR\bsnapshot\x122\n" +
 	"\x05risks\x18\x02 \x03(\v2\x1c.tolo.kernel.v1.RiskLocationR\x05risks\x12=\n" +
@@ -4010,14 +4640,56 @@ const file_tolo_observation_v1_observation_proto_rawDesc = "" +
 	"\x13flow_element_states\x18\x04 \x03(\v2%.tolo.observation.v1.FlowElementStateR\x11flowElementStates\x12E\n" +
 	"\rflow_warnings\x18\x05 \x03(\v2 .tolo.observation.v1.FlowWarningR\fflowWarnings\x12J\n" +
 	"\x11latest_flow_cycle\x18\x06 \x01(\v2\x1e.tolo.observation.v1.FlowCycleR\x0flatestFlowCycle\x12Y\n" +
-	"\x19last_optimized_flow_cycle\x18\a \x01(\v2\x1e.tolo.observation.v1.FlowCycleR\x16lastOptimizedFlowCycle\"\xe3\x02\n" +
+	"\x19last_optimized_flow_cycle\x18\a \x01(\v2\x1e.tolo.observation.v1.FlowCycleR\x16lastOptimizedFlowCycle\x12M\n" +
+	"\x0eroute_controls\x18\b \x03(\v2&.tolo.observation.v1.RouteControlStateR\rrouteControls\"\xda\x02\n" +
+	"\x11RouteControlState\x12\x19\n" +
+	"\broute_id\x18\x01 \x01(\tR\arouteId\x12S\n" +
+	"\x13direction_attribute\x18\x02 \x01(\x0e2\".tolo.kernel.v1.DirectionAttributeR\x12directionAttribute\x121\n" +
+	"\x14direction_changeable\x18\x03 \x01(\bR\x13directionChangeable\x12P\n" +
+	"\x11current_direction\x18\x04 \x01(\x0e2#.tolo.observation.v1.RouteDirectionR\x10currentDirection\x12C\n" +
+	"\bcapacity\x18\x05 \x01(\v2\".tolo.observation.v1.RouteCapacityH\x00R\bcapacity\x88\x01\x01B\v\n" +
+	"\t_capacity\"g\n" +
+	"\rRouteCapacity\x12\x14\n" +
+	"\x05value\x18\x01 \x01(\x01R\x05value\x12@\n" +
+	"\x06source\x18\x02 \x01(\x0e2(.tolo.observation.v1.RouteCapacitySourceR\x06source\"\xa5\x03\n" +
 	"\tFlowCycle\x12:\n" +
 	"\averdict\x18\x01 \x01(\x0e2 .tolo.observation.v1.FlowVerdictR\averdict\x127\n" +
 	"\tjudged_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bjudgedAt\x12U\n" +
 	"\x11trigger_evidences\x18\x03 \x03(\v2(.tolo.observation.v1.FlowTriggerEvidenceR\x10triggerEvidences\x12?\n" +
 	"\tfallbacks\x18\x04 \x03(\v2!.tolo.observation.v1.FlowFallbackR\tfallbacks\x122\n" +
-	"\x12reproduction_error\x18\x05 \x01(\x01H\x00R\x11reproductionError\x88\x01\x01B\x15\n" +
-	"\x13_reproduction_error\"\xaa\x03\n" +
+	"\x12reproduction_error\x18\x05 \x01(\x01H\x00R\x11reproductionError\x88\x01\x01\x12@\n" +
+	"\tproposals\x18\x06 \x01(\v2\".tolo.observation.v1.FlowProposalsR\tproposalsB\x15\n" +
+	"\x13_reproduction_error\"\xa3\x02\n" +
+	"\rFlowProposals\x12[\n" +
+	"\x13direction_proposals\x18\x01 \x03(\v2*.tolo.observation.v1.FlowDirectionProposalR\x12directionProposals\x12a\n" +
+	"\x15restriction_proposals\x18\x02 \x03(\v2,.tolo.observation.v1.FlowRestrictionProposalR\x14restrictionProposals\x12R\n" +
+	"\x10detour_proposals\x18\x03 \x03(\v2'.tolo.observation.v1.FlowDetourProposalR\x0fdetourProposals\"\xe8\x01\n" +
+	"\x15FlowDirectionProposal\x12\x19\n" +
+	"\broute_id\x18\x01 \x01(\tR\arouteId\x12R\n" +
+	"\x12proposed_direction\x18\x02 \x01(\x0e2#.tolo.observation.v1.RouteDirectionR\x11proposedDirection\x12@\n" +
+	"\x06change\x18\x03 \x01(\x0e2(.tolo.observation.v1.FlowDirectionChangeR\x06change\x12\x1e\n" +
+	"\n" +
+	"confidence\x18\x04 \x01(\x01R\n" +
+	"confidence\"\xc8\x02\n" +
+	"\x17FlowRestrictionProposal\x12\x19\n" +
+	"\broute_id\x18\x01 \x01(\tR\arouteId\x12B\n" +
+	"\x06action\x18\x02 \x01(\x0e2*.tolo.observation.v1.FlowRestrictionActionR\x06action\x12$\n" +
+	"\vlimit_value\x18\x03 \x01(\x01H\x00R\n" +
+	"limitValue\x88\x01\x01\x12B\n" +
+	"\x06reason\x18\x04 \x01(\x0e2*.tolo.observation.v1.FlowRestrictionReasonR\x06reason\x12\x1e\n" +
+	"\n" +
+	"confidence\x18\x05 \x01(\x01R\n" +
+	"confidence\x12$\n" +
+	"\vlimit_ratio\x18\x06 \x01(\x01H\x01R\n" +
+	"limitRatio\x88\x01\x01B\x0e\n" +
+	"\f_limit_valueB\x0e\n" +
+	"\f_limit_ratio\"y\n" +
+	"\x12FlowDetourProposal\x12&\n" +
+	"\x0forigin_route_id\x18\x01 \x01(\tR\roriginRouteId\x12\x1b\n" +
+	"\troute_ids\x18\x02 \x03(\tR\brouteIds\x12\x1e\n" +
+	"\n" +
+	"confidence\x18\x03 \x01(\x01R\n" +
+	"confidence\"\xaa\x03\n" +
 	"\x13FlowTriggerEvidence\x12F\n" +
 	"\x06source\x18\x01 \x01(\x0e2..tolo.observation.v1.FlowTriggerEvidenceSourceR\x06source\x12;\n" +
 	"\voccurred_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
@@ -4094,7 +4766,29 @@ const file_tolo_observation_v1_observation_proto_rawDesc = "" +
 	"\x17CROWD_LEVEL_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fCROWD_LEVEL_LOW\x10\x01\x12\x13\n" +
 	"\x0fCROWD_LEVEL_MID\x10\x02\x12\x14\n" +
-	"\x10CROWD_LEVEL_HIGH\x10\x03*\xeb\x01\n" +
+	"\x10CROWD_LEVEL_HIGH\x10\x03*\xa9\x01\n" +
+	"\x13RouteCapacitySource\x12%\n" +
+	"!ROUTE_CAPACITY_SOURCE_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dROUTE_CAPACITY_SOURCE_ENTERED\x10\x01\x12%\n" +
+	"!ROUTE_CAPACITY_SOURCE_DANGER_FLAG\x10\x02\x12!\n" +
+	"\x1dROUTE_CAPACITY_SOURCE_HISTORY\x10\x03*\xba\x01\n" +
+	"\x13FlowDirectionChange\x12%\n" +
+	"!FLOW_DIRECTION_CHANGE_UNSPECIFIED\x10\x00\x12)\n" +
+	"%FLOW_DIRECTION_CHANGE_CONVERT_ONE_WAY\x10\x01\x12)\n" +
+	"%FLOW_DIRECTION_CHANGE_RELEASE_ONE_WAY\x10\x02\x12&\n" +
+	"\"FLOW_DIRECTION_CHANGE_FLIP_ONE_WAY\x10\x03*\xaa\x01\n" +
+	"\x15FlowRestrictionAction\x12'\n" +
+	"#FLOW_RESTRICTION_ACTION_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dFLOW_RESTRICTION_ACTION_CLOSE\x10\x01\x12!\n" +
+	"\x1dFLOW_RESTRICTION_ACTION_LIMIT\x10\x02\x12\"\n" +
+	"\x1eFLOW_RESTRICTION_ACTION_RESUME\x10\x03*\x9e\x02\n" +
+	"\x15FlowRestrictionReason\x12'\n" +
+	"#FLOW_RESTRICTION_REASON_UNSPECIFIED\x10\x00\x122\n" +
+	".FLOW_RESTRICTION_REASON_UNDRAINABLE_STAGNATION\x10\x01\x12/\n" +
+	"+FLOW_RESTRICTION_REASON_RESIDUAL_STAGNATION\x10\x02\x12$\n" +
+	" FLOW_RESTRICTION_REASON_PUNCTURE\x10\x03\x12+\n" +
+	"'FLOW_RESTRICTION_REASON_DANGER_UPSTREAM\x10\x04\x12$\n" +
+	" FLOW_RESTRICTION_REASON_OVERLOAD\x10\x05*\xeb\x01\n" +
 	"\x14FlowObservationState\x12&\n" +
 	"\"FLOW_OBSERVATION_STATE_UNSPECIFIED\x10\x00\x12%\n" +
 	"!FLOW_OBSERVATION_STATE_UNOBSERVED\x10\x01\x12\"\n" +
@@ -4206,8 +4900,8 @@ func file_tolo_observation_v1_observation_proto_rawDescGZIP() []byte {
 	return file_tolo_observation_v1_observation_proto_rawDescData
 }
 
-var file_tolo_observation_v1_observation_proto_enumTypes = make([]protoimpl.EnumInfo, 14)
-var file_tolo_observation_v1_observation_proto_msgTypes = make([]protoimpl.MessageInfo, 51)
+var file_tolo_observation_v1_observation_proto_enumTypes = make([]protoimpl.EnumInfo, 18)
+var file_tolo_observation_v1_observation_proto_msgTypes = make([]protoimpl.MessageInfo, 57)
 var file_tolo_observation_v1_observation_proto_goTypes = []any{
 	(MeasurementSource)(0),                          // 0: tolo.observation.v1.MeasurementSource
 	(EdgeDeviceKind)(0),                             // 1: tolo.observation.v1.EdgeDeviceKind
@@ -4215,161 +4909,185 @@ var file_tolo_observation_v1_observation_proto_goTypes = []any{
 	(CongestionLevel)(0),                            // 3: tolo.observation.v1.CongestionLevel
 	(RouteDirection)(0),                             // 4: tolo.observation.v1.RouteDirection
 	(CrowdLevel)(0),                                 // 5: tolo.observation.v1.CrowdLevel
-	(FlowObservationState)(0),                       // 6: tolo.observation.v1.FlowObservationState
-	(FlowHistoryTier)(0),                            // 7: tolo.observation.v1.FlowHistoryTier
-	(FlowJudgement)(0),                              // 8: tolo.observation.v1.FlowJudgement
-	(FlowWarningCode)(0),                            // 9: tolo.observation.v1.FlowWarningCode
-	(FlowVerdict)(0),                                // 10: tolo.observation.v1.FlowVerdict
-	(FlowTriggerEvidenceSource)(0),                  // 11: tolo.observation.v1.FlowTriggerEvidenceSource
-	(FlowFallbackKind)(0),                           // 12: tolo.observation.v1.FlowFallbackKind
-	(EventType)(0),                                  // 13: tolo.observation.v1.EventType
-	(*Measurement)(nil),                             // 14: tolo.observation.v1.Measurement
-	(*ReportMeasurementsRequest)(nil),               // 15: tolo.observation.v1.ReportMeasurementsRequest
-	(*ReportMeasurementsResponse)(nil),              // 16: tolo.observation.v1.ReportMeasurementsResponse
-	(*CameraLink)(nil),                              // 17: tolo.observation.v1.CameraLink
-	(*EdgeDevice)(nil),                              // 18: tolo.observation.v1.EdgeDevice
-	(*ObservationPoint)(nil),                        // 19: tolo.observation.v1.ObservationPoint
-	(*RegisterEdgeDeviceRequest)(nil),               // 20: tolo.observation.v1.RegisterEdgeDeviceRequest
-	(*RegisterEdgeDeviceResponse)(nil),              // 21: tolo.observation.v1.RegisterEdgeDeviceResponse
-	(*UnregisterEdgeDeviceRequest)(nil),             // 22: tolo.observation.v1.UnregisterEdgeDeviceRequest
-	(*UnregisterEdgeDeviceResponse)(nil),            // 23: tolo.observation.v1.UnregisterEdgeDeviceResponse
-	(*ListEdgeDevicesRequest)(nil),                  // 24: tolo.observation.v1.ListEdgeDevicesRequest
-	(*ListEdgeDevicesResponse)(nil),                 // 25: tolo.observation.v1.ListEdgeDevicesResponse
-	(*ListEdgeDeviceObservationPointsRequest)(nil),  // 26: tolo.observation.v1.ListEdgeDeviceObservationPointsRequest
-	(*ListEdgeDeviceObservationPointsResponse)(nil), // 27: tolo.observation.v1.ListEdgeDeviceObservationPointsResponse
-	(*HeartbeatRequest)(nil),                        // 28: tolo.observation.v1.HeartbeatRequest
-	(*HeartbeatResponse)(nil),                       // 29: tolo.observation.v1.HeartbeatResponse
-	(*UpdateObservationPointConfigRequest)(nil),     // 30: tolo.observation.v1.UpdateObservationPointConfigRequest
-	(*UpdateObservationPointConfigResponse)(nil),    // 31: tolo.observation.v1.UpdateObservationPointConfigResponse
-	(*AddObservationPointRequest)(nil),              // 32: tolo.observation.v1.AddObservationPointRequest
-	(*AddObservationPointResponse)(nil),             // 33: tolo.observation.v1.AddObservationPointResponse
-	(*OperateGateRequest)(nil),                      // 34: tolo.observation.v1.OperateGateRequest
-	(*OperateGateResponse)(nil),                     // 35: tolo.observation.v1.OperateGateResponse
-	(*ToggleDangerFlagRequest)(nil),                 // 36: tolo.observation.v1.ToggleDangerFlagRequest
-	(*ToggleDangerFlagResponse)(nil),                // 37: tolo.observation.v1.ToggleDangerFlagResponse
-	(*RegisterScheduleEventRequest)(nil),            // 38: tolo.observation.v1.RegisterScheduleEventRequest
-	(*RegisterScheduleEventResponse)(nil),           // 39: tolo.observation.v1.RegisterScheduleEventResponse
-	(*ReportCongestionRequest)(nil),                 // 40: tolo.observation.v1.ReportCongestionRequest
-	(*ReportCongestionResponse)(nil),                // 41: tolo.observation.v1.ReportCongestionResponse
-	(*CorrectQueueRequest)(nil),                     // 42: tolo.observation.v1.CorrectQueueRequest
-	(*CorrectQueueResponse)(nil),                    // 43: tolo.observation.v1.CorrectQueueResponse
-	(*SetRouteDirectionRequest)(nil),                // 44: tolo.observation.v1.SetRouteDirectionRequest
-	(*SetRouteDirectionResponse)(nil),               // 45: tolo.observation.v1.SetRouteDirectionResponse
-	(*GetGuestSnapshotRequest)(nil),                 // 46: tolo.observation.v1.GetGuestSnapshotRequest
-	(*GetGuestSnapshotResponse)(nil),                // 47: tolo.observation.v1.GetGuestSnapshotResponse
-	(*GuestStatus)(nil),                             // 48: tolo.observation.v1.GuestStatus
-	(*CrowdStatus)(nil),                             // 49: tolo.observation.v1.CrowdStatus
-	(*QueueStatus)(nil),                             // 50: tolo.observation.v1.QueueStatus
-	(*GetEventOverviewRequest)(nil),                 // 51: tolo.observation.v1.GetEventOverviewRequest
-	(*GetEventOverviewResponse)(nil),                // 52: tolo.observation.v1.GetEventOverviewResponse
-	(*EventOverview)(nil),                           // 53: tolo.observation.v1.EventOverview
-	(*FlowCycle)(nil),                               // 54: tolo.observation.v1.FlowCycle
-	(*FlowTriggerEvidence)(nil),                     // 55: tolo.observation.v1.FlowTriggerEvidence
-	(*FlowFallback)(nil),                            // 56: tolo.observation.v1.FlowFallback
-	(*FlowElementState)(nil),                        // 57: tolo.observation.v1.FlowElementState
-	(*FlowWarning)(nil),                             // 58: tolo.observation.v1.FlowWarning
-	(*ObservationSettings)(nil),                     // 59: tolo.observation.v1.ObservationSettings
-	(*GetObservationSettingsRequest)(nil),           // 60: tolo.observation.v1.GetObservationSettingsRequest
-	(*GetObservationSettingsResponse)(nil),          // 61: tolo.observation.v1.GetObservationSettingsResponse
-	(*UpdateObservationSettingsRequest)(nil),        // 62: tolo.observation.v1.UpdateObservationSettingsRequest
-	(*UpdateObservationSettingsResponse)(nil),       // 63: tolo.observation.v1.UpdateObservationSettingsResponse
-	nil,                            // 64: tolo.observation.v1.FlowWarning.ContextEntry
-	(*timestamppb.Timestamp)(nil),  // 65: google.protobuf.Timestamp
-	(*v1.DangerFlag)(nil),          // 66: tolo.kernel.v1.DangerFlag
-	(*v1.ObservationSnapshot)(nil), // 67: tolo.kernel.v1.ObservationSnapshot
-	(*v1.RiskLocation)(nil),        // 68: tolo.kernel.v1.RiskLocation
+	(RouteCapacitySource)(0),                        // 6: tolo.observation.v1.RouteCapacitySource
+	(FlowDirectionChange)(0),                        // 7: tolo.observation.v1.FlowDirectionChange
+	(FlowRestrictionAction)(0),                      // 8: tolo.observation.v1.FlowRestrictionAction
+	(FlowRestrictionReason)(0),                      // 9: tolo.observation.v1.FlowRestrictionReason
+	(FlowObservationState)(0),                       // 10: tolo.observation.v1.FlowObservationState
+	(FlowHistoryTier)(0),                            // 11: tolo.observation.v1.FlowHistoryTier
+	(FlowJudgement)(0),                              // 12: tolo.observation.v1.FlowJudgement
+	(FlowWarningCode)(0),                            // 13: tolo.observation.v1.FlowWarningCode
+	(FlowVerdict)(0),                                // 14: tolo.observation.v1.FlowVerdict
+	(FlowTriggerEvidenceSource)(0),                  // 15: tolo.observation.v1.FlowTriggerEvidenceSource
+	(FlowFallbackKind)(0),                           // 16: tolo.observation.v1.FlowFallbackKind
+	(EventType)(0),                                  // 17: tolo.observation.v1.EventType
+	(*Measurement)(nil),                             // 18: tolo.observation.v1.Measurement
+	(*ReportMeasurementsRequest)(nil),               // 19: tolo.observation.v1.ReportMeasurementsRequest
+	(*ReportMeasurementsResponse)(nil),              // 20: tolo.observation.v1.ReportMeasurementsResponse
+	(*CameraLink)(nil),                              // 21: tolo.observation.v1.CameraLink
+	(*EdgeDevice)(nil),                              // 22: tolo.observation.v1.EdgeDevice
+	(*ObservationPoint)(nil),                        // 23: tolo.observation.v1.ObservationPoint
+	(*RegisterEdgeDeviceRequest)(nil),               // 24: tolo.observation.v1.RegisterEdgeDeviceRequest
+	(*RegisterEdgeDeviceResponse)(nil),              // 25: tolo.observation.v1.RegisterEdgeDeviceResponse
+	(*UnregisterEdgeDeviceRequest)(nil),             // 26: tolo.observation.v1.UnregisterEdgeDeviceRequest
+	(*UnregisterEdgeDeviceResponse)(nil),            // 27: tolo.observation.v1.UnregisterEdgeDeviceResponse
+	(*ListEdgeDevicesRequest)(nil),                  // 28: tolo.observation.v1.ListEdgeDevicesRequest
+	(*ListEdgeDevicesResponse)(nil),                 // 29: tolo.observation.v1.ListEdgeDevicesResponse
+	(*ListEdgeDeviceObservationPointsRequest)(nil),  // 30: tolo.observation.v1.ListEdgeDeviceObservationPointsRequest
+	(*ListEdgeDeviceObservationPointsResponse)(nil), // 31: tolo.observation.v1.ListEdgeDeviceObservationPointsResponse
+	(*HeartbeatRequest)(nil),                        // 32: tolo.observation.v1.HeartbeatRequest
+	(*HeartbeatResponse)(nil),                       // 33: tolo.observation.v1.HeartbeatResponse
+	(*UpdateObservationPointConfigRequest)(nil),     // 34: tolo.observation.v1.UpdateObservationPointConfigRequest
+	(*UpdateObservationPointConfigResponse)(nil),    // 35: tolo.observation.v1.UpdateObservationPointConfigResponse
+	(*AddObservationPointRequest)(nil),              // 36: tolo.observation.v1.AddObservationPointRequest
+	(*AddObservationPointResponse)(nil),             // 37: tolo.observation.v1.AddObservationPointResponse
+	(*OperateGateRequest)(nil),                      // 38: tolo.observation.v1.OperateGateRequest
+	(*OperateGateResponse)(nil),                     // 39: tolo.observation.v1.OperateGateResponse
+	(*ToggleDangerFlagRequest)(nil),                 // 40: tolo.observation.v1.ToggleDangerFlagRequest
+	(*ToggleDangerFlagResponse)(nil),                // 41: tolo.observation.v1.ToggleDangerFlagResponse
+	(*RegisterScheduleEventRequest)(nil),            // 42: tolo.observation.v1.RegisterScheduleEventRequest
+	(*RegisterScheduleEventResponse)(nil),           // 43: tolo.observation.v1.RegisterScheduleEventResponse
+	(*ReportCongestionRequest)(nil),                 // 44: tolo.observation.v1.ReportCongestionRequest
+	(*ReportCongestionResponse)(nil),                // 45: tolo.observation.v1.ReportCongestionResponse
+	(*CorrectQueueRequest)(nil),                     // 46: tolo.observation.v1.CorrectQueueRequest
+	(*CorrectQueueResponse)(nil),                    // 47: tolo.observation.v1.CorrectQueueResponse
+	(*SetRouteDirectionRequest)(nil),                // 48: tolo.observation.v1.SetRouteDirectionRequest
+	(*SetRouteDirectionResponse)(nil),               // 49: tolo.observation.v1.SetRouteDirectionResponse
+	(*GetGuestSnapshotRequest)(nil),                 // 50: tolo.observation.v1.GetGuestSnapshotRequest
+	(*GetGuestSnapshotResponse)(nil),                // 51: tolo.observation.v1.GetGuestSnapshotResponse
+	(*GuestStatus)(nil),                             // 52: tolo.observation.v1.GuestStatus
+	(*CrowdStatus)(nil),                             // 53: tolo.observation.v1.CrowdStatus
+	(*QueueStatus)(nil),                             // 54: tolo.observation.v1.QueueStatus
+	(*GetEventOverviewRequest)(nil),                 // 55: tolo.observation.v1.GetEventOverviewRequest
+	(*GetEventOverviewResponse)(nil),                // 56: tolo.observation.v1.GetEventOverviewResponse
+	(*EventOverview)(nil),                           // 57: tolo.observation.v1.EventOverview
+	(*RouteControlState)(nil),                       // 58: tolo.observation.v1.RouteControlState
+	(*RouteCapacity)(nil),                           // 59: tolo.observation.v1.RouteCapacity
+	(*FlowCycle)(nil),                               // 60: tolo.observation.v1.FlowCycle
+	(*FlowProposals)(nil),                           // 61: tolo.observation.v1.FlowProposals
+	(*FlowDirectionProposal)(nil),                   // 62: tolo.observation.v1.FlowDirectionProposal
+	(*FlowRestrictionProposal)(nil),                 // 63: tolo.observation.v1.FlowRestrictionProposal
+	(*FlowDetourProposal)(nil),                      // 64: tolo.observation.v1.FlowDetourProposal
+	(*FlowTriggerEvidence)(nil),                     // 65: tolo.observation.v1.FlowTriggerEvidence
+	(*FlowFallback)(nil),                            // 66: tolo.observation.v1.FlowFallback
+	(*FlowElementState)(nil),                        // 67: tolo.observation.v1.FlowElementState
+	(*FlowWarning)(nil),                             // 68: tolo.observation.v1.FlowWarning
+	(*ObservationSettings)(nil),                     // 69: tolo.observation.v1.ObservationSettings
+	(*GetObservationSettingsRequest)(nil),           // 70: tolo.observation.v1.GetObservationSettingsRequest
+	(*GetObservationSettingsResponse)(nil),          // 71: tolo.observation.v1.GetObservationSettingsResponse
+	(*UpdateObservationSettingsRequest)(nil),        // 72: tolo.observation.v1.UpdateObservationSettingsRequest
+	(*UpdateObservationSettingsResponse)(nil),       // 73: tolo.observation.v1.UpdateObservationSettingsResponse
+	nil,                            // 74: tolo.observation.v1.FlowWarning.ContextEntry
+	(*timestamppb.Timestamp)(nil),  // 75: google.protobuf.Timestamp
+	(*v1.DangerFlag)(nil),          // 76: tolo.kernel.v1.DangerFlag
+	(*v1.ObservationSnapshot)(nil), // 77: tolo.kernel.v1.ObservationSnapshot
+	(*v1.RiskLocation)(nil),        // 78: tolo.kernel.v1.RiskLocation
+	(v1.DirectionAttribute)(0),     // 79: tolo.kernel.v1.DirectionAttribute
 }
 var file_tolo_observation_v1_observation_proto_depIdxs = []int32{
-	65, // 0: tolo.observation.v1.Measurement.window_start:type_name -> google.protobuf.Timestamp
-	65, // 1: tolo.observation.v1.Measurement.window_end:type_name -> google.protobuf.Timestamp
+	75, // 0: tolo.observation.v1.Measurement.window_start:type_name -> google.protobuf.Timestamp
+	75, // 1: tolo.observation.v1.Measurement.window_end:type_name -> google.protobuf.Timestamp
 	0,  // 2: tolo.observation.v1.Measurement.source:type_name -> tolo.observation.v1.MeasurementSource
-	14, // 3: tolo.observation.v1.ReportMeasurementsRequest.measurements:type_name -> tolo.observation.v1.Measurement
-	19, // 4: tolo.observation.v1.EdgeDevice.observation_points:type_name -> tolo.observation.v1.ObservationPoint
-	65, // 5: tolo.observation.v1.EdgeDevice.last_heartbeat_at:type_name -> google.protobuf.Timestamp
+	18, // 3: tolo.observation.v1.ReportMeasurementsRequest.measurements:type_name -> tolo.observation.v1.Measurement
+	23, // 4: tolo.observation.v1.EdgeDevice.observation_points:type_name -> tolo.observation.v1.ObservationPoint
+	75, // 5: tolo.observation.v1.EdgeDevice.last_heartbeat_at:type_name -> google.protobuf.Timestamp
 	1,  // 6: tolo.observation.v1.EdgeDevice.kind:type_name -> tolo.observation.v1.EdgeDeviceKind
-	17, // 7: tolo.observation.v1.EdgeDevice.camera_links:type_name -> tolo.observation.v1.CameraLink
+	21, // 7: tolo.observation.v1.EdgeDevice.camera_links:type_name -> tolo.observation.v1.CameraLink
 	2,  // 8: tolo.observation.v1.ObservationPoint.method:type_name -> tolo.observation.v1.MeasurementMethod
 	1,  // 9: tolo.observation.v1.RegisterEdgeDeviceRequest.kind:type_name -> tolo.observation.v1.EdgeDeviceKind
-	18, // 10: tolo.observation.v1.RegisterEdgeDeviceResponse.device:type_name -> tolo.observation.v1.EdgeDevice
-	18, // 11: tolo.observation.v1.UnregisterEdgeDeviceResponse.device:type_name -> tolo.observation.v1.EdgeDevice
-	18, // 12: tolo.observation.v1.ListEdgeDevicesResponse.devices:type_name -> tolo.observation.v1.EdgeDevice
-	19, // 13: tolo.observation.v1.ListEdgeDeviceObservationPointsResponse.observation_points:type_name -> tolo.observation.v1.ObservationPoint
-	19, // 14: tolo.observation.v1.UpdateObservationPointConfigResponse.point:type_name -> tolo.observation.v1.ObservationPoint
-	19, // 15: tolo.observation.v1.AddObservationPointResponse.point:type_name -> tolo.observation.v1.ObservationPoint
-	66, // 16: tolo.observation.v1.ToggleDangerFlagRequest.flag:type_name -> tolo.kernel.v1.DangerFlag
-	65, // 17: tolo.observation.v1.RegisterScheduleEventRequest.scheduled_at:type_name -> google.protobuf.Timestamp
+	22, // 10: tolo.observation.v1.RegisterEdgeDeviceResponse.device:type_name -> tolo.observation.v1.EdgeDevice
+	22, // 11: tolo.observation.v1.UnregisterEdgeDeviceResponse.device:type_name -> tolo.observation.v1.EdgeDevice
+	22, // 12: tolo.observation.v1.ListEdgeDevicesResponse.devices:type_name -> tolo.observation.v1.EdgeDevice
+	23, // 13: tolo.observation.v1.ListEdgeDeviceObservationPointsResponse.observation_points:type_name -> tolo.observation.v1.ObservationPoint
+	23, // 14: tolo.observation.v1.UpdateObservationPointConfigResponse.point:type_name -> tolo.observation.v1.ObservationPoint
+	23, // 15: tolo.observation.v1.AddObservationPointResponse.point:type_name -> tolo.observation.v1.ObservationPoint
+	76, // 16: tolo.observation.v1.ToggleDangerFlagRequest.flag:type_name -> tolo.kernel.v1.DangerFlag
+	75, // 17: tolo.observation.v1.RegisterScheduleEventRequest.scheduled_at:type_name -> google.protobuf.Timestamp
 	3,  // 18: tolo.observation.v1.ReportCongestionRequest.level:type_name -> tolo.observation.v1.CongestionLevel
 	4,  // 19: tolo.observation.v1.SetRouteDirectionRequest.direction:type_name -> tolo.observation.v1.RouteDirection
-	48, // 20: tolo.observation.v1.GetGuestSnapshotResponse.status:type_name -> tolo.observation.v1.GuestStatus
-	65, // 21: tolo.observation.v1.GuestStatus.taken_at:type_name -> google.protobuf.Timestamp
-	49, // 22: tolo.observation.v1.GuestStatus.crowd:type_name -> tolo.observation.v1.CrowdStatus
-	50, // 23: tolo.observation.v1.GuestStatus.queues:type_name -> tolo.observation.v1.QueueStatus
+	52, // 20: tolo.observation.v1.GetGuestSnapshotResponse.status:type_name -> tolo.observation.v1.GuestStatus
+	75, // 21: tolo.observation.v1.GuestStatus.taken_at:type_name -> google.protobuf.Timestamp
+	53, // 22: tolo.observation.v1.GuestStatus.crowd:type_name -> tolo.observation.v1.CrowdStatus
+	54, // 23: tolo.observation.v1.GuestStatus.queues:type_name -> tolo.observation.v1.QueueStatus
 	5,  // 24: tolo.observation.v1.CrowdStatus.level:type_name -> tolo.observation.v1.CrowdLevel
-	53, // 25: tolo.observation.v1.GetEventOverviewResponse.overview:type_name -> tolo.observation.v1.EventOverview
-	67, // 26: tolo.observation.v1.EventOverview.snapshot:type_name -> tolo.kernel.v1.ObservationSnapshot
-	68, // 27: tolo.observation.v1.EventOverview.risks:type_name -> tolo.kernel.v1.RiskLocation
-	66, // 28: tolo.observation.v1.EventOverview.danger_flags:type_name -> tolo.kernel.v1.DangerFlag
-	57, // 29: tolo.observation.v1.EventOverview.flow_element_states:type_name -> tolo.observation.v1.FlowElementState
-	58, // 30: tolo.observation.v1.EventOverview.flow_warnings:type_name -> tolo.observation.v1.FlowWarning
-	54, // 31: tolo.observation.v1.EventOverview.latest_flow_cycle:type_name -> tolo.observation.v1.FlowCycle
-	54, // 32: tolo.observation.v1.EventOverview.last_optimized_flow_cycle:type_name -> tolo.observation.v1.FlowCycle
-	10, // 33: tolo.observation.v1.FlowCycle.verdict:type_name -> tolo.observation.v1.FlowVerdict
-	65, // 34: tolo.observation.v1.FlowCycle.judged_at:type_name -> google.protobuf.Timestamp
-	55, // 35: tolo.observation.v1.FlowCycle.trigger_evidences:type_name -> tolo.observation.v1.FlowTriggerEvidence
-	56, // 36: tolo.observation.v1.FlowCycle.fallbacks:type_name -> tolo.observation.v1.FlowFallback
-	11, // 37: tolo.observation.v1.FlowTriggerEvidence.source:type_name -> tolo.observation.v1.FlowTriggerEvidenceSource
-	65, // 38: tolo.observation.v1.FlowTriggerEvidence.occurred_at:type_name -> google.protobuf.Timestamp
-	12, // 39: tolo.observation.v1.FlowFallback.kind:type_name -> tolo.observation.v1.FlowFallbackKind
-	6,  // 40: tolo.observation.v1.FlowElementState.observation:type_name -> tolo.observation.v1.FlowObservationState
-	7,  // 41: tolo.observation.v1.FlowElementState.history:type_name -> tolo.observation.v1.FlowHistoryTier
-	8,  // 42: tolo.observation.v1.FlowElementState.skipped:type_name -> tolo.observation.v1.FlowJudgement
-	9,  // 43: tolo.observation.v1.FlowWarning.code:type_name -> tolo.observation.v1.FlowWarningCode
-	64, // 44: tolo.observation.v1.FlowWarning.context:type_name -> tolo.observation.v1.FlowWarning.ContextEntry
-	13, // 45: tolo.observation.v1.ObservationSettings.event_type:type_name -> tolo.observation.v1.EventType
-	59, // 46: tolo.observation.v1.GetObservationSettingsResponse.settings:type_name -> tolo.observation.v1.ObservationSettings
-	59, // 47: tolo.observation.v1.UpdateObservationSettingsRequest.settings:type_name -> tolo.observation.v1.ObservationSettings
-	59, // 48: tolo.observation.v1.UpdateObservationSettingsResponse.settings:type_name -> tolo.observation.v1.ObservationSettings
-	15, // 49: tolo.observation.v1.MeasurementIngestService.ReportMeasurements:input_type -> tolo.observation.v1.ReportMeasurementsRequest
-	20, // 50: tolo.observation.v1.EdgeDeviceService.RegisterEdgeDevice:input_type -> tolo.observation.v1.RegisterEdgeDeviceRequest
-	22, // 51: tolo.observation.v1.EdgeDeviceService.UnregisterEdgeDevice:input_type -> tolo.observation.v1.UnregisterEdgeDeviceRequest
-	24, // 52: tolo.observation.v1.EdgeDeviceService.ListEdgeDevices:input_type -> tolo.observation.v1.ListEdgeDevicesRequest
-	26, // 53: tolo.observation.v1.EdgeDeviceService.ListEdgeDeviceObservationPoints:input_type -> tolo.observation.v1.ListEdgeDeviceObservationPointsRequest
-	28, // 54: tolo.observation.v1.EdgeDeviceService.Heartbeat:input_type -> tolo.observation.v1.HeartbeatRequest
-	30, // 55: tolo.observation.v1.EdgeDeviceService.UpdateObservationPointConfig:input_type -> tolo.observation.v1.UpdateObservationPointConfigRequest
-	32, // 56: tolo.observation.v1.EdgeDeviceService.AddObservationPoint:input_type -> tolo.observation.v1.AddObservationPointRequest
-	34, // 57: tolo.observation.v1.ManualInterventionService.OperateGate:input_type -> tolo.observation.v1.OperateGateRequest
-	36, // 58: tolo.observation.v1.ManualInterventionService.ToggleDangerFlag:input_type -> tolo.observation.v1.ToggleDangerFlagRequest
-	38, // 59: tolo.observation.v1.ManualInterventionService.RegisterScheduleEvent:input_type -> tolo.observation.v1.RegisterScheduleEventRequest
-	40, // 60: tolo.observation.v1.ManualInterventionService.ReportCongestion:input_type -> tolo.observation.v1.ReportCongestionRequest
-	42, // 61: tolo.observation.v1.ManualInterventionService.CorrectQueue:input_type -> tolo.observation.v1.CorrectQueueRequest
-	44, // 62: tolo.observation.v1.ManualInterventionService.SetRouteDirection:input_type -> tolo.observation.v1.SetRouteDirectionRequest
-	46, // 63: tolo.observation.v1.StatusQueryService.GetGuestSnapshot:input_type -> tolo.observation.v1.GetGuestSnapshotRequest
-	51, // 64: tolo.observation.v1.StatusQueryService.GetEventOverview:input_type -> tolo.observation.v1.GetEventOverviewRequest
-	60, // 65: tolo.observation.v1.ObservationSettingsService.GetObservationSettings:input_type -> tolo.observation.v1.GetObservationSettingsRequest
-	62, // 66: tolo.observation.v1.ObservationSettingsService.UpdateObservationSettings:input_type -> tolo.observation.v1.UpdateObservationSettingsRequest
-	16, // 67: tolo.observation.v1.MeasurementIngestService.ReportMeasurements:output_type -> tolo.observation.v1.ReportMeasurementsResponse
-	21, // 68: tolo.observation.v1.EdgeDeviceService.RegisterEdgeDevice:output_type -> tolo.observation.v1.RegisterEdgeDeviceResponse
-	23, // 69: tolo.observation.v1.EdgeDeviceService.UnregisterEdgeDevice:output_type -> tolo.observation.v1.UnregisterEdgeDeviceResponse
-	25, // 70: tolo.observation.v1.EdgeDeviceService.ListEdgeDevices:output_type -> tolo.observation.v1.ListEdgeDevicesResponse
-	27, // 71: tolo.observation.v1.EdgeDeviceService.ListEdgeDeviceObservationPoints:output_type -> tolo.observation.v1.ListEdgeDeviceObservationPointsResponse
-	29, // 72: tolo.observation.v1.EdgeDeviceService.Heartbeat:output_type -> tolo.observation.v1.HeartbeatResponse
-	31, // 73: tolo.observation.v1.EdgeDeviceService.UpdateObservationPointConfig:output_type -> tolo.observation.v1.UpdateObservationPointConfigResponse
-	33, // 74: tolo.observation.v1.EdgeDeviceService.AddObservationPoint:output_type -> tolo.observation.v1.AddObservationPointResponse
-	35, // 75: tolo.observation.v1.ManualInterventionService.OperateGate:output_type -> tolo.observation.v1.OperateGateResponse
-	37, // 76: tolo.observation.v1.ManualInterventionService.ToggleDangerFlag:output_type -> tolo.observation.v1.ToggleDangerFlagResponse
-	39, // 77: tolo.observation.v1.ManualInterventionService.RegisterScheduleEvent:output_type -> tolo.observation.v1.RegisterScheduleEventResponse
-	41, // 78: tolo.observation.v1.ManualInterventionService.ReportCongestion:output_type -> tolo.observation.v1.ReportCongestionResponse
-	43, // 79: tolo.observation.v1.ManualInterventionService.CorrectQueue:output_type -> tolo.observation.v1.CorrectQueueResponse
-	45, // 80: tolo.observation.v1.ManualInterventionService.SetRouteDirection:output_type -> tolo.observation.v1.SetRouteDirectionResponse
-	47, // 81: tolo.observation.v1.StatusQueryService.GetGuestSnapshot:output_type -> tolo.observation.v1.GetGuestSnapshotResponse
-	52, // 82: tolo.observation.v1.StatusQueryService.GetEventOverview:output_type -> tolo.observation.v1.GetEventOverviewResponse
-	61, // 83: tolo.observation.v1.ObservationSettingsService.GetObservationSettings:output_type -> tolo.observation.v1.GetObservationSettingsResponse
-	63, // 84: tolo.observation.v1.ObservationSettingsService.UpdateObservationSettings:output_type -> tolo.observation.v1.UpdateObservationSettingsResponse
-	67, // [67:85] is the sub-list for method output_type
-	49, // [49:67] is the sub-list for method input_type
-	49, // [49:49] is the sub-list for extension type_name
-	49, // [49:49] is the sub-list for extension extendee
-	0,  // [0:49] is the sub-list for field type_name
+	57, // 25: tolo.observation.v1.GetEventOverviewResponse.overview:type_name -> tolo.observation.v1.EventOverview
+	77, // 26: tolo.observation.v1.EventOverview.snapshot:type_name -> tolo.kernel.v1.ObservationSnapshot
+	78, // 27: tolo.observation.v1.EventOverview.risks:type_name -> tolo.kernel.v1.RiskLocation
+	76, // 28: tolo.observation.v1.EventOverview.danger_flags:type_name -> tolo.kernel.v1.DangerFlag
+	67, // 29: tolo.observation.v1.EventOverview.flow_element_states:type_name -> tolo.observation.v1.FlowElementState
+	68, // 30: tolo.observation.v1.EventOverview.flow_warnings:type_name -> tolo.observation.v1.FlowWarning
+	60, // 31: tolo.observation.v1.EventOverview.latest_flow_cycle:type_name -> tolo.observation.v1.FlowCycle
+	60, // 32: tolo.observation.v1.EventOverview.last_optimized_flow_cycle:type_name -> tolo.observation.v1.FlowCycle
+	58, // 33: tolo.observation.v1.EventOverview.route_controls:type_name -> tolo.observation.v1.RouteControlState
+	79, // 34: tolo.observation.v1.RouteControlState.direction_attribute:type_name -> tolo.kernel.v1.DirectionAttribute
+	4,  // 35: tolo.observation.v1.RouteControlState.current_direction:type_name -> tolo.observation.v1.RouteDirection
+	59, // 36: tolo.observation.v1.RouteControlState.capacity:type_name -> tolo.observation.v1.RouteCapacity
+	6,  // 37: tolo.observation.v1.RouteCapacity.source:type_name -> tolo.observation.v1.RouteCapacitySource
+	14, // 38: tolo.observation.v1.FlowCycle.verdict:type_name -> tolo.observation.v1.FlowVerdict
+	75, // 39: tolo.observation.v1.FlowCycle.judged_at:type_name -> google.protobuf.Timestamp
+	65, // 40: tolo.observation.v1.FlowCycle.trigger_evidences:type_name -> tolo.observation.v1.FlowTriggerEvidence
+	66, // 41: tolo.observation.v1.FlowCycle.fallbacks:type_name -> tolo.observation.v1.FlowFallback
+	61, // 42: tolo.observation.v1.FlowCycle.proposals:type_name -> tolo.observation.v1.FlowProposals
+	62, // 43: tolo.observation.v1.FlowProposals.direction_proposals:type_name -> tolo.observation.v1.FlowDirectionProposal
+	63, // 44: tolo.observation.v1.FlowProposals.restriction_proposals:type_name -> tolo.observation.v1.FlowRestrictionProposal
+	64, // 45: tolo.observation.v1.FlowProposals.detour_proposals:type_name -> tolo.observation.v1.FlowDetourProposal
+	4,  // 46: tolo.observation.v1.FlowDirectionProposal.proposed_direction:type_name -> tolo.observation.v1.RouteDirection
+	7,  // 47: tolo.observation.v1.FlowDirectionProposal.change:type_name -> tolo.observation.v1.FlowDirectionChange
+	8,  // 48: tolo.observation.v1.FlowRestrictionProposal.action:type_name -> tolo.observation.v1.FlowRestrictionAction
+	9,  // 49: tolo.observation.v1.FlowRestrictionProposal.reason:type_name -> tolo.observation.v1.FlowRestrictionReason
+	15, // 50: tolo.observation.v1.FlowTriggerEvidence.source:type_name -> tolo.observation.v1.FlowTriggerEvidenceSource
+	75, // 51: tolo.observation.v1.FlowTriggerEvidence.occurred_at:type_name -> google.protobuf.Timestamp
+	16, // 52: tolo.observation.v1.FlowFallback.kind:type_name -> tolo.observation.v1.FlowFallbackKind
+	10, // 53: tolo.observation.v1.FlowElementState.observation:type_name -> tolo.observation.v1.FlowObservationState
+	11, // 54: tolo.observation.v1.FlowElementState.history:type_name -> tolo.observation.v1.FlowHistoryTier
+	12, // 55: tolo.observation.v1.FlowElementState.skipped:type_name -> tolo.observation.v1.FlowJudgement
+	13, // 56: tolo.observation.v1.FlowWarning.code:type_name -> tolo.observation.v1.FlowWarningCode
+	74, // 57: tolo.observation.v1.FlowWarning.context:type_name -> tolo.observation.v1.FlowWarning.ContextEntry
+	17, // 58: tolo.observation.v1.ObservationSettings.event_type:type_name -> tolo.observation.v1.EventType
+	69, // 59: tolo.observation.v1.GetObservationSettingsResponse.settings:type_name -> tolo.observation.v1.ObservationSettings
+	69, // 60: tolo.observation.v1.UpdateObservationSettingsRequest.settings:type_name -> tolo.observation.v1.ObservationSettings
+	69, // 61: tolo.observation.v1.UpdateObservationSettingsResponse.settings:type_name -> tolo.observation.v1.ObservationSettings
+	19, // 62: tolo.observation.v1.MeasurementIngestService.ReportMeasurements:input_type -> tolo.observation.v1.ReportMeasurementsRequest
+	24, // 63: tolo.observation.v1.EdgeDeviceService.RegisterEdgeDevice:input_type -> tolo.observation.v1.RegisterEdgeDeviceRequest
+	26, // 64: tolo.observation.v1.EdgeDeviceService.UnregisterEdgeDevice:input_type -> tolo.observation.v1.UnregisterEdgeDeviceRequest
+	28, // 65: tolo.observation.v1.EdgeDeviceService.ListEdgeDevices:input_type -> tolo.observation.v1.ListEdgeDevicesRequest
+	30, // 66: tolo.observation.v1.EdgeDeviceService.ListEdgeDeviceObservationPoints:input_type -> tolo.observation.v1.ListEdgeDeviceObservationPointsRequest
+	32, // 67: tolo.observation.v1.EdgeDeviceService.Heartbeat:input_type -> tolo.observation.v1.HeartbeatRequest
+	34, // 68: tolo.observation.v1.EdgeDeviceService.UpdateObservationPointConfig:input_type -> tolo.observation.v1.UpdateObservationPointConfigRequest
+	36, // 69: tolo.observation.v1.EdgeDeviceService.AddObservationPoint:input_type -> tolo.observation.v1.AddObservationPointRequest
+	38, // 70: tolo.observation.v1.ManualInterventionService.OperateGate:input_type -> tolo.observation.v1.OperateGateRequest
+	40, // 71: tolo.observation.v1.ManualInterventionService.ToggleDangerFlag:input_type -> tolo.observation.v1.ToggleDangerFlagRequest
+	42, // 72: tolo.observation.v1.ManualInterventionService.RegisterScheduleEvent:input_type -> tolo.observation.v1.RegisterScheduleEventRequest
+	44, // 73: tolo.observation.v1.ManualInterventionService.ReportCongestion:input_type -> tolo.observation.v1.ReportCongestionRequest
+	46, // 74: tolo.observation.v1.ManualInterventionService.CorrectQueue:input_type -> tolo.observation.v1.CorrectQueueRequest
+	48, // 75: tolo.observation.v1.ManualInterventionService.SetRouteDirection:input_type -> tolo.observation.v1.SetRouteDirectionRequest
+	50, // 76: tolo.observation.v1.StatusQueryService.GetGuestSnapshot:input_type -> tolo.observation.v1.GetGuestSnapshotRequest
+	55, // 77: tolo.observation.v1.StatusQueryService.GetEventOverview:input_type -> tolo.observation.v1.GetEventOverviewRequest
+	70, // 78: tolo.observation.v1.ObservationSettingsService.GetObservationSettings:input_type -> tolo.observation.v1.GetObservationSettingsRequest
+	72, // 79: tolo.observation.v1.ObservationSettingsService.UpdateObservationSettings:input_type -> tolo.observation.v1.UpdateObservationSettingsRequest
+	20, // 80: tolo.observation.v1.MeasurementIngestService.ReportMeasurements:output_type -> tolo.observation.v1.ReportMeasurementsResponse
+	25, // 81: tolo.observation.v1.EdgeDeviceService.RegisterEdgeDevice:output_type -> tolo.observation.v1.RegisterEdgeDeviceResponse
+	27, // 82: tolo.observation.v1.EdgeDeviceService.UnregisterEdgeDevice:output_type -> tolo.observation.v1.UnregisterEdgeDeviceResponse
+	29, // 83: tolo.observation.v1.EdgeDeviceService.ListEdgeDevices:output_type -> tolo.observation.v1.ListEdgeDevicesResponse
+	31, // 84: tolo.observation.v1.EdgeDeviceService.ListEdgeDeviceObservationPoints:output_type -> tolo.observation.v1.ListEdgeDeviceObservationPointsResponse
+	33, // 85: tolo.observation.v1.EdgeDeviceService.Heartbeat:output_type -> tolo.observation.v1.HeartbeatResponse
+	35, // 86: tolo.observation.v1.EdgeDeviceService.UpdateObservationPointConfig:output_type -> tolo.observation.v1.UpdateObservationPointConfigResponse
+	37, // 87: tolo.observation.v1.EdgeDeviceService.AddObservationPoint:output_type -> tolo.observation.v1.AddObservationPointResponse
+	39, // 88: tolo.observation.v1.ManualInterventionService.OperateGate:output_type -> tolo.observation.v1.OperateGateResponse
+	41, // 89: tolo.observation.v1.ManualInterventionService.ToggleDangerFlag:output_type -> tolo.observation.v1.ToggleDangerFlagResponse
+	43, // 90: tolo.observation.v1.ManualInterventionService.RegisterScheduleEvent:output_type -> tolo.observation.v1.RegisterScheduleEventResponse
+	45, // 91: tolo.observation.v1.ManualInterventionService.ReportCongestion:output_type -> tolo.observation.v1.ReportCongestionResponse
+	47, // 92: tolo.observation.v1.ManualInterventionService.CorrectQueue:output_type -> tolo.observation.v1.CorrectQueueResponse
+	49, // 93: tolo.observation.v1.ManualInterventionService.SetRouteDirection:output_type -> tolo.observation.v1.SetRouteDirectionResponse
+	51, // 94: tolo.observation.v1.StatusQueryService.GetGuestSnapshot:output_type -> tolo.observation.v1.GetGuestSnapshotResponse
+	56, // 95: tolo.observation.v1.StatusQueryService.GetEventOverview:output_type -> tolo.observation.v1.GetEventOverviewResponse
+	71, // 96: tolo.observation.v1.ObservationSettingsService.GetObservationSettings:output_type -> tolo.observation.v1.GetObservationSettingsResponse
+	73, // 97: tolo.observation.v1.ObservationSettingsService.UpdateObservationSettings:output_type -> tolo.observation.v1.UpdateObservationSettingsResponse
+	80, // [80:98] is the sub-list for method output_type
+	62, // [62:80] is the sub-list for method input_type
+	62, // [62:62] is the sub-list for extension type_name
+	62, // [62:62] is the sub-list for extension extendee
+	0,  // [0:62] is the sub-list for field type_name
 }
 
 func init() { file_tolo_observation_v1_observation_proto_init() }
@@ -4389,11 +5107,13 @@ func file_tolo_observation_v1_observation_proto_init() {
 		(*CrowdStatus_RouteId)(nil),
 	}
 	file_tolo_observation_v1_observation_proto_msgTypes[40].OneofWrappers = []any{}
-	file_tolo_observation_v1_observation_proto_msgTypes[41].OneofWrappers = []any{
+	file_tolo_observation_v1_observation_proto_msgTypes[42].OneofWrappers = []any{}
+	file_tolo_observation_v1_observation_proto_msgTypes[45].OneofWrappers = []any{}
+	file_tolo_observation_v1_observation_proto_msgTypes[47].OneofWrappers = []any{
 		(*FlowTriggerEvidence_PointId)(nil),
 		(*FlowTriggerEvidence_RouteId)(nil),
 	}
-	file_tolo_observation_v1_observation_proto_msgTypes[43].OneofWrappers = []any{
+	file_tolo_observation_v1_observation_proto_msgTypes[49].OneofWrappers = []any{
 		(*FlowElementState_PointId)(nil),
 		(*FlowElementState_RouteId)(nil),
 	}
@@ -4402,8 +5122,8 @@ func file_tolo_observation_v1_observation_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tolo_observation_v1_observation_proto_rawDesc), len(file_tolo_observation_v1_observation_proto_rawDesc)),
-			NumEnums:      14,
-			NumMessages:   51,
+			NumEnums:      18,
+			NumMessages:   57,
 			NumExtensions: 0,
 			NumServices:   5,
 		},

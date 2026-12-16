@@ -266,7 +266,7 @@ func TestFlowGraphSendsTheAdoptedDirectionOfTwoWayRoutes(t *testing.T) {
 			graph, _, _ := flowGraph(domain.Graph{
 				Points: []domain.Point{{ID: "p1"}, {ID: "p2"}},
 				Routes: []domain.Route{{ID: "r1", FromPointID: "p1", ToPointID: "p2", OneWay: tc.oneWay}},
-			}, tc.directions, func(domain.GraphAnchor) *int32 { return nil })
+			}, tc.directions, nil, nil, func(domain.GraphAnchor) *int32 { return nil })
 
 			edge := graph.GetEdges()[0]
 			if edge.GetDirectionConstraint() != tc.wantConstraint || edge.GetCurrentDirection() != tc.wantCurrent {

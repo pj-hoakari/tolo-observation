@@ -28,6 +28,10 @@ func NewGraphSupplyClient(httpClient connecthttp.HTTPClient, baseURL string) *Gr
 
 func (c *GraphSupplyClient) CurrentGraph(ctx context.Context, eventID string) (domain.Graph, error) {
 	res, err := c.client.GetCurrentRevision(ctx, &graphv1.GetCurrentRevisionRequest{EventId: eventID})
+	if connectrpc.CodeOf(err) == connectrpc.CodeNotFound {
+		return domain.Graph{}, fmt.Errorf("call GetCurrentRevision: %w: %w", application.ErrGraphNotPublished, err)
+	}
+
 	if err != nil {
 		return domain.Graph{}, fmt.Errorf("call GetCurrentRevision: %w", err)
 	}
@@ -57,11 +61,12 @@ func (c *GraphSupplyClient) CurrentGraph(ctx context.Context, eventID string) (d
 
 	for _, route := range res.GetRoutes() {
 		graph.Routes = append(graph.Routes, domain.Route{
-			ID:           route.GetRouteId(),
-			FromPointID:  route.GetFromPointId(),
-			ToPointID:    route.GetToPointId(),
-			OneWay:       route.GetDirection() == kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_ONE_WAY,
-			CapacityHint: route.CapacityHint,
+			ID:                  route.GetRouteId(),
+			FromPointID:         route.GetFromPointId(),
+			ToPointID:           route.GetToPointId(),
+			OneWay:              route.GetDirection() == kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_ONE_WAY,
+			DirectionChangeable: route.GetDirectionChangeable(),
+			CapacityHint:        route.CapacityHint,
 		})
 	}
 

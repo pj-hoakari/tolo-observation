@@ -37,11 +37,12 @@ type Boundary struct {
 }
 
 type Route struct {
-	ID           string
-	FromPointID  string
-	ToPointID    string
-	OneWay       bool
-	CapacityHint *float64
+	ID                  string
+	FromPointID         string
+	ToPointID           string
+	OneWay              bool
+	DirectionChangeable bool
+	CapacityHint        *float64
 }
 
 type Graph struct {

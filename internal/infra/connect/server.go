@@ -57,6 +57,7 @@ func RoutesWithJWTSettings(
 	statusQueries application.StatusQueryUseCases,
 	observationSettings application.ObservationSettingsUseCases,
 	routeDirections application.RouteDirectionUseCases,
+	dangerFlags application.DangerFlagUseCases,
 ) (func(mux *http.ServeMux), error) {
 	cache, err := jwks.New(jwks.Config{
 		URL:             settings.JWKSURL,
@@ -77,7 +78,7 @@ func RoutesWithJWTSettings(
 		return nil, fmt.Errorf("create internal JWT verifier: %w", err)
 	}
 
-	return RoutesWithVerifier(tokenVerifier, edgeDevices, measurements, statusQueries, observationSettings, routeDirections)
+	return RoutesWithVerifier(tokenVerifier, edgeDevices, measurements, statusQueries, observationSettings, routeDirections, dangerFlags)
 }
 
 // RoutesWithVerifier builds the service routes around a verifier of the
@@ -90,6 +91,7 @@ func RoutesWithVerifier(
 	statusQueries application.StatusQueryUseCases,
 	observationSettings application.ObservationSettingsUseCases,
 	routeDirections application.RouteDirectionUseCases,
+	dangerFlags application.DangerFlagUseCases,
 ) (func(mux *http.ServeMux), error) {
 	// The caller sits behind the Service Gateway, so an incoming trace context is
 	// trusted and continued instead of being demoted to a span link.
@@ -124,7 +126,7 @@ func RoutesWithVerifier(
 	server := connectrpc.NewServer(tracing, auth)
 	observationv1connect.RegisterMeasurementIngestServiceHandler(server, NewMeasurementIngestService(measurements))
 	observationv1connect.RegisterEdgeDeviceServiceHandler(server, NewEdgeDeviceService(edgeDevices))
-	observationv1connect.RegisterManualInterventionServiceHandler(server, NewManualInterventionService(routeDirections))
+	observationv1connect.RegisterManualInterventionServiceHandler(server, NewManualInterventionService(routeDirections, dangerFlags))
 	observationv1connect.RegisterStatusQueryServiceHandler(server, NewStatusQueryService(statusQueries))
 	observationv1connect.RegisterObservationSettingsServiceHandler(server, NewObservationSettingsService(observationSettings))
 

@@ -177,11 +177,12 @@ func (graphSupply) GetCurrentRevision(
 			{PointId: "point-hall", Type: kernelv1.PointType_POINT_TYPE_GOAL, Boundary: nil},
 		},
 		Routes: []*kernelv1.Route{{
-			RouteId:      routeID,
-			FromPointId:  "point-entrance",
-			ToPointId:    "point-hall",
-			Direction:    kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_BOTH_WAYS,
-			CapacityHint: nil,
+			RouteId:             routeID,
+			FromPointId:         "point-entrance",
+			ToPointId:           "point-hall",
+			Direction:           kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_BOTH_WAYS,
+			CapacityHint:        nil,
+			DirectionChangeable: false,
 		}},
 	}, nil
 }

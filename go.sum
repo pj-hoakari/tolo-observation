@@ -194,8 +194,8 @@ github.com/pj-hoakari/protoc-gen-authz-go v0.4.2 h1:zDiclnevCXbAHQQyIZVuzsJCZef1
 github.com/pj-hoakari/protoc-gen-authz-go v0.4.2/go.mod h1:Ab1l1VFS27Qx4eiXz1Nn868By7iv6IPtnwuXcmZ3DZU=
 github.com/pj-hoakari/tolo-graph-authoring v0.6.4 h1:0b1xxoXnSB/qyWifyO6a+1T3L8GLRpBT9tmxDUTMuBA=
 github.com/pj-hoakari/tolo-graph-authoring v0.6.4/go.mod h1:6/SctJbevqjh5sv7OxR2YDeo/fmbbb2e4Q6XW/4NCmE=
-github.com/pj-hoakari/tolo-kernel-proto v0.4.0 h1:yEO6kFq3HubbZRXv9Ed2sIG7VGRm8WZ7O4tlwFROMDU=
-github.com/pj-hoakari/tolo-kernel-proto v0.4.0/go.mod h1:dH46KE1uBX0a+aL4VYDFYvdkuNPTmbFWcB6B/xjvekQ=
+github.com/pj-hoakari/tolo-kernel-proto v0.5.0 h1:v362TYMmZgx1tx7iqxUhLsFs5GZn+/doNSEchJ7DAYY=
+github.com/pj-hoakari/tolo-kernel-proto v0.5.0/go.mod h1:orhKmfWDTTUNenQLeo5npzQilE7y3cwpP939rXrNFZA=
 github.com/pj-hoakari/tolo-operation v0.4.4 h1:IalkzNMpTpNv76EceReD9PCLzYw+fALgen3hcysbe3Y=
 github.com/pj-hoakari/tolo-operation v0.4.4/go.mod h1:WzCxhbvV1Li8fC3r8bTT1rZfEE4Yqc8/fAAiQTQQ8bg=
 github.com/pkg/errors v0.9.1 h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
