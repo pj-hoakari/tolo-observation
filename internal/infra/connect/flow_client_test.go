@@ -177,7 +177,7 @@ func TestFlowRequestLeavesOutScoresThatAreNotExhaustive(t *testing.T) {
 	}
 
 	var series []string
-	for _, arc := range flowHistoryDigest([]domain.Snapshot{snapshot}, nil, edges).GetWindowSeries() {
+	for _, arc := range flowHistoryDigest([]domain.Snapshot{snapshot}, nil, edges, false).GetWindowSeries() {
 		series = append(series, arc.GetEdgeId())
 	}
 
@@ -290,7 +290,7 @@ func TestFlowHistoryDigestSendsFlowStatsAfterFourHoursAndTheShareOfEstablishedEd
 			RouteID: "r2", P90Stagnation: 6, MeanStagnation: 3, FirstStart: start, LastEnd: start.Add(time.Hour),
 			FlowDwell: domain.FlowDwellSummary{FlowP90: 18, FreeFlowDwellMin: &dwell, Span: time.Hour},
 		},
-	}, map[string]bool{"r1": true, "r2": true, "r3": true, "r4": true})
+	}, map[string]bool{"r1": true, "r2": true, "r3": true, "r4": true}, false)
 
 	stats := map[string]string{}
 	for _, stat := range digest.GetArcStats() {

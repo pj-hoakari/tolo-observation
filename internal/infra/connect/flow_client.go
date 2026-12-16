@@ -23,7 +23,8 @@ import (
 var storedProtoJSON = protojson.UnmarshalOptions{DiscardUnknown: true}
 
 const (
-	flowRequestSchemaVersion = "request/1"
+	flowRequestSchemaVersion      = "request/1"
+	restrictionTauDangerThreshold = 1.5
 )
 
 // FlowControlConfig carries the resolved values this service sends to Flow
@@ -133,6 +134,12 @@ func newOptimizeRequest(input application.OptimizeInput, config FlowControlConfi
 
 	graph, nodes, edges := flowGraph(input.Graph, input.RouteDirections, input.DangerFlags, input.RouteCapacities, resolution)
 
+	flowConfig := defaultFlowConfig(config)
+	if input.RestrictionProposalsEnabled {
+		flowConfig.RestrictionProposalEnabled = proto.Bool(true)
+		flowConfig.TauDangerThreshold = proto.Float64(restrictionTauDangerThreshold)
+	}
+
 	return &flowv1.OptimizeRequest{
 		RequestId:     proto.String(rand.Text()),
 		SchemaVersion: proto.String(flowRequestSchemaVersion),
@@ -146,12 +153,12 @@ func newOptimizeRequest(input application.OptimizeInput, config FlowControlConfi
 		},
 		Graph:          graph,
 		Observations:   flowObservations(snapshot, input.Gaps, nodes, edges),
-		HistoryDigest:  flowHistoryDigest(input.History, input.ArcHistory, edges),
+		HistoryDigest:  flowHistoryDigest(input.History, input.ArcHistory, edges, input.RestrictionProposalsEnabled),
 		DetectionState: detectionState,
 		References:     new(flowv1.Reference),
 		PreviousResult: previousResult,
 		Events:         flowEvents(input.SensorSetChanges, input.DangerToggles, nodes, edges),
-		Config:         defaultFlowConfig(config),
+		Config:         flowConfig,
 		ServerTime:     timestamppb.New(input.ServerTime),
 	}, nil
 }
@@ -423,6 +430,7 @@ func flowHistoryDigest(
 	history []domain.Snapshot,
 	arcHistory []domain.ArcHistory,
 	edgeIDs map[string]bool,
+	directional bool,
 ) *flowv1.HistoryDigest {
 	series := map[string]*flowv1.ArcWindowSeries{}
 	digest := new(flowv1.HistoryDigest)
@@ -494,10 +502,27 @@ func flowHistoryDigest(
 			if score.StagnationScore != nil {
 				arc.StagnationSamples = append(arc.StagnationSamples, &flowv1.TimedValue{At: at, Value: *score.StagnationScore})
 			}
+
+			if directional {
+				appendDirectionalFlowSamples(arc, at, score)
+			}
 		}
 	}
 
 	return digest
+}
+
+func appendDirectionalFlowSamples(arc *flowv1.ArcWindowSeries, at *timestamppb.Timestamp, score domain.RouteScore) {
+	if arc.DirectionalFlowSamples == nil {
+		arc.DirectionalFlowSamples = &flowv1.DirectionalFlowSamples{Series: []*flowv1.DirectionalSeries{
+			{Direction: flowv1.FlowDirection_FLOW_DIRECTION_A_TO_B, Samples: nil},
+			{Direction: flowv1.FlowDirection_FLOW_DIRECTION_B_TO_A, Samples: nil},
+		}}
+	}
+
+	forward, backward := arc.DirectionalFlowSamples.Series[0], arc.DirectionalFlowSamples.Series[1]
+	forward.Samples = append(forward.Samples, &flowv1.TimedValue{At: at, Value: score.Forward})
+	backward.Samples = append(backward.Samples, &flowv1.TimedValue{At: at, Value: score.Backward})
 }
 
 func defaultFlowConfig(config FlowControlConfig) *flowv1.ResolvedConfig {

@@ -2,14 +2,18 @@ package connect
 
 import (
 	"bytes"
+	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
 	"google.golang.org/protobuf/proto"
 
 	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
+	observationv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1"
 	"github.com/pj-hoakari/tolo-observation/internal/application"
 	"github.com/pj-hoakari/tolo-observation/internal/domain"
 )
@@ -100,5 +104,108 @@ func TestNewOptimizeRequestWithRestrictionProposalsOffMatchesTheRecordedRequest(
 		}
 
 		t.Errorf("request = %v, want the recorded %v", request, recorded)
+	}
+}
+
+func TestNewOptimizeRequestWithRestrictionProposalsOnSendsTheThresholdAndTheDirectionalFlows(t *testing.T) {
+	input := recordedOptimizeInput()
+
+	off, err := newOptimizeRequest(input, DefaultFlowControlConfig())
+	if err != nil {
+		t.Fatalf("newOptimizeRequest(off) error = %v", err)
+	}
+
+	input.RestrictionProposalsEnabled = true
+
+	on, err := newOptimizeRequest(input, DefaultFlowControlConfig())
+	if err != nil {
+		t.Fatalf("newOptimizeRequest(on) error = %v", err)
+	}
+
+	if !on.GetConfig().GetRestrictionProposalEnabled() || on.GetConfig().TauDangerThreshold == nil || on.GetConfig().GetTauDangerThreshold() != 1.5 {
+		t.Errorf("config restriction_proposal_enabled/tau_danger_threshold = %v/%v, want true/1.5",
+			on.GetConfig().GetRestrictionProposalEnabled(), on.GetConfig().TauDangerThreshold)
+	}
+
+	if on.GetConfig().GetPunctureTriggerEnabled() {
+		t.Error("config puncture_trigger_enabled = true, want it left off")
+	}
+
+	got := map[string]string{}
+
+	for _, series := range on.GetHistoryDigest().GetWindowSeries() {
+		for _, directional := range series.GetDirectionalFlowSamples().GetSeries() {
+			var values []float64
+			for _, sample := range directional.GetSamples() {
+				values = append(values, sample.GetValue())
+			}
+
+			got[series.GetEdgeId()+"/"+directional.GetDirection().String()] = fmt.Sprint(values)
+		}
+	}
+
+	want := map[string]string{
+		"r1/FLOW_DIRECTION_A_TO_B": "[4 5]",
+		"r1/FLOW_DIRECTION_B_TO_A": "[1 3]",
+		"r2/FLOW_DIRECTION_A_TO_B": "[1 3]",
+		"r2/FLOW_DIRECTION_B_TO_A": "[4 5]",
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("directional flow samples = %v, want %v", got, want)
+	}
+
+	on.RequestId, off.RequestId = nil, nil
+	on.Config.RestrictionProposalEnabled = proto.Bool(false)
+	on.Config.TauDangerThreshold = nil
+
+	for _, series := range on.GetHistoryDigest().GetWindowSeries() {
+		series.DirectionalFlowSamples = nil
+	}
+
+	if !proto.Equal(on, off) {
+		t.Errorf("request with restriction proposals on differs beyond the threshold and the directional flows:\n%v\nwant\n%v", on, off)
+	}
+}
+
+func TestObservationCycleRequestsRestrictionProposalsOnlyWhileTheEventEnablesThem(t *testing.T) {
+	const eventID = "5e57e1c7105e0001"
+
+	flow := newObservationFlow(t)
+	report := observeRoute(t, flow, eventID, "r1")
+
+	setEnabled := func(t *testing.T, enabled bool) {
+		t.Helper()
+
+		if _, err := flow.settings.UpdateObservationSettings(authorized(t.Context(), flow.token(t, eventID, "events.manage"),
+			&observationv1.UpdateObservationSettingsRequest{EventId: eventID, Settings: &observationv1.ObservationSettings{
+				HistoryWindowDays: 30, EventType: observationv1.EventType_EVENT_TYPE_SHORT_TERM, RestrictionProposalsEnabled: enabled,
+			}})); err != nil {
+			t.Fatalf("UpdateObservationSettings() error = %v", err)
+		}
+	}
+
+	if config := report(t).GetConfig(); config.GetRestrictionProposalEnabled() || config.TauDangerThreshold != nil {
+		t.Errorf("config before the switch is turned on = %v/%v, want false/unset", config.GetRestrictionProposalEnabled(), config.TauDangerThreshold)
+	}
+
+	setEnabled(t, true)
+
+	req := report(t)
+	if config := req.GetConfig(); !config.GetRestrictionProposalEnabled() || config.GetTauDangerThreshold() != 1.5 {
+		t.Errorf("config with the switch on = %v/%v, want true/1.5", config.GetRestrictionProposalEnabled(), config.TauDangerThreshold)
+	}
+
+	if !slices.ContainsFunc(req.GetHistoryDigest().GetWindowSeries(), func(series *flowv1.ArcWindowSeries) bool {
+		return series.GetEdgeId() == "r1" && len(series.GetDirectionalFlowSamples().GetSeries()) == 2
+	}) {
+		t.Errorf("window series = %v, want directional flow samples for r1", req.GetHistoryDigest().GetWindowSeries())
+	}
+
+	setEnabled(t, false)
+
+	req = report(t)
+	if req.GetConfig().GetRestrictionProposalEnabled() || slices.ContainsFunc(req.GetHistoryDigest().GetWindowSeries(),
+		func(series *flowv1.ArcWindowSeries) bool { return series.DirectionalFlowSamples != nil }) {
+		t.Errorf("request after the switch is turned off = %v, want no restriction proposals and no directional flows", req)
 	}
 }

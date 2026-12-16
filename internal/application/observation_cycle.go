@@ -36,6 +36,7 @@ type OptimizeInput struct {
 	AvailableHistory time.Duration
 	Previous         *domain.OptimizationOutcome
 	ServerTime       time.Time
+	RestrictionProposalsEnabled bool
 }
 
 type FlowControl interface {
@@ -253,6 +254,7 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		AvailableHistory: availableHistory,
 		Previous:         previous,
 		ServerTime:       windowEnd,
+		RestrictionProposalsEnabled: settings.RestrictionProposalsEnabled,
 	})
 	if err != nil {
 		return fmt.Errorf("optimize: %w", err)
