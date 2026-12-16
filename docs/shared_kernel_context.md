@@ -72,7 +72,8 @@ message Route {
   string from_point_id = 2;
   string to_point_id = 3;
   DirectionAttribute direction = 4;   // 方向属性
-  optional double capacity_hint = 5;  // 容量ヒント（人/分）
+  optional double capacity_hint = 5;  // 容量ヒント（人/分）。運営者がグラフで入れた値だけを運ぶ。方向変更可のルートにだけある
+  bool direction_changeable = 6;      // 方向変更可（両通行のルートを運用中に一方通行にしてよい）。両通行のルートにだけ立つ
 }
 
 enum DirectionAttribute {
