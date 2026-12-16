@@ -38,6 +38,7 @@ package: `tolo.observation.v1`
 | RegisterScheduleEvent | スケジュール（開演等の予定）を登録する。スケジュールトリガーの発生源 | スタッフアプリ | `event_access` + events.operate | ScheduleEventRegistered |
 | ReportCongestion | 混雑を手動報告する | スタッフアプリ | `event_access` + events.operate | CongestionManuallyReported |
 | CorrectQueue | 行列状態を手動補正する（局所行列誘導へ渡す） | スタッフアプリ | `event_access` + events.operate | QueueManuallyCorrected |
+| SetRouteDirection | スタッフが採ったルートの向き（両通行、from→to の一方通行、to→from の一方通行）を保存する。保存した向きは次回の最適化要求でルートの現在の向きとして Flow へ渡す（ADR-0170） | スタッフアプリ | `event_access` + events.operate | RouteDirectionSetByOperator |
 
 ### 状況の参照
 
@@ -95,6 +96,7 @@ service ManualInterventionService {
   rpc RegisterScheduleEvent(RegisterScheduleEventRequest) returns (RegisterScheduleEventResponse);
   rpc ReportCongestion(ReportCongestionRequest) returns (ReportCongestionResponse);
   rpc CorrectQueue(CorrectQueueRequest) returns (CorrectQueueResponse);
+  rpc SetRouteDirection(SetRouteDirectionRequest) returns (SetRouteDirectionResponse);
 }
 
 service StatusQueryService {
@@ -299,6 +301,21 @@ message CorrectQueueRequest {
 }
 message CorrectQueueResponse {}
 
+// スタッフが採ったルートの向き。両通行のルートにだけ一方通行を設定できる
+message SetRouteDirectionRequest {
+  string event_id = 1;
+  string route_id = 2;
+  RouteDirection direction = 3;
+}
+message SetRouteDirectionResponse {}
+
+enum RouteDirection {
+  ROUTE_DIRECTION_UNSPECIFIED = 0;
+  ROUTE_DIRECTION_BOTH_WAYS = 1;  // 両通行。保存した向きを消す
+  ROUTE_DIRECTION_FROM_TO = 2;    // ルートの from のポイントから to のポイントへの一方通行
+  ROUTE_DIRECTION_TO_FROM = 3;    // ルートの to のポイントから from のポイントへの一方通行
+}
+
 // ---- 状況参照 ----
 
 message GetGuestSnapshotRequest {
@@ -446,7 +463,7 @@ message UpdateObservationSettingsResponse {
 - `GetEventOverview` は、Flow の判定を最新のものと、提案を出した（verdict が OPTIMIZED の）最後のものの 2 つ返す（ADR-0150）。最新の判定が提案を出したものなら 2 つは同じ判定を指す
   管理画面で発火した理由と発火しなかった理由を読めるように、判定の根拠とフォールバックは Flow の診断の値を写す。キューにあったトリガーは観測値としきい値を持たない（Flow Control）
   Flow のエッジとノードの識別子、`target_key`、`affected_targets` は、ルートとポイントの識別子へ戻して返す（ADR-0076）。`node:<id>` はポイント、`edge:<id>` と接頭辞のない識別子はルートとし、識別子が空のものは返さない
-  `FlowTriggerEvidence.queued` は Flow の `TriggerEvidence.queued` を写す。Flow の診断がこの欄を持たないときは、観測値を持たない急増、停滞警戒、パンクを `queued` とし、危険フラグ、`QUEUE_DIVERSITY`、`QUEUE_EXPIRED` は `queued` としない。発火したか保留したかは `queued` と判定の `verdict` から読む
+  `FlowTriggerEvidence.queued` は Flow の `TriggerEvidence.queued` を写す。Flow の診断がこの欄を持たないときは、観測値を持たない急増、停滞警戒、パンクを `queued` とし、危険フラグ、`QUEUE_DIVERSITY`、`QUEUE_EXPIRED`、`ONE_WAY_REVIEW` は `queued` としない。発火したか保留したかは `queued` と判定の `verdict` から読む
   観測要素ごとの状態と警告は最新の判定のものだけを返す
   `FlowCycle.reproduction_error` は保存した Flow のフィードバック値の `forecast_summary.reproduction_error` を写す（ADR-0153）。Flow は残差で推定を縮退させず、本サービスもしきい値で判定せずに値のまま返す。需要予測のサマリは提案を出した判定にだけあるため、提案を出さなかった判定では未設定になる
 - Flow／Line への履歴の切り出し・同梱は本サービスの責務。Flow へは同一イベントの観測値から計算した統計と時系列（`OptimizeRequest.history_digest`）と前回の最適化結果（`previous_result`）を、Line へは履歴一式（`GuideQueuesRequest.history`）を渡す
@@ -461,6 +478,10 @@ message UpdateObservationSettingsResponse {
   履歴がどれだけたまっているかは `event_context.available_history_hours` だけで表し、本サービスが保存している履歴の期間から求める
 - Flow へ渡すグラフと観測値は、本サービスが共有カーネルの型から Flow 独自の型（`tolo.flow.v1`）へ変換する（Flow Control）
   入退出点は、共有カーネルの `Point.boundary` を Flow の `Node.boundary` へそのまま写す。入退出点の開閉は `boundary.active` で伝え、`Node.enabled`（ノード自体の有効無効）には反映しない
+- ルートの向きは、スタッフが `SetRouteDirection` で採ったものをイベントとルートごとに本サービスが保存する（ADR-0170）
+  両通行のルートで向きを保存したものは、Flow の `Edge` を事前制約 `BIDIRECTIONAL_PRIOR`、現在の向き `A_TO_B`（`FROM_TO`）か `B_TO_A`（`TO_FROM`）として送る。保存していない両通行のルートは `BIDIRECTIONAL_PRIOR` と `BIDIRECTIONAL`、グラフで一方通行に作ったルートは `ONEWAY_A_TO_B_PRIOR` と `A_TO_B` で送る
+  `ROUTE_DIRECTION_BOTH_WAYS` は保存した向きを消す。グラフで一方通行に作ったルートに `FROM_TO` か `TO_FROM` を指定したときは `failed_precondition`、グラフにないルートは `not_found`、`ROUTE_DIRECTION_UNSPECIFIED` は `invalid_argument` を返す
+  Flow の方向の提案は自動では採らない。スタッフが採ると決めたときに、スタッフアプリが `SetRouteDirection` を呼ぶ
 - Flow／Line の型（`tolo.flow.v1`／`tolo.line.v1`）を使うのは本サービスだけである。本サービスは Flow／Line と他サービスの間の腐敗防止層として、次の経路で型を変換する
   - Operation.RequestProposalDelivery: Flow の最適化結果（`OptimizeResponse.optimization_result`）を `tolo.operation.v1.FlowProposals` へ、Line の応答（`GuideQueuesResponse`）を `tolo.operation.v1.LineGuidance` へ変換する。Line の `guest_digest` は含めない
   - Operation.RecordFeedbackValues: Flow のフィードバック値（`OptimizeResponse.feedback_values`）を `tolo.operation.v1.FeedbackValues` へ変換する。`feedback_values` のない応答では呼ばない（ADR-0156）
