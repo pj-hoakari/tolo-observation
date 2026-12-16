@@ -60,14 +60,11 @@ func (s *DangerFlagService) ToggleDangerFlag(ctx context.Context, input ToggleDa
 	operator, _ := tenantctx.SubjectFromContext(ctx)
 
 	if !input.Raised {
-		lowered, err := s.flags.Lower(ctx, tenantPublicID, input.EventID, input.Target, operator, s.now().Truncate(time.Microsecond))
-		if err != nil {
+		if _, err := s.flags.Lower(ctx, tenantPublicID, input.EventID, input.Target, operator, s.now().Truncate(time.Microsecond)); err != nil {
 			return fmt.Errorf("lower danger flag: %w", err)
 		}
 
-		if lowered {
-			return nil
-		}
+		return nil
 	}
 
 	graph, err := s.graphs.CurrentGraph(ctx, input.EventID)
@@ -77,10 +74,6 @@ func (s *DangerFlagService) ToggleDangerFlag(ctx context.Context, input ToggleDa
 
 	if err := graphHasTarget(graph, input.Target); err != nil {
 		return err
-	}
-
-	if !input.Raised {
-		return nil
 	}
 
 	raisedAt := s.now().Truncate(time.Microsecond)

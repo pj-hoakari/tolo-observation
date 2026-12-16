@@ -15,3 +15,5 @@ CREATE TABLE danger_flags (
 );
 
 CREATE UNIQUE INDEX danger_flags_raised ON danger_flags (event_id, point_id, route_id) WHERE lowered_at IS NULL;
+
+CREATE INDEX danger_flags_event ON danger_flags (event_id);

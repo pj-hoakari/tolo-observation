@@ -285,8 +285,8 @@ func TestToggleDangerFlagLowersARaisedFlagWhoseTargetLeftTheGraph(t *testing.T) 
 		t.Errorf("lower raised r2 outside the graph error = %v, want it lowered", err)
 	}
 
-	if code := connectrpc.CodeOf(toggle("r2", false)); code != connectrpc.CodeNotFound {
-		t.Errorf("lower r2 again outside the graph code = %v, want %v because no raised flag is left", code, connectrpc.CodeNotFound)
+	if err := toggle("r2", false); err != nil {
+		t.Errorf("lower r2 again outside the graph error = %v, want success without change", err)
 	}
 
 	if err := toggle("r1", false); err != nil {
