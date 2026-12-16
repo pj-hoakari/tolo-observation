@@ -23,19 +23,21 @@ type DangerFlagUseCases interface {
 }
 
 type DangerFlagService struct {
-	graphs    GraphSupply
-	snapshots repository.SnapshotRepository
-	flags     repository.DangerFlagRepository
-	now       func() time.Time
+	graphs         GraphSupply
+	snapshots      repository.SnapshotRepository
+	flags          repository.DangerFlagRepository
+	maxSnapshotAge time.Duration
+	now            func() time.Time
 }
 
 func NewDangerFlagService(
 	graphs GraphSupply,
 	snapshots repository.SnapshotRepository,
 	flags repository.DangerFlagRepository,
+	maxSnapshotAge time.Duration,
 	now func() time.Time,
 ) *DangerFlagService {
-	return &DangerFlagService{graphs: graphs, snapshots: snapshots, flags: flags, now: now}
+	return &DangerFlagService{graphs: graphs, snapshots: snapshots, flags: flags, maxSnapshotAge: maxSnapshotAge, now: now}
 }
 
 func (s *DangerFlagService) ToggleDangerFlag(ctx context.Context, input ToggleDangerFlagInput) error {
@@ -81,28 +83,54 @@ func (s *DangerFlagService) ToggleDangerFlag(ctx context.Context, input ToggleDa
 		return nil
 	}
 
+	raisedAt := s.now().Truncate(time.Microsecond)
+
+	snapshot, current, err := s.currentSnapshot(ctx, input.EventID, input.Target, raisedAt)
+	if err != nil {
+		return err
+	}
+
 	var recorded *float64
-
-	snapshot, err := s.snapshots.LatestSnapshot(ctx, input.EventID)
-
-	switch {
-	case err == nil:
+	if current {
 		recorded = domain.DangerFlagCapacity(snapshot, input.Target)
-	case !errors.Is(err, repository.ErrSnapshotNotFound):
-		return fmt.Errorf("find latest snapshot: %w", err)
 	}
 
 	if err := s.flags.Raise(ctx, tenantPublicID, input.EventID, domain.DangerFlag{
 		Target:           input.Target,
 		RecordedCapacity: recorded,
 		RaisedBy:         operator,
-		RaisedAt:         s.now().Truncate(time.Microsecond),
+		RaisedAt:         raisedAt,
 		LoweredAt:        nil,
 	}); err != nil {
 		return fmt.Errorf("raise danger flag: %w", err)
 	}
 
 	return nil
+}
+
+func (s *DangerFlagService) currentSnapshot(
+	ctx context.Context,
+	eventID string,
+	target domain.GraphAnchor,
+	raisedAt time.Time,
+) (domain.Snapshot, bool, error) {
+	snapshot, err := s.snapshots.LatestSnapshot(ctx, eventID)
+
+	switch {
+	case errors.Is(err, repository.ErrSnapshotNotFound):
+		return snapshot, false, nil
+	case err != nil:
+		return snapshot, false, fmt.Errorf("find latest snapshot: %w", err)
+	case raisedAt.Sub(snapshot.WindowEnd) > s.maxSnapshotAge:
+		return snapshot, false, nil
+	}
+
+	sensorSets, err := s.snapshots.ListSensorSets(ctx, eventID)
+	if err != nil {
+		return snapshot, false, fmt.Errorf("list sensor sets: %w", err)
+	}
+
+	return snapshot, !domain.SensorSetChangedAfter(sensorSets, target, snapshot.WindowEnd), nil
 }
 
 func graphHasTarget(graph domain.Graph, target domain.GraphAnchor) error {

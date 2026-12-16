@@ -51,6 +51,10 @@ func SensorSetsChangedAfter(sets []SensorSet, after time.Time) []SensorSet {
 	return changed
 }
 
+func SensorSetChangedAfter(sets []SensorSet, anchor GraphAnchor, at time.Time) bool {
+	return slices.ContainsFunc(sets, func(set SensorSet) bool { return set.Anchor == anchor && set.ChangedAt.After(at) })
+}
+
 func HistorySinceSensorSetChanges(history []Snapshot, sets []SensorSet) []Snapshot {
 	changedAt := map[GraphAnchor]time.Time{}
 

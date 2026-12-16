@@ -37,6 +37,7 @@ const (
 	defaultHoldMaxDuration          = 5 * time.Minute
 	defaultStreamMaxAge             = 24 * time.Hour
 	defaultObservationCycleInterval = 30 * time.Second
+	dangerFlagSnapshotMaxAgeCycles  = 2
 	shutdownTimeout                 = 10 * time.Second
 	readHeaderTimeout               = 10 * time.Second
 )
@@ -210,7 +211,7 @@ func run() error {
 		application.NewStatusQueryService(snapshots, guestStatuses, dangerFlags, graphs, routeDirections, routeFlowBaselines),
 		application.NewObservationSettingsService(observationSettings),
 		application.NewRouteDirectionService(graphs, routeDirections),
-		application.NewDangerFlagService(graphs, snapshots, dangerFlags, time.Now),
+		application.NewDangerFlagService(graphs, snapshots, dangerFlags, dangerFlagSnapshotMaxAgeCycles*observationCycleInterval, time.Now),
 	)
 	if err != nil {
 		return fmt.Errorf("build handler: %w", err)

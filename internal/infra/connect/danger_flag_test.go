@@ -1,6 +1,8 @@
 package connect
 
 import (
+	"fmt"
+	"maps"
 	"slices"
 	"testing"
 	"time"
@@ -10,6 +12,8 @@ import (
 	kernelv1 "github.com/pj-hoakari/tolo-kernel-proto/gen/tolo/kernel/v1"
 	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
 	observationv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1"
+	"github.com/pj-hoakari/tolo-observation/internal/domain"
+	dbinfra "github.com/pj-hoakari/tolo-observation/internal/infra/db"
 )
 
 const dangerFlagEventPublicID = "da9e7f1a90000001"
@@ -296,5 +300,79 @@ func TestToggleDangerFlagLowersARaisedFlagWhoseTargetLeftTheGraph(t *testing.T) 
 
 	if flags := res.GetOverview().GetDangerFlags(); len(flags) != 0 {
 		t.Errorf("overview danger flags = %v, want none after r2 was lowered", flags)
+	}
+}
+
+func TestToggleDangerFlagRecordsOnlyAFreshValueTakenUnderTheCurrentSensorSet(t *testing.T) {
+	ctx := t.Context()
+	snapshots := dbinfra.NewPostgresSnapshotRepository(testDB)
+	flags := dbinfra.NewPostgresDangerFlagRepository(testDB)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	people := 7.0
+
+	cases := []struct {
+		name          string
+		eventID       string
+		snapshotAge   time.Duration
+		routeSetSince time.Duration
+		want          map[string]string
+	}{
+		{"fresh snapshot", "da9e7f1a90000003", 10 * time.Second, 0, map[string]string{"r1": "5", "p2": "7"}},
+		{"stale snapshot", "da9e7f1a90000004", 10 * time.Minute, 0, map[string]string{"r1": "none", "p2": "none"}},
+		{"route sensor set changed after the snapshot", "da9e7f1a90000005", 10 * time.Second, 5 * time.Second, map[string]string{"r1": "none", "p2": "7"}},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			flow := newObservationFlow(t)
+			windowEnd := now.Add(-tc.snapshotAge)
+
+			if err := snapshots.SaveSnapshot(ctx, testTenantPublicID, domain.Snapshot{
+				ID:          "seed-danger-" + tc.eventID,
+				EventID:     tc.eventID,
+				WindowStart: windowEnd.Add(-time.Minute),
+				WindowEnd:   windowEnd,
+				RouteScores: []domain.RouteScore{{RouteID: "r1", Forward: 3, Backward: 2, Exhaustive: true}},
+				PointScores: []domain.PointScore{{PointID: "p2", PeopleScore: &people, Exhaustive: true}},
+			}); err != nil {
+				t.Fatalf("SaveSnapshot() error = %v", err)
+			}
+
+			if tc.routeSetSince > 0 {
+				if err := snapshots.SaveSensorSets(ctx, tc.eventID, []domain.SensorSet{{
+					Anchor: domain.GraphAnchor{RouteID: "r1"}, ObservationPointIDs: []domain.ObservationPointID{"replaced-camera"},
+					ChangedAt: windowEnd.Add(tc.routeSetSince),
+				}}); err != nil {
+					t.Fatalf("SaveSensorSets() error = %v", err)
+				}
+			}
+
+			for _, flag := range []*kernelv1.DangerFlag{
+				{Target: &kernelv1.DangerFlag_RouteId{RouteId: "r1"}, Active: true},
+				{Target: &kernelv1.DangerFlag_PointId{PointId: "p2"}, Active: true},
+			} {
+				if _, err := flow.interventions.ToggleDangerFlag(authorized(ctx, flow.token(t, tc.eventID, "events.operate"),
+					&observationv1.ToggleDangerFlagRequest{EventId: tc.eventID, Flag: flag})); err != nil {
+					t.Fatalf("ToggleDangerFlag(%v) error = %v", flag, err)
+				}
+			}
+
+			raised, err := flags.ListByEvent(ctx, tc.eventID)
+			if err != nil {
+				t.Fatalf("ListByEvent() error = %v", err)
+			}
+
+			got := map[string]string{}
+			for _, flag := range raised {
+				got[flag.Target.PointID+flag.Target.RouteID] = "none"
+				if flag.RecordedCapacity != nil {
+					got[flag.Target.PointID+flag.Target.RouteID] = fmt.Sprint(*flag.RecordedCapacity)
+				}
+			}
+
+			if !maps.Equal(got, tc.want) {
+				t.Errorf("recorded capacities = %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

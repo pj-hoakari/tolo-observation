@@ -192,7 +192,7 @@ func newObservationFlowWithCycles(
 		application.NewStatusQueryService(snapshots, guestStatusRepository, dangerFlags, graphs, routeDirections, routeFlowBaselines),
 		application.NewObservationSettingsService(settings),
 		application.NewRouteDirectionService(graphs, routeDirections),
-		application.NewDangerFlagService(graphs, snapshots, dangerFlags, time.Now),
+		application.NewDangerFlagService(graphs, snapshots, dangerFlags, time.Minute, time.Now),
 	)
 	if err != nil {
 		t.Fatalf("RoutesWithVerifier() error = %v", err)
