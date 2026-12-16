@@ -75,7 +75,7 @@ func TestObservationCycleSendsTheResolvedCapacityOfDirectionChangeableRoutes(t *
 			t.Fatalf("Raise() error = %v", err)
 		}
 
-		if err := flags.Lower(ctx, testTenantPublicID, routeCapacityEventPublicID, target, "staff", raisedAt.Add(time.Second)); err != nil {
+		if _, err := flags.Lower(ctx, testTenantPublicID, routeCapacityEventPublicID, target, "staff", raisedAt.Add(time.Second)); err != nil {
 			t.Fatalf("Lower() error = %v", err)
 		}
 	}

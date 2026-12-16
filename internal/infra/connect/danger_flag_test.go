@@ -250,3 +250,51 @@ func TestToggleDangerFlag(t *testing.T) {
 		}
 	})
 }
+
+func TestToggleDangerFlagLowersARaisedFlagWhoseTargetLeftTheGraph(t *testing.T) {
+	const eventID = "da9e7f1a90000002"
+
+	flow := newObservationFlow(t)
+	ctx := t.Context()
+	token := flow.token(t, eventID, "events.operate")
+
+	toggle := func(routeID string, active bool) error {
+		_, err := flow.interventions.ToggleDangerFlag(authorized(ctx, token, &observationv1.ToggleDangerFlagRequest{
+			EventId: eventID, Flag: &kernelv1.DangerFlag{Target: &kernelv1.DangerFlag_RouteId{RouteId: routeID}, Active: active},
+		}))
+
+		return err
+	}
+
+	if err := toggle("r2", true); err != nil {
+		t.Fatalf("raise r2 error = %v", err)
+	}
+
+	flow.graph.removeRoute("r2")
+
+	if code := connectrpc.CodeOf(toggle("r2", true)); code != connectrpc.CodeNotFound {
+		t.Errorf("raise r2 outside the graph code = %v, want %v", code, connectrpc.CodeNotFound)
+	}
+
+	if err := toggle("r2", false); err != nil {
+		t.Errorf("lower raised r2 outside the graph error = %v, want it lowered", err)
+	}
+
+	if code := connectrpc.CodeOf(toggle("r2", false)); code != connectrpc.CodeNotFound {
+		t.Errorf("lower r2 again outside the graph code = %v, want %v because no raised flag is left", code, connectrpc.CodeNotFound)
+	}
+
+	if err := toggle("r1", false); err != nil {
+		t.Errorf("lower r1, in the graph and never raised, error = %v, want success", err)
+	}
+
+	res, err := flow.statusQueries.GetEventOverview(authorized(ctx, flow.token(t, eventID, "events.read"),
+		&observationv1.GetEventOverviewRequest{EventId: eventID}))
+	if err != nil {
+		t.Fatalf("GetEventOverview() error = %v", err)
+	}
+
+	if flags := res.GetOverview().GetDangerFlags(); len(flags) != 0 {
+		t.Errorf("overview danger flags = %v, want none after r2 was lowered", flags)
+	}
+}

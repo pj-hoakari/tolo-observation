@@ -92,16 +92,22 @@ func (r *PostgresDangerFlagRepository) Lower(
 	target domain.GraphAnchor,
 	loweredBy string,
 	loweredAt time.Time,
-) error {
-	if _, err := Executor(ctx, r.db).ExecContext(ctx, `
+) (bool, error) {
+	result, err := Executor(ctx, r.db).ExecContext(ctx, `
 		UPDATE danger_flags
 		SET lowered_by = $5, lowered_at = $6
 		WHERE event_id = $1 AND point_id = $2 AND route_id = $3 AND tenant_public_id = $4 AND lowered_at IS NULL`,
-		eventID, target.PointID, target.RouteID, tenantPublicID, loweredBy, loweredAt); err != nil {
-		return fmt.Errorf("lower danger flag: %w", err)
+		eventID, target.PointID, target.RouteID, tenantPublicID, loweredBy, loweredAt)
+	if err != nil {
+		return false, fmt.Errorf("lower danger flag: %w", err)
 	}
 
-	return nil
+	lowered, err := result.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("count lowered danger flags: %w", err)
+	}
+
+	return lowered > 0, nil
 }
 
 func (r *PostgresDangerFlagRepository) DiscardRouteRecordings(
