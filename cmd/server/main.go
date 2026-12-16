@@ -181,6 +181,7 @@ func run() error {
 		measurementRepository,
 		snapshots,
 		observationSettings,
+		routeDirections,
 		guestStatuses,
 		pubsubinfra.NewGuestStatusPublisher(publisher),
 		application.ObservationCycleConfig{

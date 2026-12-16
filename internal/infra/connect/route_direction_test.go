@@ -116,3 +116,46 @@ func TestSetRouteDirection(t *testing.T) {
 		}
 	})
 }
+
+func TestObservationCycleSendsTheStoredDirectionsOfTwoWayRoutes(t *testing.T) {
+	const eventID = "d1ec7e0d1ec7e0d2"
+
+	flow := newObservationFlow(t)
+	stored := dbinfra.NewPostgresRouteDirectionRepository(testDB)
+
+	flow.graph.addRoute(&kernelv1.Route{
+		RouteId: "r-one-way", FromPointId: "p3", ToPointId: "p4", Direction: kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_ONE_WAY,
+	})
+
+	for routeID, direction := range map[string]domain.RouteDirection{
+		"r1":        domain.RouteDirectionFromTo,
+		"r2":        domain.RouteDirectionToFrom,
+		"r-one-way": domain.RouteDirectionToFrom,
+		"r-removed": domain.RouteDirectionToFrom,
+	} {
+		if err := stored.Save(t.Context(), testTenantPublicID, eventID, routeID, direction); err != nil {
+			t.Fatalf("Save(%s) error = %v", routeID, err)
+		}
+	}
+
+	reportForOperation(t, flow, eventID)
+
+	requests, _ := flow.flow.received()
+	if len(requests) == 0 {
+		t.Fatal("Optimize received no request")
+	}
+
+	got := map[string]string{}
+	for _, edge := range requests[len(requests)-1].GetGraph().GetEdges() {
+		got[edge.GetEdgeId()] = edge.GetDirectionConstraint().String() + "/" + edge.GetCurrentDirection().String()
+	}
+
+	want := map[string]string{
+		"r1":        "DIRECTION_CONSTRAINT_BIDIRECTIONAL_PRIOR/CURRENT_DIRECTION_A_TO_B",
+		"r2":        "DIRECTION_CONSTRAINT_BIDIRECTIONAL_PRIOR/CURRENT_DIRECTION_B_TO_A",
+		"r-one-way": "DIRECTION_CONSTRAINT_ONEWAY_A_TO_B_PRIOR/CURRENT_DIRECTION_A_TO_B",
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("edge directions = %v, want %v", got, want)
+	}
+}

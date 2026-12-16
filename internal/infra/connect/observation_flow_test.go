@@ -147,6 +147,7 @@ func newObservationFlowWithCycles(
 	measurements := dbinfra.NewPostgresMeasurementRepository(testDB)
 	snapshots := dbinfra.NewPostgresSnapshotRepository(testDB)
 	settings := dbinfra.NewPostgresObservationSettingsRepository(testDB)
+	routeDirections := dbinfra.NewPostgresRouteDirectionRepository(testDB)
 	graph, graphURL := startGraphStub(t)
 	flow, flowURL := startFlowStub(t)
 	operation, operationURL := startOperationStub(t)
@@ -166,6 +167,7 @@ func newObservationFlowWithCycles(
 		measurements,
 		snapshots,
 		settings,
+		routeDirections,
 		guestStatusRepository,
 		pubsub.NewGuestStatusPublisher(guestStatuses),
 		application.ObservationCycleConfig{
@@ -185,7 +187,7 @@ func newObservationFlowWithCycles(
 		application.NewMeasurementIngestService(devices, measurements, graphs, cycles(cycle)),
 		application.NewStatusQueryService(snapshots, guestStatusRepository),
 		application.NewObservationSettingsService(settings),
-		application.NewRouteDirectionService(graphs, dbinfra.NewPostgresRouteDirectionRepository(testDB)),
+		application.NewRouteDirectionService(graphs, routeDirections),
 	)
 	if err != nil {
 		t.Fatalf("RoutesWithVerifier() error = %v", err)
