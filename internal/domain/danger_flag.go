@@ -70,7 +70,7 @@ func DangerFlagCapacity(snapshot Snapshot, target GraphAnchor) *float64 {
 	}
 
 	for _, score := range snapshot.PointScores {
-		if score.PointID == target.PointID && score.Exhaustive {
+		if score.PointID == target.PointID && score.Exhaustive && score.PeopleScore != nil && *score.PeopleScore > 0 {
 			return score.PeopleScore
 		}
 	}

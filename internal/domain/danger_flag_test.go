@@ -36,19 +36,23 @@ func TestDangerFlagTogglesBetweenIncludeOnlyTogglesAfterThePreviousCycle(t *test
 }
 
 func TestDangerFlagCapacityRecordsOnlyAPositiveObservedValue(t *testing.T) {
-	people := 4.0
+	people, nobody := 4.0, 0.0
 	snapshot := Snapshot{
 		RouteScores: []RouteScore{
 			{RouteID: "r-busy", Forward: 3, Backward: 2, Exhaustive: true},
 			{RouteID: "r-empty", Exhaustive: true},
 			{RouteID: "r-partial", Forward: 3, Exhaustive: false},
 		},
-		PointScores: []PointScore{{PointID: "p-crowded", PeopleScore: &people, Exhaustive: true}},
+		PointScores: []PointScore{
+			{PointID: "p-crowded", PeopleScore: &people, Exhaustive: true},
+			{PointID: "p-empty", PeopleScore: &nobody, Exhaustive: true},
+			{PointID: "p-unscored", Exhaustive: true},
+		},
 	}
 
 	got := map[string]string{}
 	for _, target := range []GraphAnchor{
-		{RouteID: "r-busy"}, {RouteID: "r-empty"}, {RouteID: "r-partial"}, {RouteID: "r-unobserved"}, {PointID: "p-crowded"},
+		{RouteID: "r-busy"}, {RouteID: "r-empty"}, {RouteID: "r-partial"}, {RouteID: "r-unobserved"}, {PointID: "p-crowded"}, {PointID: "p-empty"}, {PointID: "p-unscored"},
 	} {
 		got[target.PointID+target.RouteID] = "none"
 		if recorded := DangerFlagCapacity(snapshot, target); recorded != nil {
@@ -56,7 +60,7 @@ func TestDangerFlagCapacityRecordsOnlyAPositiveObservedValue(t *testing.T) {
 		}
 	}
 
-	want := map[string]string{"r-busy": "5", "r-empty": "none", "r-partial": "none", "r-unobserved": "none", "p-crowded": "4"}
+	want := map[string]string{"r-busy": "5", "r-empty": "none", "r-partial": "none", "r-unobserved": "none", "p-crowded": "4", "p-empty": "none", "p-unscored": "none"}
 	if !maps.Equal(got, want) {
 		t.Errorf("recorded capacities = %v, want %v", got, want)
 	}
