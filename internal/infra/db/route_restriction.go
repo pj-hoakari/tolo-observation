@@ -91,3 +91,21 @@ func (r *PostgresRouteRestrictionRepository) Reopen(
 
 	return nil
 }
+
+func (r *PostgresRouteRestrictionRepository) MarkDelivered(
+	ctx context.Context,
+	tenantPublicID, eventID string,
+	delivered []domain.RouteRestriction,
+) error {
+	for _, restriction := range delivered {
+		if _, err := Executor(ctx, r.db).ExecContext(ctx, `
+			UPDATE route_restrictions
+			SET delivered_closed = $4
+			WHERE event_id = $1 AND route_id = $2 AND tenant_public_id = $3`,
+			eventID, restriction.RouteID, tenantPublicID, restriction.Closed); err != nil {
+			return fmt.Errorf("mark route restriction delivered: %w", err)
+		}
+	}
+
+	return nil
+}

@@ -1,6 +1,7 @@
 package connect
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	"github.com/pj-hoakari/internal-jwt-handling/jwtgen"
 
 	kernelv1 "github.com/pj-hoakari/tolo-kernel-proto/gen/tolo/kernel/v1"
+	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
 	observationv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1"
 	"github.com/pj-hoakari/tolo-observation/internal/domain"
 	dbinfra "github.com/pj-hoakari/tolo-observation/internal/infra/db"
@@ -145,4 +147,120 @@ func TestSetRouteRestriction(t *testing.T) {
 			t.Errorf("restrictions = %+v, want r1 and r2 open", got)
 		}
 	})
+}
+
+func disabledEdges(req *flowv1.OptimizeRequest) []string {
+	var disabled []string
+
+	for _, edge := range req.GetGraph().GetEdges() {
+		if !edge.GetEnabled() {
+			disabled = append(disabled, edge.GetEdgeId())
+		}
+	}
+
+	return disabled
+}
+
+func sentRestrictionEvents(req *flowv1.OptimizeRequest) []string {
+	var events []string
+
+	for _, event := range req.GetEvents() {
+		if event.GetKind() == flowv1.EventKind_EVENT_KIND_DISABLE || event.GetKind() == flowv1.EventKind_EVENT_KIND_ENABLE {
+			events = append(events, event.GetKind().String()+" "+event.GetTargetId())
+		}
+	}
+
+	return events
+}
+
+func TestObservationCycleSendsAClosedRouteAsADisabledEdgeAndEachChangeOnce(t *testing.T) {
+	const eventID = "c105ed0000000002"
+
+	flow := newObservationFlow(t)
+	token := flow.token(t, eventID, "events.operate")
+	report := observeRoute(t, flow, eventID, "r1")
+
+	set := func(t *testing.T, routeID string, closed bool) {
+		t.Helper()
+
+		if err := setRouteRestriction(t, flow, token, eventID, routeID, closed); err != nil {
+			t.Fatalf("SetRouteRestriction(%s, closed=%v) error = %v", routeID, closed, err)
+		}
+	}
+
+	check := func(t *testing.T, step string, req *flowv1.OptimizeRequest, wantDisabled, wantEvents []string) {
+		t.Helper()
+
+		if got := disabledEdges(req); !slices.Equal(got, wantDisabled) {
+			t.Errorf("%s: disabled edges = %v, want %v", step, got, wantDisabled)
+		}
+
+		if got := sentRestrictionEvents(req); !slices.Equal(got, wantEvents) {
+			t.Errorf("%s: restriction events = %v, want %v", step, got, wantEvents)
+		}
+	}
+
+	check(t, "before any closing", report(t), nil, nil)
+
+	set(t, "r2", true)
+	check(t, "after closing r2", report(t), []string{"r2"}, []string{"EVENT_KIND_DISABLE edge:r2"})
+	check(t, "the cycle after", report(t), []string{"r2"}, nil)
+
+	set(t, "r2", false)
+	check(t, "after reopening r2", report(t), nil, []string{"EVENT_KIND_ENABLE edge:r2"})
+	check(t, "the cycle after", report(t), nil, nil)
+
+	set(t, "r1", true)
+	set(t, "r1", false)
+	check(t, "after closing and reopening r1 within one cycle", report(t), nil, nil)
+
+	set(t, "r2", true)
+	flow.flow.setUnavailable(true)
+	report(t)
+	flow.flow.setUnavailable(false)
+	check(t, "after a failed cycle", report(t), []string{"r2"}, []string{"EVENT_KIND_DISABLE edge:r2"})
+
+	flow.graph.addRoute(&kernelv1.Route{RouteId: "r-leaving", FromPointId: "p3", ToPointId: "p4"})
+	set(t, "r-leaving", true)
+	flow.graph.removeRoute("r-leaving")
+
+	req := report(t)
+	check(t, "after a closed route left the graph", req, []string{"r2"}, nil)
+	assertReferencesOnlyGraphElements(t, req)
+
+	if got := storedRouteRestrictions(t, eventID)["r-leaving"]; !got.Closed {
+		t.Errorf("r-leaving = %+v, want still closed while outside the graph", got)
+	}
+}
+
+func TestObservationCycleKeepsARouteClosedAcrossASensorSetChange(t *testing.T) {
+	const eventID = "c105ed0000000003"
+
+	flow := newObservationFlow(t)
+
+	if err := dbinfra.NewPostgresSnapshotRepository(testDB).SaveSensorSets(t.Context(), eventID, []domain.SensorSet{{
+		Anchor: domain.GraphAnchor{RouteID: "r1"}, ObservationPointIDs: []domain.ObservationPointID{"replaced-camera"},
+	}}); err != nil {
+		t.Fatalf("SaveSensorSets() error = %v", err)
+	}
+
+	if err := setRouteRestriction(t, flow, flow.token(t, eventID, "events.operate"), eventID, "r1", true); err != nil {
+		t.Fatalf("SetRouteRestriction() error = %v", err)
+	}
+
+	req := observeRoute(t, flow, eventID, "r1")(t)
+
+	if !slices.ContainsFunc(req.GetEvents(), func(event *flowv1.Event) bool {
+		return event.GetKind() == flowv1.EventKind_EVENT_KIND_SENSOR_SET_CHANGED && event.GetTargetId() == "edge:r1"
+	}) {
+		t.Fatalf("events = %v, want SENSOR_SET_CHANGED for r1", req.GetEvents())
+	}
+
+	if got := disabledEdges(req); !slices.Equal(got, []string{"r1"}) {
+		t.Errorf("disabled edges = %v, want r1 kept closed", got)
+	}
+
+	if got := storedRouteRestrictions(t, eventID)["r1"]; !got.Closed || !got.DeliveredClosed {
+		t.Errorf("r1 = %+v, want closed and delivered", got)
+	}
 }

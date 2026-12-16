@@ -188,6 +188,7 @@ func run() error {
 		routeDirections,
 		dangerFlags,
 		routeFlowBaselines,
+		routeRestrictions,
 		guestStatuses,
 		pubsubinfra.NewGuestStatusPublisher(publisher),
 		application.ObservationCycleConfig{

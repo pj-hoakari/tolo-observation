@@ -173,6 +173,7 @@ func newObservationFlowWithCycles(
 		routeDirections,
 		dangerFlags,
 		routeFlowBaselines,
+		routeRestrictions,
 		guestStatusRepository,
 		pubsub.NewGuestStatusPublisher(guestStatuses),
 		application.ObservationCycleConfig{
