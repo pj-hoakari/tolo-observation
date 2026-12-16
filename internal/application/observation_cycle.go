@@ -25,6 +25,8 @@ type OptimizeInput struct {
 	EventType        domain.EventType
 	Graph            domain.Graph
 	RouteDirections  map[string]domain.RouteDirection
+	DangerFlags      map[domain.GraphAnchor]domain.DangerFlag
+	DangerToggles    []domain.DangerFlagToggle
 	Snapshot         domain.Snapshot
 	Gaps             domain.Gaps
 	SensorSetChanges []domain.SensorSet
@@ -69,6 +71,7 @@ type ObservationCycle struct {
 	snapshots    repository.SnapshotRepository
 	settings     repository.ObservationSettingsRepository
 	directions   repository.RouteDirectionRepository
+	dangerFlags  repository.DangerFlagRepository
 	guests       repository.GuestStatusRepository
 	guestPublish GuestStatusPublisher
 	config       ObservationCycleConfig
@@ -84,6 +87,7 @@ func NewObservationCycle(
 	snapshots repository.SnapshotRepository,
 	settings repository.ObservationSettingsRepository,
 	directions repository.RouteDirectionRepository,
+	dangerFlags repository.DangerFlagRepository,
 	guests repository.GuestStatusRepository,
 	guestPublish GuestStatusPublisher,
 	config ObservationCycleConfig,
@@ -102,6 +106,7 @@ func NewObservationCycle(
 		snapshots:    snapshots,
 		settings:     settings,
 		directions:   directions,
+		dangerFlags:  dangerFlags,
 		guests:       guests,
 		guestPublish: guestPublish,
 		config:       config,
@@ -207,6 +212,11 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		return fmt.Errorf("find previous optimization outcome: %w", err)
 	}
 
+	dangerFlags, err := c.dangerFlags.ListByEvent(ctx, eventID)
+	if err != nil {
+		return fmt.Errorf("list danger flags: %w", err)
+	}
+
 	optimizeCtx, cancel := context.WithTimeout(ctx, c.config.OptimizeTimeout)
 	defer cancel()
 
@@ -215,6 +225,8 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		EventType:        settings.EventType,
 		Graph:            graph,
 		RouteDirections:  directions,
+		DangerFlags:      domain.DangerFlagsRaisedAsOf(dangerFlags, windowEnd),
+		DangerToggles:    domain.DangerFlagTogglesBetween(dangerFlags, previousCycle, windowEnd),
 		Snapshot:         snapshot,
 		Gaps:             gaps,
 		SensorSetChanges: domain.SensorSetsChangedAfter(sensorSets, previousCycle),

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/pj-hoakari/tolo-observation/internal/domain"
 	"github.com/pj-hoakari/tolo-observation/internal/repository"
@@ -14,6 +15,7 @@ type EventOverview struct {
 	Snapshot      *domain.Snapshot
 	Latest        *domain.OptimizationOutcome
 	LastOptimized *domain.OptimizationOutcome
+	DangerFlags   []domain.DangerFlag
 }
 
 type StatusQueryUseCases interface {
@@ -24,13 +26,15 @@ type StatusQueryUseCases interface {
 type StatusQueryService struct {
 	snapshots     repository.SnapshotRepository
 	guestStatuses repository.GuestStatusRepository
+	dangerFlags   repository.DangerFlagRepository
 }
 
 func NewStatusQueryService(
 	snapshots repository.SnapshotRepository,
 	guestStatuses repository.GuestStatusRepository,
+	dangerFlags repository.DangerFlagRepository,
 ) *StatusQueryService {
-	return &StatusQueryService{snapshots: snapshots, guestStatuses: guestStatuses}
+	return &StatusQueryService{snapshots: snapshots, guestStatuses: guestStatuses, dangerFlags: dangerFlags}
 }
 
 func (s *StatusQueryService) GetEventOverview(ctx context.Context, eventID string) (EventOverview, error) {
@@ -38,16 +42,28 @@ func (s *StatusQueryService) GetEventOverview(ctx context.Context, eventID strin
 		return EventOverview{}, err
 	}
 
+	flags, err := s.dangerFlags.ListByEvent(ctx, eventID)
+	if err != nil {
+		return EventOverview{}, fmt.Errorf("list danger flags: %w", err)
+	}
+
+	overview := EventOverview{
+		Snapshot:      nil,
+		Latest:        nil,
+		LastOptimized: nil,
+		DangerFlags:   slices.DeleteFunc(flags, func(flag domain.DangerFlag) bool { return flag.LoweredAt != nil }),
+	}
+
 	snapshot, err := s.snapshots.LatestSnapshot(ctx, eventID)
 	if errors.Is(err, repository.ErrSnapshotNotFound) {
-		return EventOverview{Snapshot: nil, Latest: nil, LastOptimized: nil}, nil
+		return overview, nil
 	}
 
 	if err != nil {
 		return EventOverview{}, fmt.Errorf("find latest snapshot: %w", err)
 	}
 
-	overview := EventOverview{Snapshot: &snapshot, Latest: nil, LastOptimized: nil}
+	overview.Snapshot = &snapshot
 
 	latest, err := s.snapshots.LatestOptimizationOutcome(ctx, eventID)
 	switch {

@@ -169,6 +169,7 @@ func run() error {
 	observationSettings := dbinfra.NewPostgresObservationSettingsRepository(db)
 	guestStatuses := dbinfra.NewPostgresGuestStatusRepository(db)
 	routeDirections := dbinfra.NewPostgresRouteDirectionRepository(db)
+	dangerFlags := dbinfra.NewPostgresDangerFlagRepository(db)
 
 	graphs := connectinfra.NewGraphSupplyClient(http.DefaultClient, graphAuthoringURL)
 
@@ -182,6 +183,7 @@ func run() error {
 		snapshots,
 		observationSettings,
 		routeDirections,
+		dangerFlags,
 		guestStatuses,
 		pubsubinfra.NewGuestStatusPublisher(publisher),
 		application.ObservationCycleConfig{
@@ -203,9 +205,10 @@ func run() error {
 		jwtSettings,
 		edgeDevices,
 		measurements,
-		application.NewStatusQueryService(snapshots, guestStatuses),
+		application.NewStatusQueryService(snapshots, guestStatuses, dangerFlags),
 		application.NewObservationSettingsService(observationSettings),
 		application.NewRouteDirectionService(graphs, routeDirections),
+		application.NewDangerFlagService(graphs, snapshots, dangerFlags, time.Now),
 	)
 	if err != nil {
 		return fmt.Errorf("build handler: %w", err)

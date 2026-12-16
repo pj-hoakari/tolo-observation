@@ -132,7 +132,7 @@ func newOptimizeRequest(input application.OptimizeInput, config FlowControlConfi
 		}
 	}
 
-	graph, nodes, edges := flowGraph(input.Graph, input.RouteDirections, resolution)
+	graph, nodes, edges := flowGraph(input.Graph, input.RouteDirections, input.DangerFlags, resolution)
 
 	return &flowv1.OptimizeRequest{
 		RequestId:     proto.String(rand.Text()),
@@ -151,7 +151,7 @@ func newOptimizeRequest(input application.OptimizeInput, config FlowControlConfi
 		DetectionState: detectionState,
 		References:     new(flowv1.Reference),
 		PreviousResult: previousResult,
-		Events:         flowEvents(input.SensorSetChanges, nodes, edges),
+		Events:         flowEvents(input.SensorSetChanges, input.DangerToggles, nodes, edges),
 		Config:         defaultFlowConfig(config),
 		ServerTime:     timestamppb.New(input.ServerTime),
 	}, nil
@@ -168,12 +168,14 @@ func flowEventTerm(eventType domain.EventType) flowv1.EventTerm {
 func flowGraph(
 	graph domain.Graph,
 	directions map[string]domain.RouteDirection,
+	dangerFlags map[domain.GraphAnchor]domain.DangerFlag,
 	resolution func(domain.GraphAnchor) *int32,
 ) (*flowv1.Graph, map[string]bool, map[string]bool) {
 	nodes := make([]*flowv1.Node, 0, len(graph.Points))
 	nodeIDs := make(map[string]bool, len(graph.Points))
 
 	for _, point := range graph.Points {
+		danger, raised := dangerFlags[domain.GraphAnchor{PointID: point.ID, RouteID: ""}]
 		nodeIDs[point.ID] = true
 		nodes = append(nodes, &flowv1.Node{
 			NodeId:          proto.String(point.ID),
@@ -181,8 +183,8 @@ func flowGraph(
 			Enabled:         proto.Bool(true),
 			AttributeTags:   nil,
 			TimeResolutionS: resolution(domain.GraphAnchor{PointID: point.ID, RouteID: ""}),
-			DangerFlag:      proto.Bool(false),
-			DangerCapacity:  nil,
+			DangerFlag:      proto.Bool(raised),
+			DangerCapacity:  danger.RecordedCapacity,
 			Boundary:        flowBoundary(point.Boundary),
 		})
 	}
@@ -204,6 +206,7 @@ func flowGraph(
 			current = flowv1.CurrentDirection_CURRENT_DIRECTION_B_TO_A
 		}
 
+		danger, raised := dangerFlags[domain.GraphAnchor{PointID: "", RouteID: route.ID}]
 		edgeIDs[route.ID] = true
 		edges = append(edges, &flowv1.Edge{
 			EdgeId:              proto.String(route.ID),
@@ -215,8 +218,8 @@ func flowGraph(
 			ObservationType:     flowv1.ObservationType_OBSERVATION_TYPE_VECTOR.Enum(),
 			AttributeTags:       nil,
 			TimeResolutionS:     resolution(domain.GraphAnchor{PointID: "", RouteID: route.ID}),
-			DangerFlag:          proto.Bool(false),
-			DangerFlowCapacity:  nil,
+			DangerFlag:          proto.Bool(raised),
+			DangerFlowCapacity:  danger.RecordedCapacity,
 			CapacityHint:        route.CapacityHint,
 		})
 	}
@@ -329,27 +332,52 @@ func flowObservations(snapshot domain.Snapshot, gaps domain.Gaps, nodeIDs, edgeI
 	return observations
 }
 
-func flowEvents(changes []domain.SensorSet, nodeIDs, edgeIDs map[string]bool) []*flowv1.Event {
+func flowEvents(
+	changes []domain.SensorSet,
+	toggles []domain.DangerFlagToggle,
+	nodeIDs, edgeIDs map[string]bool,
+) []*flowv1.Event {
+	type event struct {
+		kind   flowv1.EventKind
+		anchor domain.GraphAnchor
+		at     time.Time
+	}
+
+	occurred := make([]event, 0, len(changes)+len(toggles))
+
+	for _, change := range changes {
+		occurred = append(occurred, event{flowv1.EventKind_EVENT_KIND_SENSOR_SET_CHANGED, change.Anchor, change.ChangedAt})
+	}
+
+	for _, toggle := range toggles {
+		kind := flowv1.EventKind_EVENT_KIND_DANGER_FLAG_DOWN
+		if toggle.Raised {
+			kind = flowv1.EventKind_EVENT_KIND_DANGER_FLAG_UP
+		}
+
+		occurred = append(occurred, event{kind, toggle.Target, toggle.OperatedAt})
+	}
+
+	slices.SortStableFunc(occurred, func(a, b event) int { return a.at.Compare(b.at) })
+
 	var events []*flowv1.Event
 
-	for _, change := range slices.SortedStableFunc(slices.Values(changes), func(a, b domain.SensorSet) int {
-		return a.ChangedAt.Compare(b.ChangedAt)
-	}) {
+	for _, e := range occurred {
 		var target string
 
 		switch {
-		case edgeIDs[change.Anchor.RouteID]:
-			target = "edge:" + change.Anchor.RouteID
-		case nodeIDs[change.Anchor.PointID]:
-			target = "node:" + change.Anchor.PointID
+		case edgeIDs[e.anchor.RouteID]:
+			target = "edge:" + e.anchor.RouteID
+		case nodeIDs[e.anchor.PointID]:
+			target = "node:" + e.anchor.PointID
 		default:
 			continue
 		}
 
 		events = append(events, &flowv1.Event{
-			Kind:       flowv1.EventKind_EVENT_KIND_SENSOR_SET_CHANGED,
+			Kind:       e.kind,
 			TargetId:   target,
-			OccurredAt: timestamppb.New(change.ChangedAt),
+			OccurredAt: timestamppb.New(e.at),
 			Params:     nil,
 		})
 	}
