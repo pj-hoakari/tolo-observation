@@ -34,18 +34,18 @@ package: `tolo.observation.v1`
 | RPC | 説明（ユビキタス言語） | 呼び出し元 | 認可 | 関連ドメインイベント |
 |---|---|---|---|---|
 | OperateGate | ゲート（窓口）を開設・閉鎖する。開閉とサービスレート設定値は次回の局所行列誘導の入力になる（誘導への介入として本サービスが直接受ける） | スタッフアプリ | `event_access` + events.operate | GateOpened／GateClosed（局所行列誘導所属） |
-| ToggleDangerFlag | 危険フラグ（手動危険宣言）を立てる・下げる。即時トリガーとして次回最適化要求に同梱 | スタッフアプリ | `event_access` + events.operate | DangerFlagToggledByOperator（Flow 側 DangerFlagRaised/Lowered の契機） |
+| ToggleDangerFlag | 危険フラグ（手動危険宣言）を立てる・下げる。即時トリガーとして次回最適化要求に同梱。ルートで立てた時点の流量は、方向変更可のルートの容量ヒントにも使う（ADR-0172） | スタッフアプリ、管理 UI | `event_access` + events.operate | DangerFlagToggledByOperator（Flow 側 DangerFlagRaised/Lowered の契機） |
 | RegisterScheduleEvent | スケジュール（開演等の予定）を登録する。スケジュールトリガーの発生源 | スタッフアプリ | `event_access` + events.operate | ScheduleEventRegistered |
 | ReportCongestion | 混雑を手動報告する | スタッフアプリ | `event_access` + events.operate | CongestionManuallyReported |
 | CorrectQueue | 行列状態を手動補正する（局所行列誘導へ渡す） | スタッフアプリ | `event_access` + events.operate | QueueManuallyCorrected |
-| SetRouteDirection | スタッフが採ったルートの向き（両通行、from→to の一方通行、to→from の一方通行）を保存する。保存した向きは次回の最適化要求でルートの現在の向きとして Flow へ渡す（ADR-0170） | スタッフアプリ | `event_access` + events.operate | RouteDirectionSetByOperator |
+| SetRouteDirection | スタッフが採ったルートの向き（両通行、from→to の一方通行、to→from の一方通行）を保存する。保存した向きは次回の最適化要求でルートの現在の向きとして Flow へ渡す（ADR-0170） | スタッフアプリ、管理 UI | `event_access` + events.operate | RouteDirectionSetByOperator |
 
 ### 状況の参照
 
 | RPC | 説明（ユビキタス言語） | 呼び出し元 | 認可 | 関連ドメインイベント |
 |---|---|---|---|---|
 | GetGuestSnapshot | その時点のゲスト向け状況を集約して返す。通常経路は Guest Service への push であり、本 RPC は push 欠落時の復旧・突き合わせ用 | Guest Service（復旧時のみ） | サービス間（token_use=service） | （復旧用参照） |
-| GetEventOverview | スタッフ向けの詳細状況（スナップショット・提案・危険フラグ・行列状態・流れの判定とその理由）を返す | スタッフアプリ | `event_access` + events.read | （参照のみ） |
+| GetEventOverview | スタッフ向けの詳細状況（スナップショット・提案・危険フラグ・行列状態・流れの判定とその理由・ルートの向きと容量ヒント）を返す | スタッフアプリ、管理 UI | `event_access` + events.read | （参照のみ） |
 
 ### 観測設定値
 
@@ -369,8 +369,30 @@ message EventOverview {
   repeated FlowWarning flow_warnings = 5;             // 最新の判定の警告
   FlowCycle latest_flow_cycle = 6;                    // 最新の判定。判定がまだなければ未設定
   FlowCycle last_optimized_flow_cycle = 7;            // 提案を出した最後の判定。なければ未設定
-  // 提案・行列状態のフィールドは意図的に未宣言（参考 proto の範囲外とし、実装フェーズで宣言する）
-  // 宣言するときも tolo.flow.v1／tolo.line.v1 の型は使わない（本 RPC は Service Gateway を経由してスタッフアプリへ返す）
+  repeated RouteControlState route_controls = 8;      // 現在の版のルートごとの向きと容量ヒント。グラフを読めないときは空（ADR-0172）
+  // 行列状態のフィールドは意図的に未宣言（参考 proto の範囲外とし、実装フェーズで宣言する）
+  // 宣言するときも tolo.flow.v1／tolo.line.v1 の型は使わない（本 RPC は Service Gateway を経由してスタッフアプリと管理 UI へ返す）
+}
+
+// ルートの向きと容量ヒント。運営者とスタッフが提案を採るかを決めるために読む
+message RouteControlState {
+  string route_id = 1;
+  tolo.kernel.v1.DirectionAttribute direction_attribute = 2;  // グラフの方向属性
+  bool direction_changeable = 3;                             // 方向変更可
+  RouteDirection current_direction = 4;  // 今の向き（保存した向き）。保存していない両通行のルートは BOTH_WAYS、グラフで一方通行のルートは FROM_TO
+  optional RouteCapacity capacity = 5;   // 方向変更可のルートで Flow へ送る容量ヒント。方向変更可でないルートと、容量がまだ分からないルートでは未設定
+}
+
+message RouteCapacity {
+  double value = 1;                // 容量ヒント（人/分）
+  RouteCapacitySource source = 2;  // 値の出どころ
+}
+
+enum RouteCapacitySource {
+  ROUTE_CAPACITY_SOURCE_UNSPECIFIED = 0;
+  ROUTE_CAPACITY_SOURCE_ENTERED = 1;      // 運営者がグラフで入れた値
+  ROUTE_CAPACITY_SOURCE_DANGER_FLAG = 2;  // 危険フラグを立てた時点の流量の最小
+  ROUTE_CAPACITY_SOURCE_HISTORY = 3;      // イベントで最初に得た流量の自己 P90 の 2 倍
 }
 
 // 観測要素ごとの状態。Flow の ElementStateRecord を写し、target_key をポイントかルートの識別子へ戻す
@@ -399,6 +421,59 @@ message FlowCycle {
   repeated FlowTriggerEvidence trigger_evidences = 3;
   repeated FlowFallback fallbacks = 4;
   optional double reproduction_error = 5;         // 需要の推定から再現した流量と観測流量のずれ（観測流量に対する比）。Flow の feedback_values.forecast_summary.reproduction_error。需要予測のサマリがない判定では未設定
+  FlowProposals proposals = 6;                    // 判定が OPTIMIZED のときの提案。ほかの判定では未設定。現在の版にないルートの提案は入れない（ADR-0172）
+}
+
+// Flow の最適化結果の提案。Flow の型を使わずに写し、エッジをルートの識別子へ、エッジ端点の向きをルートの from→to の向きへ戻す
+message FlowProposals {
+  repeated FlowDirectionProposal direction_proposals = 1;      // 方向の提案。KEEP は含めない
+  repeated FlowRestrictionProposal restriction_proposals = 2;  // 通行制限の提案。機能2 が無効なら空
+  repeated FlowDetourProposal detour_proposals = 3;            // 迂回経路
+}
+
+message FlowDirectionProposal {
+  string route_id = 1;
+  RouteDirection proposed_direction = 2;  // 採るときに SetRouteDirection へ渡す向き
+  FlowDirectionChange change = 3;
+  double confidence = 4;
+}
+
+enum FlowDirectionChange {
+  FLOW_DIRECTION_CHANGE_UNSPECIFIED = 0;
+  FLOW_DIRECTION_CHANGE_CONVERT_ONE_WAY = 1;  // 一方通行化
+  FLOW_DIRECTION_CHANGE_RELEASE_ONE_WAY = 2;  // 一方通行の解除
+  FLOW_DIRECTION_CHANGE_FLIP_ONE_WAY = 3;     // 一方通行の反転
+}
+
+message FlowRestrictionProposal {
+  string route_id = 1;
+  FlowRestrictionAction action = 2;
+  optional double limit_value = 3;  // action=LIMIT のときの上限（人/分）
+  FlowRestrictionReason reason = 4;
+  double confidence = 5;
+  optional double limit_ratio = 6;  // action=LIMIT のときの上限を、制限するルートの今回の流量に対する割合で表した値
+}
+
+enum FlowRestrictionAction {
+  FLOW_RESTRICTION_ACTION_UNSPECIFIED = 0;
+  FLOW_RESTRICTION_ACTION_CLOSE = 1;   // 通行止め
+  FLOW_RESTRICTION_ACTION_LIMIT = 2;   // 流入制限
+  FLOW_RESTRICTION_ACTION_RESUME = 3;  // 解除
+}
+
+enum FlowRestrictionReason {
+  FLOW_RESTRICTION_REASON_UNSPECIFIED = 0;
+  FLOW_RESTRICTION_REASON_UNDRAINABLE_STAGNATION = 1;  // 排出できない停滞
+  FLOW_RESTRICTION_REASON_RESIDUAL_STAGNATION = 2;     // 最適化後も残る停滞
+  FLOW_RESTRICTION_REASON_PUNCTURE = 3;                // パンク
+  FLOW_RESTRICTION_REASON_DANGER_UPSTREAM = 4;         // 危険箇所の上流
+  FLOW_RESTRICTION_REASON_OVERLOAD = 5;                // 過負荷
+}
+
+message FlowDetourProposal {
+  string origin_route_id = 1;
+  repeated string route_ids = 2;  // 迂回経路（順序つき）
+  double confidence = 3;
 }
 
 // 判定の根拠。Flow の TriggerEvidence を写し、エッジとノードの識別子をルートとポイントの識別子へ戻す
@@ -481,7 +556,26 @@ message UpdateObservationSettingsResponse {
 - ルートの向きは、スタッフが `SetRouteDirection` で採ったものをイベントとルートごとに本サービスが保存する（ADR-0170）
   両通行のルートで向きを保存したものは、Flow の `Edge` を事前制約 `BIDIRECTIONAL_PRIOR`、現在の向き `A_TO_B`（`FROM_TO`）か `B_TO_A`（`TO_FROM`）として送る。保存していない両通行のルートは `BIDIRECTIONAL_PRIOR` と `BIDIRECTIONAL`、グラフで一方通行に作ったルートは `ONEWAY_A_TO_B_PRIOR` と `A_TO_B` で送る
   `ROUTE_DIRECTION_BOTH_WAYS` は保存した向きを消す。グラフで一方通行に作ったルートに `FROM_TO` か `TO_FROM` を指定したときは `failed_precondition`、グラフにないルートは `not_found`、`ROUTE_DIRECTION_UNSPECIFIED` は `invalid_argument` を返す
-  Flow の方向の提案は自動では採らない。スタッフが採ると決めたときに、スタッフアプリが `SetRouteDirection` を呼ぶ
+  Flow の方向の提案は自動では採らない。運営者かスタッフが採ると決めたときに、スタッフアプリか管理 UI が `SetRouteDirection` を呼ぶ
+  方向変更可でない両通行のルートにも一方通行を保存できる。そのルートには容量ヒントを送らないので、Flow は見直しも解除もしない。両通行に戻すには `ROUTE_DIRECTION_BOTH_WAYS` を指定する
+- Flow へ送る容量ヒント（`Edge.capacity_hint`）は、方向変更可のルートにだけ入れる（ADR-0172）。方向変更可でないルートには入れない
+  値は次のうち最初に得られるものとする。1. グラフで入れた容量ヒント（`Route.capacity_hint`）、2. そのイベントの間にそのルートで危険フラグを立てたときに記録した流量のうち最も小さいもの、3. 後に述べる方法で保存した流量の自己 P90 の 2 倍。どれもないルートには入れない
+  危険フラグを立てたときの流量は、立てた時点で最新の観測スナップショットのルートの流量（方向別なら両向きの和）とする。記録する条件は下の危険フラグの項による。記録した値はフラグを下げても残す
+  流量の自己 P90 は、イベントとルートごとに、履歴の要約で初めて求められたサイクルの値を 2 倍して保存し、イベントの間は更新しない。方向変更可かどうかによらず保存する
+  初めて求められた流量の自己 P90 が 0 でも、その値を保存し、更新しない。保存した値が 0 のルートは、そのイベントでは履歴による容量ヒントを持たない
+  ルートに `SENSOR_SET_CHANGED` を送るときは、そのルートで記録した危険フラグの流量と保存した流量の自己 P90 の 2 倍を捨てる。いま立っている危険フラグの流量も捨て、そのフラグは容量なしで立ったままにする。流量の自己 P90 は新しい観測点の組み合わせで再び求められたときに保存し直す
+- 危険フラグ（`ToggleDangerFlag`）は、イベントと対象（ポイントかルート）ごとに本サービスが保存する
+  立てたときは、立てた時刻と、立てた時点で最新の観測スナップショットの値を保存する。ルートは上の流量、ポイントは人数スコアとする
+  値は、そのスナップショットが対象の今の観測点の組み合わせで得た新しいものであるときだけ保存する。新しいとみなす基準は実装フェーズで確定する。値が `INVALID` か欠測のとき、0 以下のときも保存しない。値を保存しなくてもフラグは立てる
+  立っている間、最適化の要求で、ルートは Flow の `Edge.danger_flag` を true にし、保存した流量を `Edge.danger_flow_capacity` に入れる。ポイントは `Node.danger_flag` を true にし、保存した人数スコアを `Node.danger_capacity` に入れる。値を保存していなければ容量の欄を入れない
+  立ち上げと立ち下げは、それぞれ最適化の要求の `events` に `DANGER_FLAG_UP` と `DANGER_FLAG_DOWN` として 1 回だけ入れる。時刻の範囲では選ばず、フラグごとに送ったかどうかを記録し、まだ送っていないものを次の要求に入れる
+  立っている対象に立てる要求と、立っていない対象に下げる要求は、何も変えずに成功を返す。`flag` の対象が空なら `invalid_argument` を返す。立てる要求は現在の版のグラフにない対象なら `not_found` を返す。下げる要求は、対象が現在の版のグラフになくても、立っているフラグを下げる。現在の版のグラフにない対象のフラグと、その立ち上げと立ち下げは Flow へ送らない
+  `DangerFlag.operated_by` と `operated_at` には要求の値を使わず、呼び出したユーザーとサーバーの時刻を入れる。`GetEventOverview.danger_flags` は、いま立っている危険フラグを返す
+- `GetEventOverview` は、運営者とスタッフが今の提案と通路の状態を見て提案を採るための画面に使う（ADR-0172）
+  `FlowCycle.proposals` は、保存した Flow の最適化結果から、判定が `OPTIMIZED` のときだけ写す。今の提案は `last_optimized_flow_cycle` の提案で、その時刻は `judged_at` である
+  `FlowCycle.proposals` には、現在の版のグラフにないルートの提案を入れない。画面は提案を `route_controls` と突き合わせて読む
+  `route_controls` は現在の版のルートをすべて返す。グラフを読めないときは、エラーにせず空で返す。`capacity` は、方向変更可のルートで、次回の最適化の要求で送る容量ヒントとその出どころを返す
+  提案の採否は保存しない。採った向きは `SetRouteDirection` で保存し、画面は `current_direction` と提案の向きを比べて採ったかどうかを読む
 - Flow／Line の型（`tolo.flow.v1`／`tolo.line.v1`）を使うのは本サービスだけである。本サービスは Flow／Line と他サービスの間の腐敗防止層として、次の経路で型を変換する
   - Operation.RequestProposalDelivery: Flow の最適化結果（`OptimizeResponse.optimization_result`）を `tolo.operation.v1.FlowProposals` へ、Line の応答（`GuideQueuesResponse`）を `tolo.operation.v1.LineGuidance` へ変換する。Line の `guest_digest` は含めない
   - Operation.RecordFeedbackValues: Flow のフィードバック値（`OptimizeResponse.feedback_values`）を `tolo.operation.v1.FeedbackValues` へ変換する。`feedback_values` のない応答では呼ばない（ADR-0156）
@@ -491,7 +585,7 @@ message UpdateObservationSettingsResponse {
   Flow／Line への呼び出しは Service Gateway を経由しない直接呼び出しとし、Observation 以外から到達できないことをインフラ層で保証する（Flow Control、Line Control）。他のサービス間呼び出しは Service Gateway 経由のまま
 - ゲスト向け状況の生成と `guest-status` トピックへの publish は本サービスの責務（スナップショット確定・行列状態更新を契機。sequence を単調増加で付与）
   publish する内容は状況（混雑・行列・並び先案内）の ID と数値のみ。表示名の付与・文言化は Guest Service の責務
-  誘導提案はスタッフ向けで、Operation の配送（開＝Realtime／閉＝Notification）でのみ届く
+  誘導提案はスタッフ向けで、Operation の配送（開＝Realtime／閉＝Notification）と `GetEventOverview` で届く
   Guest Service はアクセス時に本サービスへ問い合わせない（復旧時の GetGuestSnapshot を除く）
   publish の失敗は再試行不要（sequence による冪等性があるため、次回の publish で回復する。配信の再試行はブローカーに任せる）
   publish にはイベント単位の順序キーを付与する（トピック規約。spec-base/README.md）
