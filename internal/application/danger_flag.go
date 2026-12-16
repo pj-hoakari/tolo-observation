@@ -96,11 +96,14 @@ func (s *DangerFlagService) ToggleDangerFlag(ctx context.Context, input ToggleDa
 	}
 
 	if err := s.flags.Raise(ctx, tenantPublicID, input.EventID, domain.DangerFlag{
+		ID:               0,
 		Target:           input.Target,
 		RecordedCapacity: recorded,
 		RaisedBy:         operator,
 		RaisedAt:         raisedAt,
 		LoweredAt:        nil,
+		UpSentAt:         nil,
+		DownSentAt:       nil,
 	}); err != nil {
 		return fmt.Errorf("raise danger flag: %w", err)
 	}

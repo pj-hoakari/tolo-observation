@@ -8,30 +8,34 @@ import (
 	"time"
 )
 
-func TestDangerFlagTogglesBetweenIncludeOnlyTogglesAfterThePreviousCycle(t *testing.T) {
+func TestPendingDangerFlagTogglesAreTheUnsentTogglesUpToTheCycle(t *testing.T) {
 	start := time.Unix(0, 0)
-	at := func(minutes int) time.Time { return start.Add(time.Duration(minutes) * time.Minute) }
-	lowered := at(3)
+	at := func(minutes int) *time.Time {
+		moment := start.Add(time.Duration(minutes) * time.Minute)
+
+		return &moment
+	}
 
 	flags := []DangerFlag{
-		{Target: GraphAnchor{RouteID: "r-before"}, RaisedAt: at(0), LoweredAt: &lowered},
-		{Target: GraphAnchor{RouteID: "r-edge"}, RaisedAt: at(2)},
-		{Target: GraphAnchor{PointID: "p-at-end"}, RaisedAt: at(4)},
-		{Target: GraphAnchor{RouteID: "r-after"}, RaisedAt: at(5)},
+		{Target: GraphAnchor{RouteID: "r-delivered"}, RaisedAt: *at(0), UpSentAt: at(1), LoweredAt: at(2), DownSentAt: at(3)},
+		{Target: GraphAnchor{RouteID: "r-lowered"}, RaisedAt: *at(0), UpSentAt: at(1), LoweredAt: at(3)},
+		{Target: GraphAnchor{RouteID: "r-both"}, RaisedAt: *at(1), LoweredAt: at(2)},
+		{Target: GraphAnchor{PointID: "p-late"}, RaisedAt: *at(0)},
+		{Target: GraphAnchor{RouteID: "r-after"}, RaisedAt: *at(5)},
 	}
 
 	var got []string
-	for _, toggle := range DangerFlagTogglesBetween(flags, at(2), at(4)) {
+	for _, toggle := range PendingDangerFlagToggles(flags, *at(4)) {
 		got = append(got, toggle.Target.PointID+toggle.Target.RouteID+map[bool]string{true: " up", false: " down"}[toggle.Raised])
 	}
 
-	if want := []string{"r-before down", "p-at-end up"}; !slices.Equal(got, want) {
-		t.Errorf("toggles in (2m, 4m] = %v, want %v", got, want)
+	if want := []string{"r-lowered down", "r-both up", "r-both down", "p-late up"}; !slices.Equal(got, want) {
+		t.Errorf("pending toggles until 4m = %v, want %v", got, want)
 	}
 
-	raised := DangerFlagsRaisedAsOf(flags, at(3))
-	if _, ok := raised[GraphAnchor{RouteID: "r-before"}]; ok || len(raised) != 1 {
-		t.Errorf("raised as of the lowering = %v, want only r-edge", raised)
+	raised := DangerFlagsRaisedAsOf(flags, *at(4))
+	if _, ok := raised[GraphAnchor{PointID: "p-late"}]; !ok || len(raised) != 1 {
+		t.Errorf("raised as of 4m = %v, want only p-late", raised)
 	}
 }
 

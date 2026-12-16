@@ -11,11 +11,14 @@ var (
 )
 
 type DangerFlag struct {
+	ID               int64
 	Target           GraphAnchor
 	RecordedCapacity *float64
 	RaisedBy         string
 	RaisedAt         time.Time
 	LoweredAt        *time.Time
+	UpSentAt         *time.Time
+	DownSentAt       *time.Time
 }
 
 func (f DangerFlag) RaisedAsOf(at time.Time) bool {
@@ -35,23 +38,22 @@ func DangerFlagsRaisedAsOf(flags []DangerFlag, at time.Time) map[GraphAnchor]Dan
 }
 
 type DangerFlagToggle struct {
+	FlagID     int64
 	Target     GraphAnchor
 	Raised     bool
 	OperatedAt time.Time
 }
 
-func DangerFlagTogglesBetween(flags []DangerFlag, after, until time.Time) []DangerFlagToggle {
+func PendingDangerFlagToggles(flags []DangerFlag, until time.Time) []DangerFlagToggle {
 	var toggles []DangerFlagToggle
 
-	within := func(at time.Time) bool { return at.After(after) && !at.After(until) }
-
 	for _, flag := range flags {
-		if within(flag.RaisedAt) {
-			toggles = append(toggles, DangerFlagToggle{Target: flag.Target, Raised: true, OperatedAt: flag.RaisedAt})
+		if flag.UpSentAt == nil && !flag.RaisedAt.After(until) {
+			toggles = append(toggles, DangerFlagToggle{FlagID: flag.ID, Target: flag.Target, Raised: true, OperatedAt: flag.RaisedAt})
 		}
 
-		if flag.LoweredAt != nil && within(*flag.LoweredAt) {
-			toggles = append(toggles, DangerFlagToggle{Target: flag.Target, Raised: false, OperatedAt: *flag.LoweredAt})
+		if flag.DownSentAt == nil && flag.LoweredAt != nil && !flag.LoweredAt.After(until) {
+			toggles = append(toggles, DangerFlagToggle{FlagID: flag.ID, Target: flag.Target, Raised: false, OperatedAt: *flag.LoweredAt})
 		}
 	}
 

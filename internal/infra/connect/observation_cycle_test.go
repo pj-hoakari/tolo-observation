@@ -130,6 +130,13 @@ func (s *graphStub) removeRoute(routeID string) {
 	s.removedRoutes = append(s.removedRoutes, routeID)
 }
 
+func (s *graphStub) restoreRoutes() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.removedRoutes = nil
+}
+
 func (s *graphStub) unpublish() {
 	s.mu.Lock()
 	defer s.mu.Unlock()

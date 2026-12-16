@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -374,5 +375,166 @@ func TestToggleDangerFlagRecordsOnlyAFreshValueTakenUnderTheCurrentSensorSet(t *
 				t.Errorf("recorded capacities = %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestObservationCycleSendsEachDangerFlagToggleOnceItsCycleIsSaved(t *testing.T) {
+	const eventID = "da9e7f1a90000006"
+
+	flow := newObservationFlow(t)
+	ctx := t.Context()
+	flags := dbinfra.NewPostgresDangerFlagRepository(testDB)
+	report := observeRoute(t, flow, eventID, "r1")
+
+	report(t)
+
+	if err := flags.Raise(ctx, testTenantPublicID, eventID, domain.DangerFlag{
+		Target: domain.GraphAnchor{RouteID: "r2"}, RaisedBy: "staff", RaisedAt: time.Now().Add(-time.Hour),
+	}); err != nil {
+		t.Fatalf("Raise() error = %v", err)
+	}
+
+	if events, want := sentDangerEvents(report(t)), []string{"EVENT_KIND_DANGER_FLAG_UP edge:r2"}; !slices.Equal(events, want) {
+		t.Errorf("danger events after a raise stamped before the previous cycle = %v, want %v", events, want)
+	}
+
+	if _, err := flow.interventions.ToggleDangerFlag(authorized(ctx, flow.token(t, eventID, "events.operate"),
+		&observationv1.ToggleDangerFlagRequest{EventId: eventID, Flag: &kernelv1.DangerFlag{
+			Target: &kernelv1.DangerFlag_RouteId{RouteId: "r1"}, Active: true,
+		}})); err != nil {
+		t.Fatalf("ToggleDangerFlag() error = %v", err)
+	}
+
+	if _, err := flow.interventions.ToggleDangerFlag(authorized(ctx, flow.token(t, eventID, "events.operate"),
+		&observationv1.ToggleDangerFlagRequest{EventId: eventID, Flag: &kernelv1.DangerFlag{
+			Target: &kernelv1.DangerFlag_RouteId{RouteId: "r1"}, Active: false,
+		}})); err != nil {
+		t.Fatalf("ToggleDangerFlag() error = %v", err)
+	}
+
+	flow.flow.setUnavailable(true)
+	report(t)
+	flow.flow.setUnavailable(false)
+
+	want := []string{"EVENT_KIND_DANGER_FLAG_UP edge:r1", "EVENT_KIND_DANGER_FLAG_DOWN edge:r1"}
+	if events := sentDangerEvents(report(t)); !slices.Equal(events, want) {
+		t.Errorf("danger events after a failed cycle = %v, want %v in order", events, want)
+	}
+
+	if events := sentDangerEvents(report(t)); len(events) != 0 {
+		t.Errorf("danger events of the next cycle = %v, want none", events)
+	}
+}
+
+func assertReferencesOnlyGraphElements(t *testing.T, req *flowv1.OptimizeRequest) {
+	t.Helper()
+
+	nodes, edges := map[string]bool{}, map[string]bool{}
+	for _, node := range req.GetGraph().GetNodes() {
+		nodes[node.GetNodeId()] = true
+	}
+
+	for _, edge := range req.GetGraph().GetEdges() {
+		edges[edge.GetEdgeId()] = true
+	}
+
+	var referenced []string
+
+	edge := func(id string) {
+		if !edges[id] {
+			referenced = append(referenced, "edge:"+id)
+		}
+	}
+	node := func(id string) {
+		if !nodes[id] {
+			referenced = append(referenced, "node:"+id)
+		}
+	}
+
+	observations := req.GetObservations()
+	for _, flow := range observations.GetArcFlows() {
+		edge(flow.GetEdgeId())
+	}
+
+	for _, stagnation := range observations.GetArcStagnations() {
+		edge(stagnation.GetEdgeId())
+	}
+
+	for _, scalar := range observations.GetArcScalarFlows() {
+		edge(scalar.GetEdgeId())
+	}
+
+	for _, occupancy := range observations.GetNodeOccupancies() {
+		node(occupancy.GetNodeId())
+	}
+
+	for _, turning := range observations.GetNodeTurning() {
+		node(turning.GetNodeId())
+		edge(turning.GetFromEdgeId())
+
+		if turning.ToEdgeId != nil {
+			edge(turning.GetToEdgeId())
+		}
+	}
+
+	for _, stat := range req.GetHistoryDigest().GetArcStats() {
+		edge(stat.GetEdgeId())
+	}
+
+	for _, series := range req.GetHistoryDigest().GetWindowSeries() {
+		edge(series.GetEdgeId())
+	}
+
+	for _, event := range req.GetEvents() {
+		kind, id, _ := strings.Cut(event.GetTargetId(), ":")
+		if (kind == "edge" && !edges[id]) || (kind == "node" && !nodes[id]) || (kind != "edge" && kind != "node") {
+			referenced = append(referenced, event.GetKind().String()+" "+event.GetTargetId())
+		}
+	}
+
+	if len(referenced) != 0 {
+		t.Errorf("Optimize request references %v, which its graph does not have", referenced)
+	}
+}
+
+func TestObservationCycleNeverSendsDangerFlagsOutsideTheCurrentGraph(t *testing.T) {
+	const eventID = "da9e7f1a90000007"
+
+	flow := newObservationFlow(t)
+	ctx := t.Context()
+	token := flow.token(t, eventID, "events.operate")
+	observeRoute(t, flow, eventID, "r1")
+	report := observeRoute(t, flow, eventID, "r2")
+
+	report(t)
+
+	toggle := func(routeID string, active bool) {
+		t.Helper()
+
+		if _, err := flow.interventions.ToggleDangerFlag(authorized(ctx, token, &observationv1.ToggleDangerFlagRequest{
+			EventId: eventID, Flag: &kernelv1.DangerFlag{Target: &kernelv1.DangerFlag_RouteId{RouteId: routeID}, Active: active},
+		})); err != nil {
+			t.Fatalf("ToggleDangerFlag(%s, %v) error = %v", routeID, active, err)
+		}
+	}
+
+	toggle("r2", true)
+	toggle("r1", true)
+	flow.graph.removeRoute("r2")
+
+	req := report(t)
+	assertReferencesOnlyGraphElements(t, req)
+
+	if events, want := sentDangerEvents(req), []string{"EVENT_KIND_DANGER_FLAG_UP edge:r1"}; !slices.Equal(events, want) {
+		t.Errorf("danger events while r2 is outside the graph = %v, want %v", events, want)
+	}
+
+	toggle("r2", false)
+	assertReferencesOnlyGraphElements(t, report(t))
+
+	flow.graph.restoreRoutes()
+
+	if events := sentDangerEvents(report(t)); len(events) != 0 {
+		t.Errorf("danger events after r2 returned = %v, want none because its toggles were settled while it was absent", events)
 	}
 }

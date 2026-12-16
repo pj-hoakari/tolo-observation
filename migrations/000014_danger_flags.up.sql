@@ -9,6 +9,8 @@ CREATE TABLE danger_flags (
     raised_at TIMESTAMPTZ NOT NULL,
     lowered_by TEXT,
     lowered_at TIMESTAMPTZ,
+    up_sent_at TIMESTAMPTZ,
+    down_sent_at TIMESTAMPTZ,
     CHECK ((point_id = '') <> (route_id = ''))
 );
 

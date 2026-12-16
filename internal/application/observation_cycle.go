@@ -232,6 +232,8 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		return fmt.Errorf("list danger flags: %w", err)
 	}
 
+	dangerToggles := domain.PendingDangerFlagToggles(dangerFlags, windowEnd)
+
 	optimizeCtx, cancel := context.WithTimeout(ctx, c.config.OptimizeTimeout)
 	defer cancel()
 
@@ -241,7 +243,7 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		Graph:            graph,
 		RouteDirections:  directions,
 		DangerFlags:      domain.DangerFlagsRaisedAsOf(dangerFlags, windowEnd),
-		DangerToggles:    domain.DangerFlagTogglesBetween(dangerFlags, previousCycle, windowEnd),
+		DangerToggles:    dangerToggles,
 		RouteCapacities:  domain.ResolveRouteCapacities(graph.Routes, dangerFlags, flowP90s),
 		Snapshot:         snapshot,
 		Gaps:             gaps,
@@ -263,6 +265,10 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 	}
 
 	c.deliverToOperation(ctx, tenantPublicID, eventID, outcome)
+
+	if err := c.dangerFlags.MarkTogglesSent(ctx, tenantPublicID, eventID, dangerToggles, windowEnd); err != nil {
+		return fmt.Errorf("mark danger flag toggles sent: %w", err)
+	}
 
 	return nil
 }

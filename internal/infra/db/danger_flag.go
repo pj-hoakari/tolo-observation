@@ -21,6 +21,7 @@ func NewPostgresDangerFlagRepository(db *sqlx.DB) *PostgresDangerFlagRepository 
 }
 
 type dangerFlagRow struct {
+	ID               int64           `db:"id"`
 	PointID          string          `db:"point_id"`
 	RouteID          string          `db:"route_id"`
 	TenantPublicID   string          `db:"tenant_public_id"`
@@ -28,13 +29,15 @@ type dangerFlagRow struct {
 	RaisedBy         string          `db:"raised_by"`
 	RaisedAt         time.Time       `db:"raised_at"`
 	LoweredAt        sql.NullTime    `db:"lowered_at"`
+	UpSentAt         sql.NullTime    `db:"up_sent_at"`
+	DownSentAt       sql.NullTime    `db:"down_sent_at"`
 }
 
 func (r *PostgresDangerFlagRepository) ListByEvent(ctx context.Context, eventID string) ([]domain.DangerFlag, error) {
 	var rows []dangerFlagRow
 
 	if err := sqlx.SelectContext(ctx, Executor(ctx, r.db), &rows, `
-		SELECT point_id, route_id, tenant_public_id, recorded_capacity, raised_by, raised_at, lowered_at
+		SELECT id, point_id, route_id, tenant_public_id, recorded_capacity, raised_by, raised_at, lowered_at, up_sent_at, down_sent_at
 		FROM danger_flags
 		WHERE event_id = $1
 		ORDER BY raised_at, id`, eventID); err != nil {
@@ -49,11 +52,14 @@ func (r *PostgresDangerFlagRepository) ListByEvent(ctx context.Context, eventID 
 		}
 
 		flag := domain.DangerFlag{
+			ID:               row.ID,
 			Target:           domain.GraphAnchor{PointID: row.PointID, RouteID: row.RouteID},
 			RecordedCapacity: nil,
 			RaisedBy:         row.RaisedBy,
 			RaisedAt:         row.RaisedAt,
 			LoweredAt:        nil,
+			UpSentAt:         nil,
+			DownSentAt:       nil,
 		}
 
 		if row.RecordedCapacity.Valid {
@@ -62,6 +68,14 @@ func (r *PostgresDangerFlagRepository) ListByEvent(ctx context.Context, eventID 
 
 		if row.LoweredAt.Valid {
 			flag.LoweredAt = &row.LoweredAt.Time
+		}
+
+		if row.UpSentAt.Valid {
+			flag.UpSentAt = &row.UpSentAt.Time
+		}
+
+		if row.DownSentAt.Valid {
+			flag.DownSentAt = &row.DownSentAt.Time
 		}
 
 		flags = append(flags, flag)
@@ -108,6 +122,30 @@ func (r *PostgresDangerFlagRepository) Lower(
 	}
 
 	return lowered > 0, nil
+}
+
+func (r *PostgresDangerFlagRepository) MarkTogglesSent(
+	ctx context.Context,
+	tenantPublicID, eventID string,
+	toggles []domain.DangerFlagToggle,
+	sentAt time.Time,
+) error {
+	for _, toggle := range toggles {
+		column := "down_sent_at"
+		if toggle.Raised {
+			column = "up_sent_at"
+		}
+
+		if _, err := Executor(ctx, r.db).ExecContext(ctx, `
+			UPDATE danger_flags
+			SET `+column+` = $4
+			WHERE id = $1 AND event_id = $2 AND tenant_public_id = $3 AND `+column+` IS NULL`,
+			toggle.FlagID, eventID, tenantPublicID, sentAt); err != nil {
+			return fmt.Errorf("mark danger flag toggle sent: %w", err)
+		}
+	}
+
+	return nil
 }
 
 func (r *PostgresDangerFlagRepository) DiscardRouteRecordings(
