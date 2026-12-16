@@ -4248,11 +4248,12 @@ func (x *FlowWarning) GetContext() map[string]string {
 }
 
 type ObservationSettings struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	HistoryWindowDays int32                  `protobuf:"varint,1,opt,name=history_window_days,json=historyWindowDays,proto3" json:"history_window_days,omitempty"`
-	EventType         EventType              `protobuf:"varint,2,opt,name=event_type,json=eventType,proto3,enum=tolo.observation.v1.EventType" json:"event_type,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state                       protoimpl.MessageState `protogen:"open.v1"`
+	HistoryWindowDays           int32                  `protobuf:"varint,1,opt,name=history_window_days,json=historyWindowDays,proto3" json:"history_window_days,omitempty"`
+	EventType                   EventType              `protobuf:"varint,2,opt,name=event_type,json=eventType,proto3,enum=tolo.observation.v1.EventType" json:"event_type,omitempty"`
+	RestrictionProposalsEnabled bool                   `protobuf:"varint,3,opt,name=restriction_proposals_enabled,json=restrictionProposalsEnabled,proto3" json:"restriction_proposals_enabled,omitempty"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
 }
 
 func (x *ObservationSettings) Reset() {
@@ -4297,6 +4298,13 @@ func (x *ObservationSettings) GetEventType() EventType {
 		return x.EventType
 	}
 	return EventType_EVENT_TYPE_UNSPECIFIED
+}
+
+func (x *ObservationSettings) GetRestrictionProposalsEnabled() bool {
+	if x != nil {
+		return x.RestrictionProposalsEnabled
+	}
+	return false
 }
 
 type GetObservationSettingsRequest struct {
@@ -4725,11 +4733,12 @@ const file_tolo_observation_v1_observation_proto_rawDesc = "" +
 	"\acontext\x18\x02 \x03(\v2-.tolo.observation.v1.FlowWarning.ContextEntryR\acontext\x1a:\n" +
 	"\fContextEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x84\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xc8\x01\n" +
 	"\x13ObservationSettings\x12.\n" +
 	"\x13history_window_days\x18\x01 \x01(\x05R\x11historyWindowDays\x12=\n" +
 	"\n" +
-	"event_type\x18\x02 \x01(\x0e2\x1e.tolo.observation.v1.EventTypeR\teventType\":\n" +
+	"event_type\x18\x02 \x01(\x0e2\x1e.tolo.observation.v1.EventTypeR\teventType\x12B\n" +
+	"\x1drestriction_proposals_enabled\x18\x03 \x01(\bR\x1brestrictionProposalsEnabled\":\n" +
 	"\x1dGetObservationSettingsRequest\x12\x19\n" +
 	"\bevent_id\x18\x01 \x01(\tR\aeventId\"f\n" +
 	"\x1eGetObservationSettingsResponse\x12D\n" +

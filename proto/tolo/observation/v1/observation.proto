@@ -618,6 +618,7 @@ enum EventType {
 message ObservationSettings {
   int32 history_window_days = 1;
   EventType event_type = 2;
+  bool restriction_proposals_enabled = 3;
 }
 
 message GetObservationSettingsRequest {
