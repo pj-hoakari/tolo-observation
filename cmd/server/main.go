@@ -170,6 +170,7 @@ func run() error {
 	guestStatuses := dbinfra.NewPostgresGuestStatusRepository(db)
 	routeDirections := dbinfra.NewPostgresRouteDirectionRepository(db)
 	dangerFlags := dbinfra.NewPostgresDangerFlagRepository(db)
+	routeFlowBaselines := dbinfra.NewPostgresRouteFlowBaselineRepository(db)
 
 	graphs := connectinfra.NewGraphSupplyClient(http.DefaultClient, graphAuthoringURL)
 
@@ -184,6 +185,7 @@ func run() error {
 		observationSettings,
 		routeDirections,
 		dangerFlags,
+		routeFlowBaselines,
 		guestStatuses,
 		pubsubinfra.NewGuestStatusPublisher(publisher),
 		application.ObservationCycleConfig{

@@ -27,6 +27,7 @@ type OptimizeInput struct {
 	RouteDirections  map[string]domain.RouteDirection
 	DangerFlags      map[domain.GraphAnchor]domain.DangerFlag
 	DangerToggles    []domain.DangerFlagToggle
+	RouteCapacities  map[string]domain.RouteCapacity
 	Snapshot         domain.Snapshot
 	Gaps             domain.Gaps
 	SensorSetChanges []domain.SensorSet
@@ -72,6 +73,7 @@ type ObservationCycle struct {
 	settings     repository.ObservationSettingsRepository
 	directions   repository.RouteDirectionRepository
 	dangerFlags  repository.DangerFlagRepository
+	baselines    repository.RouteFlowBaselineRepository
 	guests       repository.GuestStatusRepository
 	guestPublish GuestStatusPublisher
 	config       ObservationCycleConfig
@@ -88,6 +90,7 @@ func NewObservationCycle(
 	settings repository.ObservationSettingsRepository,
 	directions repository.RouteDirectionRepository,
 	dangerFlags repository.DangerFlagRepository,
+	baselines repository.RouteFlowBaselineRepository,
 	guests repository.GuestStatusRepository,
 	guestPublish GuestStatusPublisher,
 	config ObservationCycleConfig,
@@ -107,6 +110,7 @@ func NewObservationCycle(
 		settings:     settings,
 		directions:   directions,
 		dangerFlags:  dangerFlags,
+		baselines:    baselines,
 		guests:       guests,
 		guestPublish: guestPublish,
 		config:       config,
@@ -212,6 +216,17 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		return fmt.Errorf("find previous optimization outcome: %w", err)
 	}
 
+	sensorSetChanges := domain.SensorSetsChangedAfter(sensorSets, previousCycle)
+
+	if err := c.discardRouteCapacities(ctx, tenantPublicID, eventID, sensorSetChanges); err != nil {
+		return err
+	}
+
+	flowP90s, err := c.freezeFlowP90s(ctx, tenantPublicID, eventID, arcHistory)
+	if err != nil {
+		return err
+	}
+
 	dangerFlags, err := c.dangerFlags.ListByEvent(ctx, eventID)
 	if err != nil {
 		return fmt.Errorf("list danger flags: %w", err)
@@ -227,9 +242,10 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		RouteDirections:  directions,
 		DangerFlags:      domain.DangerFlagsRaisedAsOf(dangerFlags, windowEnd),
 		DangerToggles:    domain.DangerFlagTogglesBetween(dangerFlags, previousCycle, windowEnd),
+		RouteCapacities:  domain.ResolveRouteCapacities(graph.Routes, dangerFlags, flowP90s),
 		Snapshot:         snapshot,
 		Gaps:             gaps,
-		SensorSetChanges: domain.SensorSetsChangedAfter(sensorSets, previousCycle),
+		SensorSetChanges: sensorSetChanges,
 		History:          history,
 		ArcHistory:       arcHistory,
 		AvailableHistory: availableHistory,
@@ -294,6 +310,53 @@ func (c *ObservationCycle) deliverToOperation(
 	}
 
 	wg.Wait()
+}
+
+func (c *ObservationCycle) discardRouteCapacities(
+	ctx context.Context,
+	tenantPublicID, eventID string,
+	changes []domain.SensorSet,
+) error {
+	for _, change := range changes {
+		if change.Anchor.RouteID == "" {
+			continue
+		}
+
+		if err := c.dangerFlags.DiscardRouteRecordings(ctx, tenantPublicID, eventID, change.Anchor.RouteID, change.ChangedAt); err != nil {
+			return fmt.Errorf("discard danger flag recordings: %w", err)
+		}
+
+		if err := c.baselines.Discard(ctx, tenantPublicID, eventID, change.Anchor.RouteID); err != nil {
+			return fmt.Errorf("discard route flow p90: %w", err)
+		}
+	}
+
+	return nil
+}
+
+func (c *ObservationCycle) freezeFlowP90s(
+	ctx context.Context,
+	tenantPublicID, eventID string,
+	arcHistory []domain.ArcHistory,
+) (map[string]float64, error) {
+	established := map[string]float64{}
+
+	for _, arc := range arcHistory {
+		if flowP90, ok := arc.EstablishedFlowP90(); ok && flowP90 > 0 {
+			established[arc.RouteID] = flowP90
+		}
+	}
+
+	if err := c.baselines.FreezeFlowP90s(ctx, tenantPublicID, eventID, established); err != nil {
+		return nil, fmt.Errorf("freeze route flow p90: %w", err)
+	}
+
+	flowP90s, err := c.baselines.ListFlowP90s(ctx, eventID)
+	if err != nil {
+		return nil, fmt.Errorf("list route flow p90: %w", err)
+	}
+
+	return flowP90s, nil
 }
 
 func (c *ObservationCycle) availableHistory(ctx context.Context, eventID string, now time.Time) (time.Duration, error) {

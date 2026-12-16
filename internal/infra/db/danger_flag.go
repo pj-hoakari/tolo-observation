@@ -103,3 +103,19 @@ func (r *PostgresDangerFlagRepository) Lower(
 
 	return nil
 }
+
+func (r *PostgresDangerFlagRepository) DiscardRouteRecordings(
+	ctx context.Context,
+	tenantPublicID, eventID, routeID string,
+	raisedUntil time.Time,
+) error {
+	if _, err := Executor(ctx, r.db).ExecContext(ctx, `
+		UPDATE danger_flags
+		SET recorded_capacity = NULL
+		WHERE event_id = $1 AND route_id = $2 AND tenant_public_id = $3 AND raised_at <= $4`,
+		eventID, routeID, tenantPublicID, raisedUntil); err != nil {
+		return fmt.Errorf("discard danger flag recordings: %w", err)
+	}
+
+	return nil
+}

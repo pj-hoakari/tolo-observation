@@ -57,11 +57,12 @@ func (c *GraphSupplyClient) CurrentGraph(ctx context.Context, eventID string) (d
 
 	for _, route := range res.GetRoutes() {
 		graph.Routes = append(graph.Routes, domain.Route{
-			ID:           route.GetRouteId(),
-			FromPointID:  route.GetFromPointId(),
-			ToPointID:    route.GetToPointId(),
-			OneWay:       route.GetDirection() == kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_ONE_WAY,
-			CapacityHint: route.CapacityHint,
+			ID:                  route.GetRouteId(),
+			FromPointID:         route.GetFromPointId(),
+			ToPointID:           route.GetToPointId(),
+			OneWay:              route.GetDirection() == kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_ONE_WAY,
+			DirectionChangeable: route.GetDirectionChangeable(),
+			CapacityHint:        route.CapacityHint,
 		})
 	}
 

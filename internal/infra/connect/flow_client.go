@@ -24,7 +24,6 @@ var storedProtoJSON = protojson.UnmarshalOptions{DiscardUnknown: true}
 
 const (
 	flowRequestSchemaVersion = "request/1"
-	minArcHistorySpan        = 4 * time.Hour
 )
 
 // FlowControlConfig carries the resolved values this service sends to Flow
@@ -132,7 +131,7 @@ func newOptimizeRequest(input application.OptimizeInput, config FlowControlConfi
 		}
 	}
 
-	graph, nodes, edges := flowGraph(input.Graph, input.RouteDirections, input.DangerFlags, resolution)
+	graph, nodes, edges := flowGraph(input.Graph, input.RouteDirections, input.DangerFlags, input.RouteCapacities, resolution)
 
 	return &flowv1.OptimizeRequest{
 		RequestId:     proto.String(rand.Text()),
@@ -169,6 +168,7 @@ func flowGraph(
 	graph domain.Graph,
 	directions map[string]domain.RouteDirection,
 	dangerFlags map[domain.GraphAnchor]domain.DangerFlag,
+	capacities map[string]domain.RouteCapacity,
 	resolution func(domain.GraphAnchor) *int32,
 ) (*flowv1.Graph, map[string]bool, map[string]bool) {
 	nodes := make([]*flowv1.Node, 0, len(graph.Points))
@@ -206,6 +206,11 @@ func flowGraph(
 			current = flowv1.CurrentDirection_CURRENT_DIRECTION_B_TO_A
 		}
 
+		var capacityHint *float64
+		if !route.OneWay && route.DirectionChangeable {
+			capacityHint = capacities[route.ID].Value
+		}
+
 		danger, raised := dangerFlags[domain.GraphAnchor{PointID: "", RouteID: route.ID}]
 		edgeIDs[route.ID] = true
 		edges = append(edges, &flowv1.Edge{
@@ -220,7 +225,7 @@ func flowGraph(
 			TimeResolutionS:     resolution(domain.GraphAnchor{PointID: "", RouteID: route.ID}),
 			DangerFlag:          proto.Bool(raised),
 			DangerFlowCapacity:  danger.RecordedCapacity,
-			CapacityHint:        route.CapacityHint,
+			CapacityHint:        capacityHint,
 		})
 	}
 
@@ -439,12 +444,12 @@ func flowHistoryDigest(
 			FreeFlowDwellMin:   nil,
 		}
 
-		if arc.FlowDwell.Span >= minArcHistorySpan {
-			stat.FlowP90 = proto.Float64(arc.FlowDwell.FlowP90)
+		if flowP90, ok := arc.EstablishedFlowP90(); ok {
+			stat.FlowP90 = proto.Float64(flowP90)
 			stat.FreeFlowDwellMin = arc.FlowDwell.FreeFlowDwellMin
 		}
 
-		if span >= minArcHistorySpan {
+		if span >= domain.MinArcHistorySpan {
 			stat.P90Stagnation = proto.Float64(arc.P90Stagnation)
 			stat.BaselineStagnation = proto.Float64(arc.MeanStagnation)
 

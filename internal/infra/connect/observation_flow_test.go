@@ -149,6 +149,7 @@ func newObservationFlowWithCycles(
 	settings := dbinfra.NewPostgresObservationSettingsRepository(testDB)
 	routeDirections := dbinfra.NewPostgresRouteDirectionRepository(testDB)
 	dangerFlags := dbinfra.NewPostgresDangerFlagRepository(testDB)
+	routeFlowBaselines := dbinfra.NewPostgresRouteFlowBaselineRepository(testDB)
 	graph, graphURL := startGraphStub(t)
 	flow, flowURL := startFlowStub(t)
 	operation, operationURL := startOperationStub(t)
@@ -170,6 +171,7 @@ func newObservationFlowWithCycles(
 		settings,
 		routeDirections,
 		dangerFlags,
+		routeFlowBaselines,
 		guestStatusRepository,
 		pubsub.NewGuestStatusPublisher(guestStatuses),
 		application.ObservationCycleConfig{
