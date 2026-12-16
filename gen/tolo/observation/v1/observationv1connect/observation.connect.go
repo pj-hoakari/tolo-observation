@@ -73,6 +73,9 @@ const (
 	// ManualInterventionServiceCorrectQueueProcedure is the procedure name of the
 	// ManualInterventionService's CorrectQueue RPC.
 	ManualInterventionServiceCorrectQueueProcedure = "/tolo.observation.v1.ManualInterventionService/CorrectQueue"
+	// ManualInterventionServiceSetRouteDirectionProcedure is the procedure name of the
+	// ManualInterventionService's SetRouteDirection RPC.
+	ManualInterventionServiceSetRouteDirectionProcedure = "/tolo.observation.v1.ManualInterventionService/SetRouteDirection"
 	// StatusQueryServiceGetGuestSnapshotProcedure is the procedure name of the StatusQueryService's
 	// GetGuestSnapshot RPC.
 	StatusQueryServiceGetGuestSnapshotProcedure = "/tolo.observation.v1.StatusQueryService/GetGuestSnapshot"
@@ -469,6 +472,13 @@ var (
 			Procedure:  ManualInterventionServiceCorrectQueueProcedure,
 		}
 	})
+	manualInterventionServiceSetRouteDirectionSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tolo_observation_v1_observation_proto.Services().ByName("ManualInterventionService").Methods().ByName("SetRouteDirection"),
+			Procedure:  ManualInterventionServiceSetRouteDirectionProcedure,
+		}
+	})
 )
 
 // ManualInterventionServiceClient is a client for the tolo.observation.v1.ManualInterventionService
@@ -479,6 +489,7 @@ type ManualInterventionServiceClient interface {
 	RegisterScheduleEvent(context.Context, *v1.RegisterScheduleEventRequest) (*v1.RegisterScheduleEventResponse, error)
 	ReportCongestion(context.Context, *v1.ReportCongestionRequest) (*v1.ReportCongestionResponse, error)
 	CorrectQueue(context.Context, *v1.CorrectQueueRequest) (*v1.CorrectQueueResponse, error)
+	SetRouteDirection(context.Context, *v1.SetRouteDirectionRequest) (*v1.SetRouteDirectionResponse, error)
 }
 
 // NewManualInterventionServiceClient constructs a client for the
@@ -496,6 +507,7 @@ type ManualInterventionServiceHandler interface {
 	RegisterScheduleEvent(context.Context, *v1.RegisterScheduleEventRequest) (*v1.RegisterScheduleEventResponse, error)
 	ReportCongestion(context.Context, *v1.ReportCongestionRequest) (*v1.ReportCongestionResponse, error)
 	CorrectQueue(context.Context, *v1.CorrectQueueRequest) (*v1.CorrectQueueResponse, error)
+	SetRouteDirection(context.Context, *v1.SetRouteDirectionRequest) (*v1.SetRouteDirectionResponse, error)
 }
 
 // RegisterManualInterventionServiceHandler registers svc as the
@@ -508,6 +520,7 @@ func RegisterManualInterventionServiceHandler(server *connect.Server, svc Manual
 		connect.Method{Spec: manualInterventionServiceRegisterScheduleEventSpec(), Handler: adapter.registerScheduleEvent},
 		connect.Method{Spec: manualInterventionServiceReportCongestionSpec(), Handler: adapter.reportCongestion},
 		connect.Method{Spec: manualInterventionServiceCorrectQueueSpec(), Handler: adapter.correctQueue},
+		connect.Method{Spec: manualInterventionServiceSetRouteDirectionSpec(), Handler: adapter.setRouteDirection},
 	)
 }
 
@@ -532,6 +545,10 @@ func (UnimplementedManualInterventionServiceHandler) ReportCongestion(context.Co
 
 func (UnimplementedManualInterventionServiceHandler) CorrectQueue(context.Context, *v1.CorrectQueueRequest) (*v1.CorrectQueueResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.observation.v1.ManualInterventionService.CorrectQueue is not implemented")
+}
+
+func (UnimplementedManualInterventionServiceHandler) SetRouteDirection(context.Context, *v1.SetRouteDirectionRequest) (*v1.SetRouteDirectionResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tolo.observation.v1.ManualInterventionService.SetRouteDirection is not implemented")
 }
 
 type manualInterventionServiceClient struct {
@@ -573,6 +590,14 @@ func (c *manualInterventionServiceClient) ReportCongestion(ctx context.Context, 
 func (c *manualInterventionServiceClient) CorrectQueue(ctx context.Context, req *v1.CorrectQueueRequest) (*v1.CorrectQueueResponse, error) {
 	var res v1.CorrectQueueResponse
 	if err := c.client.CallUnary(ctx, manualInterventionServiceCorrectQueueSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *manualInterventionServiceClient) SetRouteDirection(ctx context.Context, req *v1.SetRouteDirectionRequest) (*v1.SetRouteDirectionResponse, error) {
+	var res v1.SetRouteDirectionResponse
+	if err := c.client.CallUnary(ctx, manualInterventionServiceSetRouteDirectionSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -636,6 +661,18 @@ func (h manualInterventionServiceHandler) correctQueue(ctx context.Context, _ co
 		return err
 	}
 	res, err := h.svc.CorrectQueue(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h manualInterventionServiceHandler) setRouteDirection(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetRouteDirectionRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetRouteDirection(ctx, &req)
 	if err != nil {
 		return err
 	}

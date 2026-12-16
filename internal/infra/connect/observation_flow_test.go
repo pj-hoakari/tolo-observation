@@ -105,6 +105,7 @@ type observationFlow struct {
 	measurements  observationv1connect.MeasurementIngestServiceClient
 	statusQueries observationv1connect.StatusQueryServiceClient
 	settings      observationv1connect.ObservationSettingsServiceClient
+	interventions observationv1connect.ManualInterventionServiceClient
 	graph         *graphStub
 	flow          *flowStub
 	operation     *operationStub
@@ -184,6 +185,7 @@ func newObservationFlowWithCycles(
 		application.NewMeasurementIngestService(devices, measurements, graphs, cycles(cycle)),
 		application.NewStatusQueryService(snapshots, guestStatusRepository),
 		application.NewObservationSettingsService(settings),
+		application.NewRouteDirectionService(graphs, dbinfra.NewPostgresRouteDirectionRepository(testDB)),
 	)
 	if err != nil {
 		t.Fatalf("RoutesWithVerifier() error = %v", err)
@@ -201,6 +203,7 @@ func newObservationFlowWithCycles(
 		measurements:  observationv1connect.NewMeasurementIngestServiceClient(connectrpc.NewClient(connecthttp.NewTransport(httpServer.Client(), httpServer.URL))),
 		statusQueries: observationv1connect.NewStatusQueryServiceClient(connectrpc.NewClient(connecthttp.NewTransport(httpServer.Client(), httpServer.URL))),
 		settings:      observationv1connect.NewObservationSettingsServiceClient(connectrpc.NewClient(connecthttp.NewTransport(httpServer.Client(), httpServer.URL))),
+		interventions: observationv1connect.NewManualInterventionServiceClient(connectrpc.NewClient(connecthttp.NewTransport(httpServer.Client(), httpServer.URL))),
 		graph:         graph,
 		flow:          flow,
 		operation:     operation,

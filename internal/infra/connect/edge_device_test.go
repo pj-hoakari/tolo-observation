@@ -544,6 +544,7 @@ func TestReportMeasurementsRejectsACameraEdgeDevice(t *testing.T) {
 		&fakeMeasurementIngestUseCases{err: fmt.Errorf("camera edge device: %w", domain.ErrEdgeDeviceCameraUnsupported)},
 		nil,
 		nil,
+		nil,
 	)
 	if err != nil {
 		t.Fatalf("RoutesWithVerifier() error = %v", err)

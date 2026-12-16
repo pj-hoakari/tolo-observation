@@ -105,6 +105,13 @@ service ManualInterventionService {
       token_uses: "event_access"
     };
   }
+  rpc SetRouteDirection(SetRouteDirectionRequest) returns (SetRouteDirectionResponse) {
+    option (authz.v1.auth_policy) = {
+      level: AUTH_LEVEL_AUTHENTICATED
+      required_scopes: "events.operate"
+      token_uses: "event_access"
+    };
+  }
 }
 
 service StatusQueryService {
@@ -327,6 +334,21 @@ message CorrectQueueRequest {
 
 message CorrectQueueResponse {}
 
+message SetRouteDirectionRequest {
+  string event_id = 1;
+  string route_id = 2;
+  RouteDirection direction = 3;
+}
+
+message SetRouteDirectionResponse {}
+
+enum RouteDirection {
+  ROUTE_DIRECTION_UNSPECIFIED = 0;
+  ROUTE_DIRECTION_BOTH_WAYS = 1;
+  ROUTE_DIRECTION_FROM_TO = 2;
+  ROUTE_DIRECTION_TO_FROM = 3;
+}
+
 message GetGuestSnapshotRequest {
   string event_id = 1;
 }
@@ -493,6 +515,7 @@ enum FlowTriggerEvidenceSource {
   reserved "FLOW_TRIGGER_EVIDENCE_SOURCE_QUEUE_SCORE";
   FLOW_TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY = 6;
   FLOW_TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED = 7;
+  FLOW_TRIGGER_EVIDENCE_SOURCE_ONE_WAY_REVIEW = 8;
 }
 
 enum FlowFallbackKind {
