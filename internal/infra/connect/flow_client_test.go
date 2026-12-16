@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
 	"github.com/pj-hoakari/tolo-observation/internal/application"
 	"github.com/pj-hoakari/tolo-observation/internal/domain"
 )
@@ -216,6 +217,63 @@ func TestNewOptimizeRequestSendsMeasurementWindowsLongerThanTheCycleAsTheResolut
 	if !maps.Equal(got, want) {
 		t.Errorf("time_resolution_s = %v, want %v, never shorter than the 60s cycle that spaces the samples flow-control sees",
 			got, want)
+	}
+}
+
+func TestFlowGraphSendsTheAdoptedDirectionOfTwoWayRoutes(t *testing.T) {
+	cases := []struct {
+		name           string
+		oneWay         bool
+		directions     map[string]domain.RouteDirection
+		wantConstraint flowv1.DirectionConstraint
+		wantCurrent    flowv1.CurrentDirection
+	}{
+		{
+			name:           "two-way route without a stored direction",
+			directions:     nil,
+			wantConstraint: flowv1.DirectionConstraint_DIRECTION_CONSTRAINT_BIDIRECTIONAL_PRIOR,
+			wantCurrent:    flowv1.CurrentDirection_CURRENT_DIRECTION_BIDIRECTIONAL,
+		},
+		{
+			name:           "two-way route adopted from-to",
+			directions:     map[string]domain.RouteDirection{"r1": domain.RouteDirectionFromTo},
+			wantConstraint: flowv1.DirectionConstraint_DIRECTION_CONSTRAINT_BIDIRECTIONAL_PRIOR,
+			wantCurrent:    flowv1.CurrentDirection_CURRENT_DIRECTION_A_TO_B,
+		},
+		{
+			name:           "two-way route adopted to-from",
+			directions:     map[string]domain.RouteDirection{"r1": domain.RouteDirectionToFrom},
+			wantConstraint: flowv1.DirectionConstraint_DIRECTION_CONSTRAINT_BIDIRECTIONAL_PRIOR,
+			wantCurrent:    flowv1.CurrentDirection_CURRENT_DIRECTION_B_TO_A,
+		},
+		{
+			name:           "two-way route with a direction stored for another route",
+			directions:     map[string]domain.RouteDirection{"r-removed": domain.RouteDirectionToFrom},
+			wantConstraint: flowv1.DirectionConstraint_DIRECTION_CONSTRAINT_BIDIRECTIONAL_PRIOR,
+			wantCurrent:    flowv1.CurrentDirection_CURRENT_DIRECTION_BIDIRECTIONAL,
+		},
+		{
+			name:           "authored one-way route ignores a stored direction",
+			oneWay:         true,
+			directions:     map[string]domain.RouteDirection{"r1": domain.RouteDirectionToFrom},
+			wantConstraint: flowv1.DirectionConstraint_DIRECTION_CONSTRAINT_ONEWAY_A_TO_B_PRIOR,
+			wantCurrent:    flowv1.CurrentDirection_CURRENT_DIRECTION_A_TO_B,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			graph, _, _ := flowGraph(domain.Graph{
+				Points: []domain.Point{{ID: "p1"}, {ID: "p2"}},
+				Routes: []domain.Route{{ID: "r1", FromPointID: "p1", ToPointID: "p2", OneWay: tc.oneWay}},
+			}, tc.directions, func(domain.GraphAnchor) *int32 { return nil })
+
+			edge := graph.GetEdges()[0]
+			if edge.GetDirectionConstraint() != tc.wantConstraint || edge.GetCurrentDirection() != tc.wantCurrent {
+				t.Errorf("edge = %v/%v, want %v/%v",
+					edge.GetDirectionConstraint(), edge.GetCurrentDirection(), tc.wantConstraint, tc.wantCurrent)
+			}
+		})
 	}
 }
 

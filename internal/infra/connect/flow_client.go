@@ -132,7 +132,7 @@ func newOptimizeRequest(input application.OptimizeInput, config FlowControlConfi
 		}
 	}
 
-	graph, nodes, edges := flowGraph(input.Graph, resolution)
+	graph, nodes, edges := flowGraph(input.Graph, input.RouteDirections, resolution)
 
 	return &flowv1.OptimizeRequest{
 		RequestId:     proto.String(rand.Text()),
@@ -165,7 +165,11 @@ func flowEventTerm(eventType domain.EventType) flowv1.EventTerm {
 	return flowv1.EventTerm_EVENT_TERM_SHORT
 }
 
-func flowGraph(graph domain.Graph, resolution func(domain.GraphAnchor) *int32) (*flowv1.Graph, map[string]bool, map[string]bool) {
+func flowGraph(
+	graph domain.Graph,
+	directions map[string]domain.RouteDirection,
+	resolution func(domain.GraphAnchor) *int32,
+) (*flowv1.Graph, map[string]bool, map[string]bool) {
 	nodes := make([]*flowv1.Node, 0, len(graph.Points))
 	nodeIDs := make(map[string]bool, len(graph.Points))
 
@@ -190,9 +194,14 @@ func flowGraph(graph domain.Graph, resolution func(domain.GraphAnchor) *int32) (
 		constraint := flowv1.DirectionConstraint_DIRECTION_CONSTRAINT_BIDIRECTIONAL_PRIOR
 		current := flowv1.CurrentDirection_CURRENT_DIRECTION_BIDIRECTIONAL
 
-		if route.OneWay {
+		switch {
+		case route.OneWay:
 			constraint = flowv1.DirectionConstraint_DIRECTION_CONSTRAINT_ONEWAY_A_TO_B_PRIOR
 			current = flowv1.CurrentDirection_CURRENT_DIRECTION_A_TO_B
+		case directions[route.ID] == domain.RouteDirectionFromTo:
+			current = flowv1.CurrentDirection_CURRENT_DIRECTION_A_TO_B
+		case directions[route.ID] == domain.RouteDirectionToFrom:
+			current = flowv1.CurrentDirection_CURRENT_DIRECTION_B_TO_A
 		}
 
 		edgeIDs[route.ID] = true

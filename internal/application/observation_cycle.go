@@ -24,6 +24,7 @@ type OptimizeInput struct {
 	TenantPublicID   string
 	EventType        domain.EventType
 	Graph            domain.Graph
+	RouteDirections  map[string]domain.RouteDirection
 	Snapshot         domain.Snapshot
 	Gaps             domain.Gaps
 	SensorSetChanges []domain.SensorSet
@@ -67,6 +68,7 @@ type ObservationCycle struct {
 	measurements repository.MeasurementRepository
 	snapshots    repository.SnapshotRepository
 	settings     repository.ObservationSettingsRepository
+	directions   repository.RouteDirectionRepository
 	guests       repository.GuestStatusRepository
 	guestPublish GuestStatusPublisher
 	config       ObservationCycleConfig
@@ -81,6 +83,7 @@ func NewObservationCycle(
 	measurements repository.MeasurementRepository,
 	snapshots repository.SnapshotRepository,
 	settings repository.ObservationSettingsRepository,
+	directions repository.RouteDirectionRepository,
 	guests repository.GuestStatusRepository,
 	guestPublish GuestStatusPublisher,
 	config ObservationCycleConfig,
@@ -98,6 +101,7 @@ func NewObservationCycle(
 		measurements: measurements,
 		snapshots:    snapshots,
 		settings:     settings,
+		directions:   directions,
 		guests:       guests,
 		guestPublish: guestPublish,
 		config:       config,
@@ -156,6 +160,11 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		return err
 	}
 
+	directions, err := c.directions.ListByEvent(ctx, eventID)
+	if err != nil {
+		return fmt.Errorf("list route directions: %w", err)
+	}
+
 	history, err := c.snapshots.ListSnapshotsEndingAfter(ctx, eventID, windowEnd.Add(-historyWindow))
 	if err != nil {
 		return fmt.Errorf("list history snapshots: %w", err)
@@ -205,6 +214,7 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		TenantPublicID:   tenantPublicID,
 		EventType:        settings.EventType,
 		Graph:            graph,
+		RouteDirections:  directions,
 		Snapshot:         snapshot,
 		Gaps:             gaps,
 		SensorSetChanges: domain.SensorSetsChangedAfter(sensorSets, previousCycle),

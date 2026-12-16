@@ -168,6 +168,7 @@ func run() error {
 	snapshots := dbinfra.NewPostgresSnapshotRepository(db)
 	observationSettings := dbinfra.NewPostgresObservationSettingsRepository(db)
 	guestStatuses := dbinfra.NewPostgresGuestStatusRepository(db)
+	routeDirections := dbinfra.NewPostgresRouteDirectionRepository(db)
 
 	graphs := connectinfra.NewGraphSupplyClient(http.DefaultClient, graphAuthoringURL)
 
@@ -180,6 +181,7 @@ func run() error {
 		measurementRepository,
 		snapshots,
 		observationSettings,
+		routeDirections,
 		guestStatuses,
 		pubsubinfra.NewGuestStatusPublisher(publisher),
 		application.ObservationCycleConfig{
@@ -203,6 +205,7 @@ func run() error {
 		measurements,
 		application.NewStatusQueryService(snapshots, guestStatuses),
 		application.NewObservationSettingsService(observationSettings),
+		application.NewRouteDirectionService(graphs, routeDirections),
 	)
 	if err != nil {
 		return fmt.Errorf("build handler: %w", err)

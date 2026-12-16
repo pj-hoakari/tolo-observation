@@ -36,6 +36,7 @@ type graphStub struct {
 	qrLocations    []*graphv1.QrLocation
 	qrTenantIDs    []string
 	authorizations []string
+	extraRoutes    []*kernelv1.Route
 }
 
 func startGraphStub(t *testing.T) (*graphStub, string) {
@@ -76,6 +77,7 @@ func (s *graphStub) GetCurrentRevision(
 	s.mu.Lock()
 	info, _ := connectrpc.CallInfoForServerContext(ctx)
 	s.authorizations = append(s.authorizations, info.RequestHeader().Get("Authorization"))
+	extraRoutes := slices.Clone(s.extraRoutes)
 	s.mu.Unlock()
 
 	return &kernelv1.Graph{
@@ -88,11 +90,18 @@ func (s *graphStub) GetCurrentRevision(
 			{PointId: "p4", Type: kernelv1.PointType_POINT_TYPE_TRANSIT_ONLY, Boundary: &kernelv1.Boundary{Direction: kernelv1.BoundaryDirection_BOUNDARY_DIRECTION_EXIT, Active: false}},
 			{PointId: "p5", Type: kernelv1.PointType_POINT_TYPE_GOAL, Boundary: &kernelv1.Boundary{Direction: kernelv1.BoundaryDirection_BOUNDARY_DIRECTION_ENTRY_AND_EXIT, Active: true}},
 		},
-		Routes: []*kernelv1.Route{
+		Routes: append([]*kernelv1.Route{
 			{RouteId: "r1", FromPointId: "p1", ToPointId: "p2", Direction: kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_BOTH_WAYS},
 			{RouteId: "r2", FromPointId: "p2", ToPointId: "p3", Direction: kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_BOTH_WAYS},
-		},
+		}, extraRoutes...),
 	}, nil
+}
+
+func (s *graphStub) addRoute(route *kernelv1.Route) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.extraRoutes = append(s.extraRoutes, route)
 }
 
 func (s *graphStub) GetObservationPointMappings(

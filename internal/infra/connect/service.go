@@ -333,11 +333,44 @@ func newProtoObservationPoint(point domain.ObservationPoint) *observationv1.Obse
 
 type ManualInterventionService struct {
 	observationv1connect.UnimplementedManualInterventionServiceHandler
+
+	routeDirections application.RouteDirectionUseCases
 }
 
-func NewManualInterventionService() *ManualInterventionService {
+func NewManualInterventionService(routeDirections application.RouteDirectionUseCases) *ManualInterventionService {
 	return &ManualInterventionService{
 		UnimplementedManualInterventionServiceHandler: observationv1connect.UnimplementedManualInterventionServiceHandler{},
+		routeDirections: routeDirections,
+	}
+}
+
+func (s *ManualInterventionService) SetRouteDirection(
+	ctx context.Context,
+	req *observationv1.SetRouteDirectionRequest,
+) (*observationv1.SetRouteDirectionResponse, error) {
+	if err := s.routeDirections.SetRouteDirection(ctx, application.SetRouteDirectionInput{
+		EventID:   req.GetEventId(),
+		RouteID:   req.GetRouteId(),
+		Direction: domainRouteDirection(req.GetDirection()),
+	}); err != nil {
+		return nil, clientError(ctx, err)
+	}
+
+	return &observationv1.SetRouteDirectionResponse{}, nil
+}
+
+func domainRouteDirection(direction observationv1.RouteDirection) domain.RouteDirection {
+	switch direction {
+	case observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS:
+		return domain.RouteDirectionBothWays
+	case observationv1.RouteDirection_ROUTE_DIRECTION_FROM_TO:
+		return domain.RouteDirectionFromTo
+	case observationv1.RouteDirection_ROUTE_DIRECTION_TO_FROM:
+		return domain.RouteDirectionToFrom
+	case observationv1.RouteDirection_ROUTE_DIRECTION_UNSPECIFIED:
+		return domain.RouteDirectionUnspecified
+	default:
+		return domain.RouteDirectionUnspecified
 	}
 }
 
