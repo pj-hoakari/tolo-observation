@@ -133,6 +133,10 @@ func operationFlowProposals(result *flowv1.OptimizationResult) (*operationv1.Flo
 	}
 
 	for _, proposal := range result.GetRestrictionProposal() {
+		if !actionableRestriction(proposal) {
+			continue
+		}
+
 		proposals.RestrictionProposals = append(proposals.RestrictionProposals, &operationv1.RestrictionProposal{
 			RouteId:    proposal.GetEdgeId(),
 			Action:     operationRestrictionActions[proposal.GetAction()],

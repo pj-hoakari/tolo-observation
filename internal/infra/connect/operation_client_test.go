@@ -95,7 +95,7 @@ func TestOperationFlowProposals(t *testing.T) {
 			},
 		},
 		{
-			name: "restriction proposals",
+			name: "restriction proposals keep CLOSE and LIMIT below the observed flow",
 			result: &flowv1.OptimizationResult{
 				RestrictionProposal: []*flowv1.RestrictionProposal{
 					{
@@ -122,6 +122,14 @@ func TestOperationFlowProposals(t *testing.T) {
 						EdgeId: "r6", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_CLOSE,
 						Reason: flowv1.RestrictionReason(99), Confidence: 0.4,
 					},
+					{
+						EdgeId: "r7", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitValue: proto.Float64(60), LimitRatio: proto.Float64(1),
+						Reason: flowv1.RestrictionReason_RESTRICTION_REASON_RESIDUAL_TAU, Confidence: 0.9,
+					},
+					{
+						EdgeId: "r8", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitValue: proto.Float64(30),
+						Reason: flowv1.RestrictionReason_RESTRICTION_REASON_RESIDUAL_TAU, Confidence: 0.5,
+					},
 				},
 			},
 			want: &operationv1.FlowProposals{
@@ -133,14 +141,6 @@ func TestOperationFlowProposals(t *testing.T) {
 					{
 						RouteId: "r2", Action: operationv1.RestrictionAction_RESTRICTION_ACTION_CLOSE,
 						Reason: operationv1.RestrictionReason_RESTRICTION_REASON_DANGER_UPSTREAM, Confidence: 0.8,
-					},
-					{
-						RouteId: "r3", Action: operationv1.RestrictionAction_RESTRICTION_ACTION_RESUME,
-						Reason: operationv1.RestrictionReason_RESTRICTION_REASON_UNDRAINABLE_STAGNATION, Confidence: 0.7,
-					},
-					{
-						RouteId: "r4", Action: operationv1.RestrictionAction_RESTRICTION_ACTION_UNSPECIFIED,
-						Reason: operationv1.RestrictionReason_RESTRICTION_REASON_PUNCTURE, Confidence: 0.6,
 					},
 					{
 						RouteId: "r5", Action: operationv1.RestrictionAction_RESTRICTION_ACTION_CLOSE,
@@ -205,6 +205,15 @@ func TestOperationFlowProposalsReportsAResultWithoutProposals(t *testing.T) {
 
 	if _, ok := operationFlowProposals(result); ok {
 		t.Error("operationFlowProposals() reported proposals for a result that has only solved_at and objective values")
+	}
+
+	result.RestrictionProposal = []*flowv1.RestrictionProposal{
+		{EdgeId: "r1", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_RESUME, Confidence: 0.9},
+		{EdgeId: "r2", Action: flowv1.RestrictionAction_RESTRICTION_ACTION_LIMIT, LimitRatio: proto.Float64(1.2), Confidence: 0.9},
+	}
+
+	if proposals, ok := operationFlowProposals(result); ok {
+		t.Errorf("operationFlowProposals() = %v, want nothing to deliver when every restriction proposal is filtered out", proposals)
 	}
 }
 

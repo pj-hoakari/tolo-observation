@@ -13,6 +13,7 @@ import (
 
 	kernelv1 "github.com/pj-hoakari/tolo-kernel-proto/gen/tolo/kernel/v1"
 	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
+	operationv1 "github.com/pj-hoakari/tolo-operation/gen/tolo/operation/v1"
 	observationv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/observation/v1"
 	"github.com/pj-hoakari/tolo-observation/internal/domain"
 	dbinfra "github.com/pj-hoakari/tolo-observation/internal/infra/db"
@@ -322,6 +323,23 @@ func TestEventOverviewShowsRouteRestrictionsAndOnlyActionableRestrictionProposal
 		}) {
 			t.Errorf("%s restriction proposals = %v, want only CLOSE and LIMIT below the observed flow in the graph %v", name, got, want)
 		}
+	}
+
+	calls := flow.operation.received("RequestProposalDelivery")
+	if len(calls) != 1 {
+		t.Fatalf("RequestProposalDelivery received %d calls, want 1", len(calls))
+	}
+
+	delivery, _ := calls[0].request.(*operationv1.RequestProposalDeliveryRequest)
+
+	var delivered []string
+	for _, proposal := range delivery.GetFlowProposals().GetRestrictionProposals() {
+		delivered = append(delivered, proposal.GetAction().String()+" "+proposal.GetRouteId())
+	}
+
+	wantDelivered := []string{"RESTRICTION_ACTION_CLOSE r1", "RESTRICTION_ACTION_LIMIT r2", "RESTRICTION_ACTION_CLOSE r-gone"}
+	if !slices.Equal(delivered, wantDelivered) {
+		t.Errorf("restriction proposals delivered to Operation = %v, want %v filtered as in the overview", delivered, wantDelivered)
 	}
 
 	restrictions := storedRouteRestrictions(t, eventID)
