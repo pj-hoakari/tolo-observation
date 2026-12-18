@@ -13,7 +13,7 @@ tool (
 
 require (
 	connectrpc.com/connect/v2 v2.2.0
-	connectrpc.com/otelconnect v0.12.0
+	connectrpc.com/otelconnect v0.12.1
 	github.com/ThreeDotsLabs/watermill v1.5.3
 	github.com/ThreeDotsLabs/watermill-googlecloud/v2 v2.0.1
 	github.com/ThreeDotsLabs/watermill-nats/v2 v2.2.0
