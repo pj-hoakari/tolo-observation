@@ -2336,6 +2336,8 @@ type Edge struct {
 	DangerFlag          *bool                  `protobuf:"varint,10,opt,name=danger_flag,json=dangerFlag,proto3,oneof" json:"danger_flag,omitempty"`
 	CapacityHint        *float64               `protobuf:"fixed64,12,opt,name=capacity_hint,json=capacityHint,proto3,oneof" json:"capacity_hint,omitempty"`
 	DangerFlowCapacity  *float64               `protobuf:"fixed64,13,opt,name=danger_flow_capacity,json=dangerFlowCapacity,proto3,oneof" json:"danger_flow_capacity,omitempty"`
+	// 方向変更可。一方通行化と解除の候補の条件（ADR-0178）。未設定は方向変更可として扱う
+	DirectionChangeable *bool `protobuf:"varint,14,opt,name=direction_changeable,json=directionChangeable,proto3,oneof" json:"direction_changeable,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -2452,6 +2454,13 @@ func (x *Edge) GetDangerFlowCapacity() float64 {
 		return *x.DangerFlowCapacity
 	}
 	return 0
+}
+
+func (x *Edge) GetDirectionChangeable() bool {
+	if x != nil && x.DirectionChangeable != nil {
+		return *x.DirectionChangeable
+	}
+	return false
 }
 
 type Observations struct {
@@ -6974,7 +6983,7 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"\x06active\x18\x02 \x01(\bH\x01R\x06active\x88\x01\x01B\f\n" +
 	"\n" +
 	"_directionB\t\n" +
-	"\a_active\"\xc8\x06\n" +
+	"\a_active\"\x99\a\n" +
 	"\x04Edge\x12\x1c\n" +
 	"\aedge_id\x18\x01 \x01(\tH\x00R\x06edgeId\x88\x01\x01\x12\"\n" +
 	"\n" +
@@ -6992,7 +7001,8 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"dangerFlag\x88\x01\x01\x12(\n" +
 	"\rcapacity_hint\x18\f \x01(\x01H\tR\fcapacityHint\x88\x01\x01\x125\n" +
 	"\x14danger_flow_capacity\x18\r \x01(\x01H\n" +
-	"R\x12dangerFlowCapacity\x88\x01\x01B\n" +
+	"R\x12dangerFlowCapacity\x88\x01\x01\x126\n" +
+	"\x14direction_changeable\x18\x0e \x01(\bH\vR\x13directionChangeable\x88\x01\x01B\n" +
 	"\n" +
 	"\b_edge_idB\r\n" +
 	"\v_endpoint_aB\r\n" +
@@ -7005,7 +7015,8 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"\x12_time_resolution_sB\x0e\n" +
 	"\f_danger_flagB\x10\n" +
 	"\x0e_capacity_hintB\x17\n" +
-	"\x15_danger_flow_capacityJ\x04\b\v\x10\fR\x0fdanger_capacity\"\xd2\x03\n" +
+	"\x15_danger_flow_capacityB\x17\n" +
+	"\x15_direction_changeableJ\x04\b\v\x10\fR\x0fdanger_capacity\"\xd2\x03\n" +
 	"\fObservations\x12;\n" +
 	"\vobserved_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"observedAt\x12&\n" +

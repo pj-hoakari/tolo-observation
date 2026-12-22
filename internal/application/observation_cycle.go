@@ -263,6 +263,11 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		return err
 	}
 
+	queuedThroughputs, err := c.baselines.ListQueuedThroughputs(ctx, eventID)
+	if err != nil {
+		return fmt.Errorf("list route queued throughputs: %w", err)
+	}
+
 	dangerFlags, err := c.dangerFlags.ListByEvent(ctx, eventID)
 	if err != nil {
 		return fmt.Errorf("list danger flags: %w", err)
@@ -287,7 +292,7 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		RouteDirections:             directions,
 		DangerFlags:                 domain.DangerFlagsRaisedAsOf(dangerFlags, windowEnd),
 		DangerToggles:               dangerToggles,
-		RouteCapacities:             domain.ResolveRouteCapacities(graph.Routes, dangerFlags, flowP90s),
+		RouteCapacities:             domain.ResolveRouteCapacities(graph.Routes, dangerFlags, flowP90s, queuedThroughputs),
 		ClosedRoutes:                domain.ClosedRoutes(restrictions),
 		RouteRestrictionChanges:     restrictionChanges,
 		Snapshot:                    snapshot,
@@ -308,6 +313,11 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 
 	if err := c.snapshots.SaveOptimizationOutcome(ctx, eventID, latestSaved, outcome); err != nil {
 		return fmt.Errorf("save optimization outcome: %w", err)
+	}
+
+	queuedSamples := domain.QueuedThroughputSamples(graph.Routes, snapshot, outcome.StagnationWatches, windowEnd)
+	if err := c.baselines.AddQueuedThroughputs(ctx, tenantPublicID, eventID, windowEnd, queuedSamples); err != nil {
+		return fmt.Errorf("add route queued throughputs: %w", err)
 	}
 
 	c.deliverToOperation(ctx, tenantPublicID, eventID, outcome)
@@ -383,7 +393,7 @@ func (c *ObservationCycle) discardRouteCapacities(
 		}
 
 		if err := c.baselines.Discard(ctx, tenantPublicID, eventID, change.Anchor.RouteID); err != nil {
-			return fmt.Errorf("discard route flow p90: %w", err)
+			return fmt.Errorf("discard route flow p90 and queued throughputs: %w", err)
 		}
 	}
 

@@ -92,6 +92,7 @@ func (c *FlowControlClient) Optimize(
 		OptimizationResult: nil,
 		FeedbackValues:     nil,
 		Diagnostics:        nil,
+		StagnationWatches:  stagnationWatches(res.GetUpdatedDetectionState()),
 	}
 
 	if res.OptimizationResult != nil {
@@ -223,10 +224,7 @@ func flowGraph(
 			current = flowv1.CurrentDirection_CURRENT_DIRECTION_B_TO_A
 		}
 
-		var capacityHint *float64
-		if route.TakesCapacityHint() {
-			capacityHint = capacities[route.ID].Value
-		}
+		capacityHint := capacities[route.ID].Value
 
 		danger, raised := dangerFlags[domain.GraphAnchor{PointID: "", RouteID: route.ID}]
 		edgeIDs[route.ID] = true
@@ -243,10 +241,28 @@ func flowGraph(
 			DangerFlag:          proto.Bool(raised),
 			DangerFlowCapacity:  danger.RecordedCapacity,
 			CapacityHint:        capacityHint,
+			DirectionChangeable: proto.Bool(route.DirectionChangeable),
 		})
 	}
 
 	return &flowv1.Graph{Nodes: nodes, Edges: edges}, nodeIDs, edgeIDs
+}
+
+// stagnationWatches は、停滞警戒の条件（(a).1 か (a).2）が成り立っているルートと、警戒が立った時刻を返す（ADR-0178）。
+func stagnationWatches(state *flowv1.DetectionState) map[string]time.Time {
+	watches := map[string]time.Time{}
+
+	for _, watch := range state.GetArcWatchStates() {
+		if !watch.GetPercentileBreached() && !watch.GetDeltaBreached() {
+			continue
+		}
+
+		if since := watch.GetStagnationWatchSince(); since != nil {
+			watches[watch.GetEdgeId()] = since.AsTime()
+		}
+	}
+
+	return watches
 }
 
 func flowNodeKind(pointType domain.PointType) flowv1.NodeKind {

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	kernelv1 "github.com/pj-hoakari/tolo-kernel-proto/gen/tolo/kernel/v1"
 	flowv1 "github.com/pj-hoakari/tolo-observation/gen/tolo/flow/v1"
@@ -35,7 +36,7 @@ func addCapacityRoutes(graph *graphStub) {
 	}
 }
 
-func TestObservationCycleSendsTheResolvedCapacityOfDirectionChangeableRoutes(t *testing.T) {
+func TestObservationCycleSendsTheResolvedCapacityOfEveryRoute(t *testing.T) {
 	flow := newObservationFlow(t)
 	ctx := t.Context()
 	snapshots := dbinfra.NewPostgresSnapshotRepository(testDB)
@@ -113,9 +114,18 @@ func TestObservationCycleSendsTheResolvedCapacityOfDirectionChangeableRoutes(t *
 		"r-entered": "40",
 		"r-danger":  "8",
 		"r-history": fmt.Sprint(2 * frozenP90),
+		"r-fixed":   "40",
+		"r-one-way": "40",
 	}
 	if got := hints(first); !maps.Equal(got, want) {
-		t.Errorf("capacity hints = %v, want %v, none for non-changeable, one-way or unknown routes", got, want)
+		t.Errorf("capacity hints = %v, want %v, none for unknown routes", got, want)
+	}
+
+	for _, edge := range first.GetGraph().GetEdges() {
+		want, checked := map[string]bool{"r-entered": true, "r-fixed": false}[edge.GetEdgeId()]
+		if checked && (edge.DirectionChangeable == nil || edge.GetDirectionChangeable() != want) {
+			t.Errorf("edge %s direction_changeable = %v, want %v", edge.GetEdgeId(), edge.DirectionChangeable, want)
+		}
 	}
 
 	for minutes := 50; minutes >= 5; minutes -= 5 {
@@ -259,10 +269,14 @@ func TestEventOverviewShowsRouteControlsAndTheProposalsOfTheLastOptimizedCycle(t
 		},
 		"r-history": {RouteId: "r-history", DirectionAttribute: both, DirectionChangeable: true, CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS},
 		"r-unknown": {RouteId: "r-unknown", DirectionAttribute: both, DirectionChangeable: true, CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS},
-		"r-fixed":   {RouteId: "r-fixed", DirectionAttribute: both, CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS},
+		"r-fixed": {
+			RouteId: "r-fixed", DirectionAttribute: both, CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS,
+			Capacity: capacity(40, observationv1.RouteCapacitySource_ROUTE_CAPACITY_SOURCE_ENTERED),
+		},
 		"r-one-way": {
 			RouteId: "r-one-way", DirectionAttribute: kernelv1.DirectionAttribute_DIRECTION_ATTRIBUTE_ONE_WAY, DirectionChangeable: true,
 			CurrentDirection: observationv1.RouteDirection_ROUTE_DIRECTION_FROM_TO,
+			Capacity:         capacity(40, observationv1.RouteCapacitySource_ROUTE_CAPACITY_SOURCE_ENTERED),
 		},
 	}
 
@@ -459,5 +473,63 @@ func TestObservationCycleKeepsAFrozenZeroFlowP90WithoutAHistoryCapacity(t *testi
 
 	if got := hint(report(t)); got != nil {
 		t.Errorf("r-history capacity hint after busier windows = %v, want none because the frozen flow_p90 is 0", *got)
+	}
+}
+
+func TestObservationCycleEstimatesTheCapacityOfANonChangeableRouteFromItsQueuedThroughput(t *testing.T) {
+	const eventID = "ca9ac17e00000004"
+
+	flow := newObservationFlow(t)
+	baselines := dbinfra.NewPostgresRouteFlowBaselineRepository(testDB)
+
+	flow.flow.watchStagnation(&flowv1.ArcWatchState{
+		EdgeId:               "r1",
+		PercentileBreached:   true,
+		StagnationWatchSince: timestamppb.New(flow.observedStart.Add(-10 * time.Minute)),
+	})
+
+	report := observeRoute(t, flow, eventID, "r1")
+
+	sentFlow := func(req *flowv1.OptimizeRequest) float64 {
+		total := 0.0
+
+		for _, arc := range req.GetObservations().GetArcFlows() {
+			if arc.GetEdgeId() == "r1" {
+				total += arc.GetFlowRate()
+			}
+		}
+
+		return total
+	}
+
+	hint := func(req *flowv1.OptimizeRequest) *float64 {
+		for _, edge := range req.GetGraph().GetEdges() {
+			if edge.GetEdgeId() == "r1" {
+				return edge.CapacityHint
+			}
+		}
+
+		return nil
+	}
+
+	var flows []float64
+
+	for cycle := range 3 {
+		req := report(t)
+		if got := hint(req); got != nil {
+			t.Fatalf("cycle %d capacity hint = %v, want none before three queued samples", cycle, *got)
+		}
+
+		flows = append(flows, sentFlow(req))
+	}
+
+	got, err := baselines.ListQueuedThroughputs(t.Context(), eventID)
+	if err != nil || !slices.Equal(got["r1"], flows) {
+		t.Fatalf("queued throughputs = %v, %v, want r1 = %v", got, err, flows)
+	}
+
+	sorted := slices.Sorted(slices.Values(flows))
+	if fourth := hint(report(t)); fourth == nil || *fourth != sorted[1] {
+		t.Errorf("capacity hint after three samples = %v, want the median %v", fourth, sorted[1])
 	}
 }

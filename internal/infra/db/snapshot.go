@@ -517,6 +517,7 @@ func (r *PostgresSnapshotRepository) latestOutcome(
 		OptimizationResult: row.OptimizationResult,
 		FeedbackValues:     row.FeedbackValues,
 		Diagnostics:        row.Diagnostics,
+		StagnationWatches:  nil,
 	}, nil
 }
 
