@@ -1321,6 +1321,7 @@ const (
 	FallbackKind_FALLBACK_KIND_GREEDY_NO_IMPROVEMENT   FallbackKind = 12
 	FallbackKind_FALLBACK_KIND_LOCALIZATION_CAPPED     FallbackKind = 13
 	FallbackKind_FALLBACK_KIND_RESTRICTION_PROPOSED    FallbackKind = 14
+	FallbackKind_FALLBACK_KIND_WARMUP_SHORTENED        FallbackKind = 15
 )
 
 // Enum value maps for FallbackKind.
@@ -1341,6 +1342,7 @@ var (
 		12: "FALLBACK_KIND_GREEDY_NO_IMPROVEMENT",
 		13: "FALLBACK_KIND_LOCALIZATION_CAPPED",
 		14: "FALLBACK_KIND_RESTRICTION_PROPOSED",
+		15: "FALLBACK_KIND_WARMUP_SHORTENED",
 	}
 	FallbackKind_value = map[string]int32{
 		"FALLBACK_KIND_UNSPECIFIED":             0,
@@ -1358,6 +1360,7 @@ var (
 		"FALLBACK_KIND_GREEDY_NO_IMPROVEMENT":   12,
 		"FALLBACK_KIND_LOCALIZATION_CAPPED":     13,
 		"FALLBACK_KIND_RESTRICTION_PROPOSED":    14,
+		"FALLBACK_KIND_WARMUP_SHORTENED":        15,
 	}
 )
 
@@ -3535,6 +3538,7 @@ type WarmupState struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TargetKey     string                 `protobuf:"bytes,1,opt,name=target_key,json=targetKey,proto3" json:"target_key,omitempty"`
 	Until         *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=until,proto3" json:"until,omitempty"`
+	Shortened     bool                   `protobuf:"varint,3,opt,name=shortened,proto3" json:"shortened,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3581,6 +3585,13 @@ func (x *WarmupState) GetUntil() *timestamppb.Timestamp {
 		return x.Until
 	}
 	return nil
+}
+
+func (x *WarmupState) GetShortened() bool {
+	if x != nil {
+		return x.Shortened
+	}
+	return false
 }
 
 type RetriggerEntry struct {
@@ -7149,11 +7160,12 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"\x0esurge_breached\x18\x05 \x01(\bR\rsurgeBreached\x12V\n" +
 	"\x17stagnation_last_held_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampH\x01R\x14stagnationLastHeldAt\x88\x01\x01B\x19\n" +
 	"\x17_stagnation_watch_sinceB\x1a\n" +
-	"\x18_stagnation_last_held_atJ\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x16demand_excess_breachedR\x12demand_watch_since\"^\n" +
+	"\x18_stagnation_last_held_atJ\x04\b\x06\x10\aJ\x04\b\a\x10\bR\x16demand_excess_breachedR\x12demand_watch_since\"|\n" +
 	"\vWarmupState\x12\x1d\n" +
 	"\n" +
 	"target_key\x18\x01 \x01(\tR\ttargetKey\x120\n" +
-	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\"\xb9\x01\n" +
+	"\x05until\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05until\x12\x1c\n" +
+	"\tshortened\x18\x03 \x01(\bR\tshortened\"\xb9\x01\n" +
 	"\x0eRetriggerEntry\x12\x17\n" +
 	"\aedge_id\x18\x01 \x01(\tR\x06edgeId\x12\x14\n" +
 	"\x05count\x18\x02 \x01(\x05R\x05count\x12!\n" +
@@ -7693,7 +7705,7 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	"\x1eTRIGGER_EVIDENCE_SOURCE_DANGER\x10\x04\x12+\n" +
 	"'TRIGGER_EVIDENCE_SOURCE_QUEUE_DIVERSITY\x10\x06\x12)\n" +
 	"%TRIGGER_EVIDENCE_SOURCE_QUEUE_EXPIRED\x10\a\x12*\n" +
-	"&TRIGGER_EVIDENCE_SOURCE_ONE_WAY_REVIEW\x10\b\"\x04\b\x05\x10\x05*#TRIGGER_EVIDENCE_SOURCE_QUEUE_SCORE*\xc8\x04\n" +
+	"&TRIGGER_EVIDENCE_SOURCE_ONE_WAY_REVIEW\x10\b\"\x04\b\x05\x10\x05*#TRIGGER_EVIDENCE_SOURCE_QUEUE_SCORE*\xec\x04\n" +
 	"\fFallbackKind\x12\x1d\n" +
 	"\x19FALLBACK_KIND_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cFALLBACK_KIND_REFERENCE_USED\x10\x01\x12\"\n" +
@@ -7710,7 +7722,8 @@ const file_tolo_flow_v1_flow_proto_rawDesc = "" +
 	" FALLBACK_KIND_LP_INFEASIBLE_HELD\x10\v\x12'\n" +
 	"#FALLBACK_KIND_GREEDY_NO_IMPROVEMENT\x10\f\x12%\n" +
 	"!FALLBACK_KIND_LOCALIZATION_CAPPED\x10\r\x12&\n" +
-	"\"FALLBACK_KIND_RESTRICTION_PROPOSED\x10\x0e*\xc9\x01\n" +
+	"\"FALLBACK_KIND_RESTRICTION_PROPOSED\x10\x0e\x12\"\n" +
+	"\x1eFALLBACK_KIND_WARMUP_SHORTENED\x10\x0f*\xc9\x01\n" +
 	"\x10ObservationState\x12!\n" +
 	"\x1dOBSERVATION_STATE_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cOBSERVATION_STATE_UNOBSERVED\x10\x01\x12\x1d\n" +
