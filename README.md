@@ -1,5 +1,9 @@
 # tolo-observation
 
+観測ページの端末などから計測値を受け取って保存し、Flow Control に誘導の最適化を依頼するサービス（`tolo.observation.v1`）  
+エッジ端末と観測点の管理、スタッフによる手動介入も受け付ける  
+仕様は [docs/observation_spec.md](docs/observation_spec.md) にある
+
 ## 開発
 
 ### セットアップ
