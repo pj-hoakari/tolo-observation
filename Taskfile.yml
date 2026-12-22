@@ -8,7 +8,7 @@ vars:
     # compose.yml の postgres サービスを指す既定接続先
     # 環境変数 DATABASE_URL で migrate タスク上書き
     DEFAULT_DATABASE_URL: postgres://{{.POSTGRES_USER}}:{{.POSTGRES_PASSWORD}}@localhost:5432/{{.POSTGRES_DB}}?sslmode=disable
-    FLOW_CONTROL_PROTO: ghcr.io/pj-hoakari/tolo-flow-control-proto:0.21.0@sha256:2bd92ec2e3c7a65d6ceb8efde05fdb274942bccae978a26ef732b79d36fba719
+    FLOW_CONTROL_PROTO: ghcr.io/pj-hoakari/tolo-flow-control-proto:0.21.1@sha256:8b92017fc5fa97ee80e6a6283f544eb76a90db263e6857c4e3498edb3d44d376
     FLOW_CONTROL_PROTO_OUT: .proto-deps/tolo-flow-control
 
 tasks:
