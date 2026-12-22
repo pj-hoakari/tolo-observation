@@ -221,6 +221,7 @@ type flowStub struct {
 	verdict        flowv1.Verdict
 	gate           chan chan struct{}
 	rejectPrevious bool
+	watches        []*flowv1.ArcWatchState
 }
 
 func startFlowStub(t *testing.T) (*flowStub, string) {
@@ -289,6 +290,7 @@ func (s *flowStub) Optimize(
 		Verdict:   verdict.Enum(),
 		UpdatedDetectionState: &flowv1.DetectionState{
 			ConsecutiveSkipCount: int32(len(s.requests)),
+			ArcWatchStates:       s.watches,
 		},
 		OptimizationResult: s.result,
 		FeedbackValues:     s.feedback,
@@ -309,6 +311,13 @@ func (s *flowStub) diagnoseWith(diagnostics *flowv1.Diagnostics) {
 	defer s.mu.Unlock()
 
 	s.diagnostics = diagnostics
+}
+
+func (s *flowStub) watchStagnation(watches ...*flowv1.ArcWatchState) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.watches = watches
 }
 
 func (s *flowStub) judgeAs(verdict flowv1.Verdict, diagnostics *flowv1.Diagnostics) {

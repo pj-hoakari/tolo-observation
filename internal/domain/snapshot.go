@@ -526,4 +526,7 @@ type OptimizationOutcome struct {
 	OptimizationResult []byte
 	FeedbackValues     []byte
 	Diagnostics        []byte
+	// StagnationWatches は、応答の検知状態で停滞警戒（(a).1 か (a).2）が立っているルートと、警戒が立った時刻。
+	// 保存せず、同じサイクルで通過量の標本を取るのに使う（ADR-0178）。
+	StagnationWatches map[string]time.Time
 }

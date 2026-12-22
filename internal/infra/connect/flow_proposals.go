@@ -32,9 +32,10 @@ var (
 		flowv1.RestrictionReason_RESTRICTION_REASON_OVERLOAD:               observationv1.FlowRestrictionReason_FLOW_RESTRICTION_REASON_OVERLOAD,
 	}
 	routeCapacitySources = map[domain.RouteCapacitySource]observationv1.RouteCapacitySource{
-		domain.RouteCapacitySourceEntered:    observationv1.RouteCapacitySource_ROUTE_CAPACITY_SOURCE_ENTERED,
-		domain.RouteCapacitySourceDangerFlag: observationv1.RouteCapacitySource_ROUTE_CAPACITY_SOURCE_DANGER_FLAG,
-		domain.RouteCapacitySourceHistory:    observationv1.RouteCapacitySource_ROUTE_CAPACITY_SOURCE_HISTORY,
+		domain.RouteCapacitySourceEntered:          observationv1.RouteCapacitySource_ROUTE_CAPACITY_SOURCE_ENTERED,
+		domain.RouteCapacitySourceDangerFlag:       observationv1.RouteCapacitySource_ROUTE_CAPACITY_SOURCE_DANGER_FLAG,
+		domain.RouteCapacitySourceHistory:          observationv1.RouteCapacitySource_ROUTE_CAPACITY_SOURCE_HISTORY,
+		domain.RouteCapacitySourceQueuedThroughput: observationv1.RouteCapacitySource_ROUTE_CAPACITY_SOURCE_QUEUED_THROUGHPUT,
 	}
 	protoRouteDirections = map[domain.RouteDirection]observationv1.RouteDirection{
 		domain.RouteDirectionBothWays: observationv1.RouteDirection_ROUTE_DIRECTION_BOTH_WAYS,

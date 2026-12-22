@@ -330,10 +330,11 @@ func (CrowdLevel) EnumDescriptor() ([]byte, []int) {
 type RouteCapacitySource int32
 
 const (
-	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_UNSPECIFIED RouteCapacitySource = 0
-	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_ENTERED     RouteCapacitySource = 1
-	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_DANGER_FLAG RouteCapacitySource = 2
-	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_HISTORY     RouteCapacitySource = 3
+	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_UNSPECIFIED       RouteCapacitySource = 0
+	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_ENTERED           RouteCapacitySource = 1
+	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_DANGER_FLAG       RouteCapacitySource = 2
+	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_HISTORY           RouteCapacitySource = 3
+	RouteCapacitySource_ROUTE_CAPACITY_SOURCE_QUEUED_THROUGHPUT RouteCapacitySource = 4
 )
 
 // Enum value maps for RouteCapacitySource.
@@ -343,12 +344,14 @@ var (
 		1: "ROUTE_CAPACITY_SOURCE_ENTERED",
 		2: "ROUTE_CAPACITY_SOURCE_DANGER_FLAG",
 		3: "ROUTE_CAPACITY_SOURCE_HISTORY",
+		4: "ROUTE_CAPACITY_SOURCE_QUEUED_THROUGHPUT",
 	}
 	RouteCapacitySource_value = map[string]int32{
-		"ROUTE_CAPACITY_SOURCE_UNSPECIFIED": 0,
-		"ROUTE_CAPACITY_SOURCE_ENTERED":     1,
-		"ROUTE_CAPACITY_SOURCE_DANGER_FLAG": 2,
-		"ROUTE_CAPACITY_SOURCE_HISTORY":     3,
+		"ROUTE_CAPACITY_SOURCE_UNSPECIFIED":       0,
+		"ROUTE_CAPACITY_SOURCE_ENTERED":           1,
+		"ROUTE_CAPACITY_SOURCE_DANGER_FLAG":       2,
+		"ROUTE_CAPACITY_SOURCE_HISTORY":           3,
+		"ROUTE_CAPACITY_SOURCE_QUEUED_THROUGHPUT": 4,
 	}
 )
 
@@ -4951,12 +4954,13 @@ const file_tolo_observation_v1_observation_proto_rawDesc = "" +
 	"\x17CROWD_LEVEL_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fCROWD_LEVEL_LOW\x10\x01\x12\x13\n" +
 	"\x0fCROWD_LEVEL_MID\x10\x02\x12\x14\n" +
-	"\x10CROWD_LEVEL_HIGH\x10\x03*\xa9\x01\n" +
+	"\x10CROWD_LEVEL_HIGH\x10\x03*\xd6\x01\n" +
 	"\x13RouteCapacitySource\x12%\n" +
 	"!ROUTE_CAPACITY_SOURCE_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dROUTE_CAPACITY_SOURCE_ENTERED\x10\x01\x12%\n" +
 	"!ROUTE_CAPACITY_SOURCE_DANGER_FLAG\x10\x02\x12!\n" +
-	"\x1dROUTE_CAPACITY_SOURCE_HISTORY\x10\x03*\xba\x01\n" +
+	"\x1dROUTE_CAPACITY_SOURCE_HISTORY\x10\x03\x12+\n" +
+	"'ROUTE_CAPACITY_SOURCE_QUEUED_THROUGHPUT\x10\x04*\xba\x01\n" +
 	"\x13FlowDirectionChange\x12%\n" +
 	"!FLOW_DIRECTION_CHANGE_UNSPECIFIED\x10\x00\x12)\n" +
 	"%FLOW_DIRECTION_CHANGE_CONVERT_ONE_WAY\x10\x01\x12)\n" +

@@ -159,14 +159,19 @@ func (s *StatusQueryService) routeControls(
 		restrictionsByRoute[restriction.RouteID] = restriction
 	}
 
-	capacities := domain.ResolveRouteCapacities(graph.Routes, flags, flowP90s)
+	queuedThroughputs, err := s.baselines.ListQueuedThroughputs(ctx, eventID)
+	if err != nil {
+		return nil, false, fmt.Errorf("list route queued throughputs: %w", err)
+	}
+
+	capacities := domain.ResolveRouteCapacities(graph.Routes, flags, flowP90s, queuedThroughputs)
 	controls := make([]RouteControl, 0, len(graph.Routes))
 
 	for _, route := range graph.Routes {
 		control := RouteControl{
 			Route:       route,
 			Direction:   domain.RouteDirectionBothWays,
-			Capacity:    domain.RouteCapacity{Value: nil, Source: domain.RouteCapacitySourceUnknown},
+			Capacity:    capacities[route.ID],
 			Restriction: nil,
 		}
 
@@ -179,10 +184,6 @@ func (s *StatusQueryService) routeControls(
 			control.Direction = domain.RouteDirectionFromTo
 		case stored:
 			control.Direction = direction
-		}
-
-		if route.TakesCapacityHint() {
-			control.Capacity = capacities[route.ID]
 		}
 
 		controls = append(controls, control)
