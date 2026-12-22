@@ -167,7 +167,7 @@ Compose を使わずにトークンだけが必要なときは、`internal-jwt-h
 ### tolo-kernel-proto と tolo-graph-authoring の proto
 
 `tolo/kernel/v1/kernel.proto` の Go コードは自前で生成せず、`github.com/pj-hoakari/tolo-kernel-proto` の生成コードを使う  
-`task proto:write-kernel` が、go.mod が参照する版の `kernel.proto` を `proto/`（git 管理外）に書き出す  
+`task proto:write-kernel` が、go.mod が参照するバージョンの `kernel.proto` を `proto/`（git 管理外）に書き出す  
 GraphSupply のクライアントには `github.com/pj-hoakari/tolo-graph-authoring` の生成コードを使う  
 同じ proto ファイルを 2 つの Go パッケージが登録すると、両方を読み込むプロセス（Gateway など）が起動時に panic する
 
@@ -244,4 +244,4 @@ oras pull ghcr.io/<owner>/<repo>-proto:latest -o proto
 取得した `.proto` は `buf` や `protoc` の入力としてそのまま利用できる
 
 `tolo/kernel/v1/kernel.proto` はこのアーティファクトに含まれない  
-`kernel.proto` は、go.mod が参照する `github.com/pj-hoakari/tolo-kernel-proto` と同じ版を `ghcr.io/pj-hoakari/tolo-kernel-proto` から取得する
+`kernel.proto` は、go.mod が参照する `github.com/pj-hoakari/tolo-kernel-proto` と同じバージョンを `ghcr.io/pj-hoakari/tolo-kernel-proto` から取得する
