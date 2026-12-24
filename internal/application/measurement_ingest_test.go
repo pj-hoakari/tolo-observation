@@ -21,10 +21,10 @@ const (
 	testMeasurementWindow = 2 * time.Minute
 )
 
-type cycleFunc func(ctx context.Context, tenantPublicID, eventID string) error
+type cycleFunc func(ctx context.Context, tenantPublicID, eventID string, receivedAt time.Time) error
 
-func (f cycleFunc) Run(ctx context.Context, tenantPublicID, eventID string) error {
-	return f(ctx, tenantPublicID, eventID)
+func (f cycleFunc) Run(ctx context.Context, tenantPublicID, eventID string, receivedAt time.Time) error {
+	return f(ctx, tenantPublicID, eventID, receivedAt)
 }
 
 func newIngestService(t *testing.T) (
@@ -34,7 +34,7 @@ func newIngestService(t *testing.T) (
 ) {
 	t.Helper()
 
-	service, devices, measurements := newIngestServiceWithCycle(t, cycleFunc(func(context.Context, string, string) error {
+	service, devices, measurements := newIngestServiceWithCycle(t, cycleFunc(func(context.Context, string, string, time.Time) error {
 		t.Error("observation cycle ran for a rejected report")
 
 		return nil
@@ -85,7 +85,7 @@ func TestReportMeasurementsRecordsUnderTheDevicesTenant(t *testing.T) {
 	var cycled []string
 
 	service, devices, measurements := newIngestServiceWithCycle(t, cycleFunc(
-		func(_ context.Context, tenantPublicID, eventID string) error {
+		func(_ context.Context, tenantPublicID, eventID string, _ time.Time) error {
 			cycled = append(cycled, tenantPublicID, eventID)
 
 			return errors.New("flow control unreachable")
@@ -125,7 +125,7 @@ func TestReportMeasurementsRecordsUnderTheDevicesTenant(t *testing.T) {
 func TestReportMeasurementsCountsOnlyNewlyAcceptedWindowsAndSkipsTheCycleWithoutThem(t *testing.T) {
 	t.Parallel()
 
-	service, devices, measurements := newIngestServiceWithCycle(t, cycleFunc(func(context.Context, string, string) error {
+	service, devices, measurements := newIngestServiceWithCycle(t, cycleFunc(func(context.Context, string, string, time.Time) error {
 		t.Error("observation cycle ran for a report without newly accepted measurements")
 
 		return nil

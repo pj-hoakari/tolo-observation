@@ -29,7 +29,7 @@ func NewCoalescedObservationCycles(cycle ObservationCycleRunner, interval time.D
 	}
 }
 
-func (c *CoalescedObservationCycles) Run(ctx context.Context, tenantPublicID, eventID string) error {
+func (c *CoalescedObservationCycles) Run(ctx context.Context, tenantPublicID, eventID string, receivedAt time.Time) error {
 	c.mu.Lock()
 
 	event, ok := c.events[eventID]
@@ -45,12 +45,12 @@ func (c *CoalescedObservationCycles) Run(ctx context.Context, tenantPublicID, ev
 
 		defer c.finish(event)
 
-		return c.cycle.Run(ctx, tenantPublicID, eventID)
+		return c.cycle.Run(ctx, tenantPublicID, eventID, receivedAt)
 	}
 
 	detached := context.WithoutCancel(ctx)
 	event.pending = func() {
-		if err := c.cycle.Run(detached, tenantPublicID, eventID); err != nil {
+		if err := c.cycle.Run(detached, tenantPublicID, eventID, receivedAt); err != nil {
 			slog.WarnContext(detached, "observation cycle failed", "event_id", eventID, "error", err)
 		}
 	}

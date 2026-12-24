@@ -55,7 +55,7 @@ type GuestStatusPublisher interface {
 }
 
 type ObservationCycleRunner interface {
-	Run(ctx context.Context, tenantPublicID, eventID string) error
+	Run(ctx context.Context, tenantPublicID, eventID string, receivedAt time.Time) error
 }
 
 type ObservationCycleConfig struct {
@@ -63,6 +63,7 @@ type ObservationCycleConfig struct {
 	OptimizeTimeout  time.Duration
 	OperationTimeout time.Duration
 	Now              func() time.Time
+	Metrics          *CycleMetrics
 }
 
 type ObservationCycle struct {
@@ -123,7 +124,7 @@ func NewObservationCycle(
 	}
 }
 
-func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID string) error {
+func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID string, receivedAt time.Time) error {
 	graph, err := c.graphs.CurrentGraph(ctx, eventID)
 	if err != nil {
 		return fmt.Errorf("get current graph: %w", err)
@@ -285,6 +286,8 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 	optimizeCtx, cancel := context.WithTimeout(ctx, c.config.OptimizeTimeout)
 	defer cancel()
 
+	lastDownstreamStart := time.Now()
+
 	outcome, err := c.flow.Optimize(optimizeCtx, OptimizeInput{
 		TenantPublicID:              tenantPublicID,
 		EventType:                   settings.EventType,
@@ -320,7 +323,14 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		return fmt.Errorf("add route queued throughputs: %w", err)
 	}
 
+	if outcome.OptimizationResult != nil || outcome.FeedbackValues != nil {
+		lastDownstreamStart = time.Now()
+	}
+
 	c.deliverToOperation(ctx, tenantPublicID, eventID, outcome)
+
+	downstreamEnd := time.Now()
+	c.config.Metrics.record(ctx, lastDownstreamStart.Sub(receivedAt), downstreamEnd.Sub(receivedAt))
 
 	if err := c.dangerFlags.MarkTogglesSent(ctx, tenantPublicID, eventID, dangerToggles, windowEnd); err != nil {
 		return fmt.Errorf("mark danger flag toggles sent: %w", err)

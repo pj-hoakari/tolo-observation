@@ -93,10 +93,22 @@ Compose は `guest-status` トピックのブローカーとして NATS JetStrea
 | `LOG_LEVEL` | `info` | ログに出力する最小レベル。`debug`／`info`／`warn`（`warning` も同義）／`error`／`critical` を取り、未知の値ならサーバーは起動しない |
 | `GOOGLE_CLOUD_PROJECT` | なし | 設定するとログの `logging.googleapis.com/trace` を `projects/<project>/traces/<trace_id>` 形式にし、Cloud Logging でトレースと相関させる。未設定なら素のトレース ID を出力する |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` / `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` | なし | どちらかを設定したときだけ OTLP/HTTP で span を export する。未設定ならトレーシングは無効 |
-| `OTEL_SERVICE_NAME` | `tolo-observation` | トレースの `service.name` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` / `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | なし | どちらかを設定したときだけ OTLP/HTTP でメトリクスを export する。未設定ならメトリクスは無効 |
+| `OTEL_SERVICE_NAME` | `tolo-observation` | トレースとメトリクスの `service.name` |
 
 ヘッダ・TLS・タイムアウトなどその他の `OTEL_EXPORTER_OTLP_*` は exporter がそのまま解釈する  
 ログは標準出力へ 1 行 1 件の JSON で書き出す
+
+### メトリクス
+
+Optimize が成功し、その結果を保存できた観測サイクルごとに、次の 2 つのヒストグラム（単位は秒）を記録する  
+どちらも計測報告（`ReportMeasurements`）の受信を起点とし、複数の報告をまとめたサイクルでは最後に届いた報告の受信を起点とする  
+それより前に失敗したサイクルは記録しない
+
+| メトリクス | 終点 | 比べる値 |
+| --- | --- | --- |
+| `time_to_last_downstream_start_seconds` | 最後の後段呼び出しの開始。Operation に送るものがあれば Operation、なければ Optimize | 内部 JWT の `exp` までの残り時間 |
+| `cycle_end_to_end_duration_seconds` | 後段呼び出しの完了 | 30 秒の配信 SLO |
 
 ### マイグレーション
 
@@ -117,7 +129,8 @@ task migrate:version
 ### トレースの確認（Jaeger）
 
 監視スタックはオーバーライドファイル `compose.o11y.yml` を重ねたときだけ有効になる  
-Jaeger が起動し、`server` に OTLP エクスポート用の環境変数（`OTEL_EXPORTER_OTLP_ENDPOINT` など）がセットされる
+Jaeger が起動し、`server` にトレースのエクスポート用の環境変数（`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` など）がセットされる  
+Jaeger はメトリクスを受け取らないため、メトリクスは送らない
 
 ```bash
 docker compose -f compose.yml -f compose.o11y.yml up --build

@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"sync"
 	"syscall"
 	"time"
 
@@ -127,7 +128,12 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("setup tracing: %w", err)
 	}
-	defer shutdownTracingWithTimeout(shutdownTracing)
+
+	meterProvider, shutdownMetrics, err := telemetry.SetupMetrics(ctx)
+	if err != nil {
+		return fmt.Errorf("setup metrics: %w", err)
+	}
+	defer shutdownTelemetryWithTimeout(shutdownTracing, shutdownMetrics)
 
 	if telemetry.Enabled() {
 		slog.Info("tracing enabled", "service", telemetry.ServiceName())
@@ -174,6 +180,11 @@ func run() error {
 	routeFlowBaselines := dbinfra.NewPostgresRouteFlowBaselineRepository(db)
 	routeRestrictions := dbinfra.NewPostgresRouteRestrictionRepository(db)
 
+	cycleMetrics, err := application.NewCycleMetrics(meterProvider)
+	if err != nil {
+		return err
+	}
+
 	graphs := connectinfra.NewGraphSupplyClient(http.DefaultClient, graphAuthoringURL)
 
 	cycle := application.NewObservationCycle(
@@ -196,6 +207,7 @@ func run() error {
 			OptimizeTimeout:  optimizeTimeout,
 			OperationTimeout: operationTimeout,
 			Now:              nil,
+			Metrics:          cycleMetrics,
 		},
 	)
 
@@ -376,15 +388,25 @@ func newLogger() (*slog.Logger, error) {
 	}), nil
 }
 
-// shutdownTracingWithTimeout flushes pending spans on a fresh context, because
+// shutdownTelemetryWithTimeout flushes pending telemetry on a fresh context, because
 // the run context is already cancelled once the process starts shutting down.
-func shutdownTracingWithTimeout(shutdown telemetry.ShutdownFunc) {
+func shutdownTelemetryWithTimeout(shutdownTracing, shutdownMetrics telemetry.ShutdownFunc) {
 	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 
-	if err := shutdown(ctx); err != nil {
-		slog.Error("shutdown tracing failed", "error", err)
-	}
+	var wg sync.WaitGroup
+
+	wg.Go(func() {
+		if err := shutdownTracing(ctx); err != nil {
+			slog.Error("shutdown tracing failed", "error", err)
+		}
+	})
+	wg.Go(func() {
+		if err := shutdownMetrics(ctx); err != nil {
+			slog.Error("shutdown metrics failed", "error", err)
+		}
+	})
+	wg.Wait()
 }
 
 func getenv(key, fallback string) string {
