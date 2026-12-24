@@ -31,6 +31,7 @@ func (s *MeasurementIngestService) ReportMeasurements(
 	ctx context.Context,
 	req *observationv1.ReportMeasurementsRequest,
 ) (*observationv1.ReportMeasurementsResponse, error) {
+	receivedAt := time.Now()
 	reported := req.GetMeasurements()
 	measurements := make([]application.MeasurementInput, 0, len(reported))
 
@@ -65,6 +66,7 @@ func (s *MeasurementIngestService) ReportMeasurements(
 		EdgeDeviceID: req.GetEdgeDeviceId(),
 		Method:       method,
 		Measurements: measurements,
+		ReceivedAt:   receivedAt,
 	})
 	if err != nil {
 		return nil, clientError(ctx, err)

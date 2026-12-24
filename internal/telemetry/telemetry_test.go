@@ -5,7 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"slices"
 	"testing"
 	"time"
@@ -13,6 +16,8 @@ import (
 	"github.com/pj-hoakari/tolo-observation/internal/logging"
 	"github.com/pj-hoakari/tolo-observation/internal/telemetry"
 	"go.opentelemetry.io/otel"
+	metricnoop "go.opentelemetry.io/otel/metric/noop"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/trace/noop"
 )
@@ -118,6 +123,118 @@ func TestSetupReportsInternalErrorsThroughSlog(t *testing.T) {
 	}
 }
 
+func TestSetupMetricsWithoutEndpointIsNoop(t *testing.T) {
+	clearOTLPEndpoints(t)
+
+	provider, shutdown, err := telemetry.SetupMetrics(context.Background())
+	if err != nil {
+		t.Fatalf("SetupMetrics() error = %v", err)
+	}
+
+	if _, ok := provider.(metricnoop.MeterProvider); !ok {
+		t.Errorf("meter provider = %T, want noop.MeterProvider", provider)
+	}
+
+	if err := shutdown(context.Background()); err != nil {
+		t.Errorf("shutdown() error = %v", err)
+	}
+}
+
+func TestSetupMetricsExportsRecordedValuesOnShutdown(t *testing.T) {
+	clearOTLPEndpoints(t)
+
+	exported := make(chan []byte, 1)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /v1/metrics", func(_ http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Errorf("read export request: %v", err)
+		}
+
+		exported <- body
+	})
+
+	collector := httptest.NewServer(mux)
+	t.Cleanup(collector.Close)
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", collector.URL)
+
+	provider, shutdown, err := telemetry.SetupMetrics(context.Background())
+	if err != nil {
+		t.Fatalf("SetupMetrics() error = %v", err)
+	}
+
+	histogram, err := provider.Meter("test").Float64Histogram("probe_seconds")
+	if err != nil {
+		t.Fatalf("Float64Histogram() error = %v", err)
+	}
+
+	histogram.Record(context.Background(), 1.5)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := shutdown(ctx); err != nil {
+		t.Fatalf("shutdown() error = %v", err)
+	}
+
+	select {
+	case body := <-exported:
+		if !bytes.Contains(body, []byte("probe_seconds")) {
+			t.Errorf("exported metrics %q do not contain probe_seconds", body)
+		}
+	default:
+		t.Error("shutdown() returned without exporting the recorded value")
+	}
+}
+
+func TestSignalEndpointsEnableOnlyTheirOwnSignal(t *testing.T) {
+	tests := []struct {
+		endpoint    string
+		wantTraces  bool
+		wantMetrics bool
+	}{
+		{"OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", true, false},
+		{"OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", false, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.endpoint, func(t *testing.T) {
+			clearOTLPEndpoints(t)
+
+			collector := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+			t.Cleanup(collector.Close)
+			t.Setenv(tt.endpoint, collector.URL)
+
+			shutdownTracing, err := telemetry.Setup(context.Background())
+			if err != nil {
+				t.Fatalf("Setup() error = %v", err)
+			}
+
+			provider, shutdownMetrics, err := telemetry.SetupMetrics(context.Background())
+			if err != nil {
+				t.Fatalf("SetupMetrics() error = %v", err)
+			}
+
+			t.Cleanup(func() {
+				if err := errors.Join(shutdownTracing(context.Background()), shutdownMetrics(context.Background())); err != nil {
+					t.Errorf("shutdown error = %v", err)
+				}
+
+				otel.SetTracerProvider(noop.NewTracerProvider())
+			})
+
+			if _, got := otel.GetTracerProvider().(*sdktrace.TracerProvider); got != tt.wantTraces || telemetry.Enabled() != tt.wantTraces {
+				t.Errorf("tracer provider = %T, Enabled() = %t, want traces exported = %t", otel.GetTracerProvider(), telemetry.Enabled(), tt.wantTraces)
+			}
+
+			if _, got := provider.(*sdkmetric.MeterProvider); got != tt.wantMetrics {
+				t.Errorf("meter provider = %T, want metrics exported = %t", provider, tt.wantMetrics)
+			}
+		})
+	}
+}
+
 func TestServiceName(t *testing.T) {
 	t.Setenv("OTEL_SERVICE_NAME", "")
 
@@ -137,4 +254,5 @@ func clearOTLPEndpoints(t *testing.T) {
 
 	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "")
 	t.Setenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", "")
+	t.Setenv("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", "")
 }

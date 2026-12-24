@@ -33,7 +33,7 @@ type cycleRecorder struct {
 	runs []cycleRun
 }
 
-func (r *cycleRecorder) Run(ctx context.Context, _, eventID string) error {
+func (r *cycleRecorder) Run(ctx context.Context, _, eventID string, _ time.Time) error {
 	begun := time.Since(r.start)
 	time.Sleep(r.duration(eventID))
 
@@ -74,7 +74,7 @@ func reportAt(t *testing.T, cycles *application.CoalescedObservationCycles, star
 
 	time.Sleep(time.Until(start.Add(at)))
 
-	if err := cycles.Run(context.WithValue(context.Background(), reportKey{}, report), testTenantPublicID, eventID); err != nil {
+	if err := cycles.Run(context.WithValue(context.Background(), reportKey{}, report), testTenantPublicID, eventID, time.Now()); err != nil {
 		t.Errorf("Run(report %d) error = %v", report, err)
 	}
 }
@@ -193,6 +193,39 @@ func TestCoalescedObservationCyclesSurviveAPanickingTrailingCycle(t *testing.T) 
 		}
 		if got := recorder.recorded(); !slices.Equal(got, want) {
 			t.Errorf("cycles = %+v, want %+v", got, want)
+		}
+	})
+}
+
+func TestCoalescedObservationCyclesPassOnWhenTheirReportWasReceived(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+
+		var received []time.Duration
+
+		cycles := application.NewCoalescedObservationCycles(cycleFunc(
+			func(_ context.Context, _, _ string, receivedAt time.Time) error {
+				received = append(received, receivedAt.Sub(start))
+
+				return nil
+			},
+		), coalesceInterval)
+
+		for range 3 {
+			receivedAt := time.Now()
+
+			time.Sleep(time.Second)
+
+			if err := cycles.Run(context.Background(), testTenantPublicID, testEventPublicID, receivedAt); err != nil {
+				t.Errorf("Run() error = %v", err)
+			}
+		}
+
+		time.Sleep(time.Minute)
+		synctest.Wait()
+
+		if want := []time.Duration{0, 2 * time.Second}; !slices.Equal(received, want) {
+			t.Errorf("cycles got reports received at %v, want %v: the first report, then the newest coalesced one", received, want)
 		}
 	})
 }

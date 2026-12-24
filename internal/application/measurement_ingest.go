@@ -32,6 +32,7 @@ type ReportMeasurementsInput struct {
 	EdgeDeviceID string
 	Method       domain.MeasurementMethod
 	Measurements []MeasurementInput
+	ReceivedAt   time.Time
 }
 
 type MeasurementIngestUseCases interface {
@@ -94,7 +95,7 @@ func (s *MeasurementIngestService) ReportMeasurements(
 		return 0, nil
 	}
 
-	if err := s.cycle.Run(ctx, tenantPublicID, input.EventID); err != nil {
+	if err := s.cycle.Run(ctx, tenantPublicID, input.EventID, input.ReceivedAt); err != nil {
 		slog.WarnContext(ctx, "observation cycle failed", "event_id", input.EventID, "error", err)
 	}
 

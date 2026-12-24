@@ -19,6 +19,7 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -110,6 +111,7 @@ type observationFlow struct {
 	flow          *flowStub
 	operation     *operationStub
 	guestStatuses *gochannel.GoChannel
+	metrics       *sdkmetric.ManualReader
 	observedStart time.Time
 }
 
@@ -159,6 +161,13 @@ func newObservationFlowWithCycles(
 
 	t.Cleanup(func() { _ = guestStatuses.Close() })
 
+	metrics := sdkmetric.NewManualReader()
+
+	cycleMetrics, err := application.NewCycleMetrics(sdkmetric.NewMeterProvider(sdkmetric.WithReader(metrics)))
+	if err != nil {
+		t.Fatalf("NewCycleMetrics() error = %v", err)
+	}
+
 	graphs := NewGraphSupplyClient(http.DefaultClient, graphURL)
 
 	cycle := application.NewObservationCycle(
@@ -181,6 +190,7 @@ func newObservationFlowWithCycles(
 			OptimizeTimeout:  5 * time.Second,
 			OperationTimeout: operationTestTimeout,
 			Now:              func() time.Time { return time.Now().Add(123 * time.Nanosecond) },
+			Metrics:          cycleMetrics,
 		},
 	)
 
@@ -218,6 +228,7 @@ func newObservationFlowWithCycles(
 		flow:          flow,
 		operation:     operation,
 		guestStatuses: guestStatuses,
+		metrics:       metrics,
 		observedStart: time.Now().Add(-time.Minute),
 	}
 }
