@@ -10,7 +10,10 @@ import (
 
 	"github.com/pj-hoakari/tolo-observation/internal/domain"
 	"github.com/pj-hoakari/tolo-observation/internal/repository"
+	"github.com/pj-hoakari/tolo-observation/internal/tenantctx"
 )
+
+var ErrStartDeadlinePassed = errors.New("internal JWT expired before the next downstream call")
 
 const historyWindow = 30 * time.Minute
 
@@ -125,14 +128,35 @@ func NewObservationCycle(
 }
 
 func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID string, receivedAt time.Time) error {
+	err := c.run(ctx, tenantPublicID, eventID, receivedAt)
+	if errors.Is(err, ErrStartDeadlinePassed) {
+		c.config.Metrics.pastStartDeadline.Add(ctx, 1)
+	}
+
+	return err
+}
+
+func (c *ObservationCycle) run(ctx context.Context, tenantPublicID, eventID string, receivedAt time.Time) error {
+	if err := ensureStartDeadline(ctx); err != nil {
+		return err
+	}
+
 	graph, err := c.graphs.CurrentGraph(ctx, eventID)
 	if err != nil {
 		return fmt.Errorf("get current graph: %w", err)
 	}
 
+	if err := ensureStartDeadline(ctx); err != nil {
+		return err
+	}
+
 	mappings, err := c.graphs.ObservationPointMappings(ctx, eventID, graph.RevisionID)
 	if err != nil {
 		return fmt.Errorf("get observation point mappings: %w", err)
+	}
+
+	if err := ensureStartDeadline(ctx); err != nil {
+		return err
 	}
 
 	qrLocations, err := c.graphs.QrLocations(ctx, tenantPublicID, eventID, graph.RevisionID)
@@ -283,6 +307,10 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 
 	restrictionChanges := domain.UndeliveredRouteRestrictions(restrictions)
 
+	if err := ensureStartDeadline(ctx); err != nil {
+		return err
+	}
+
 	optimizeCtx, cancel := context.WithTimeout(ctx, c.config.OptimizeTimeout)
 	defer cancel()
 
@@ -323,14 +351,21 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 		return fmt.Errorf("add route queued throughputs: %w", err)
 	}
 
+	var deadlineErr error
+
 	if outcome.OptimizationResult != nil || outcome.FeedbackValues != nil {
-		lastDownstreamStart = time.Now()
+		deadlineErr = ensureStartDeadline(ctx)
+		if deadlineErr == nil {
+			lastDownstreamStart = time.Now()
+
+			c.deliverToOperation(ctx, tenantPublicID, eventID, outcome)
+		}
 	}
 
-	c.deliverToOperation(ctx, tenantPublicID, eventID, outcome)
-
-	downstreamEnd := time.Now()
-	c.config.Metrics.record(ctx, lastDownstreamStart.Sub(receivedAt), downstreamEnd.Sub(receivedAt))
+	if deadlineErr == nil {
+		downstreamEnd := time.Now()
+		c.config.Metrics.record(ctx, lastDownstreamStart.Sub(receivedAt), downstreamEnd.Sub(receivedAt))
+	}
 
 	if err := c.dangerFlags.MarkTogglesSent(ctx, tenantPublicID, eventID, dangerToggles, windowEnd); err != nil {
 		return fmt.Errorf("mark danger flag toggles sent: %w", err)
@@ -338,6 +373,15 @@ func (c *ObservationCycle) Run(ctx context.Context, tenantPublicID, eventID stri
 
 	if err := c.restrictions.MarkDelivered(ctx, tenantPublicID, eventID, restrictionChanges); err != nil {
 		return fmt.Errorf("mark route restrictions delivered: %w", err)
+	}
+
+	return deadlineErr
+}
+
+func ensureStartDeadline(ctx context.Context) error {
+	expiresAt, ok := tenantctx.ExpiresAtFromContext(ctx)
+	if ok && !time.Now().Before(expiresAt) {
+		return ErrStartDeadlinePassed
 	}
 
 	return nil

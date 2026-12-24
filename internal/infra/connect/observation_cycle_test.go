@@ -41,6 +41,17 @@ type graphStub struct {
 	unpublished    bool
 	unavailable    bool
 	revision       string
+	received       []string
+	stalls         map[string]time.Duration
+}
+
+func (s *graphStub) receive(procedure string) {
+	s.mu.Lock()
+	s.received = append(s.received, procedure)
+	stall := s.stalls[procedure]
+	s.mu.Unlock()
+
+	time.Sleep(stall)
 }
 
 func startGraphStub(t *testing.T) (*graphStub, string) {
@@ -78,6 +89,8 @@ func (s *graphStub) GetCurrentRevision(
 	ctx context.Context,
 	req *graphv1.GetCurrentRevisionRequest,
 ) (*kernelv1.Graph, error) {
+	s.receive("GetCurrentRevision")
+
 	s.mu.Lock()
 	info, _ := connectrpc.CallInfoForServerContext(ctx)
 	s.authorizations = append(s.authorizations, info.RequestHeader().Get("Authorization"))
@@ -164,6 +177,8 @@ func (s *graphStub) GetObservationPointMappings(
 	_ context.Context,
 	req *graphv1.GetMappingsRequest,
 ) (*graphv1.GetMappingsResponse, error) {
+	s.receive("GetObservationPointMappings")
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -185,6 +200,8 @@ func (s *graphStub) GetQrLocations(
 	_ context.Context,
 	req *graphv1.GetQrLocationsRequest,
 ) (*graphv1.GetQrLocationsResponse, error) {
+	s.receive("GetQrLocations")
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
