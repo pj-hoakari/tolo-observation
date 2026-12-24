@@ -14,12 +14,12 @@ import (
 )
 
 func TestTokenVerifiesAgainstServedJWKS(t *testing.T) {
-	generator, err := jwtgen.NewGenerator("")
+	mux, err := newMux()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	server := httptest.NewServer(newHandler(generator))
+	server := httptest.NewServer(mux)
 	defer server.Close()
 
 	res, err := http.Post(server.URL+"/token", "application/json", strings.NewReader(
@@ -62,11 +62,5 @@ func TestTokenVerifiesAgainstServedJWKS(t *testing.T) {
 
 	if ttl := claims.ExpiresAt.Sub(claims.IssuedAt.Time); ttl != 5*time.Minute {
 		t.Fatalf("ttl = %s, want 5m", ttl)
-	}
-}
-
-func TestTokenRejectsInvalidTTL(t *testing.T) {
-	if _, err := decodeTokenRequest(strings.NewReader(`{"ttl":"soon"}`)); err == nil {
-		t.Fatal("want an error for an unparsable ttl")
 	}
 }

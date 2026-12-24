@@ -2,10 +2,8 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -39,9 +37,9 @@ func main() {
 }
 
 func run() error {
-	generator, err := jwtgen.NewGenerator("")
+	mux, err := newMux()
 	if err != nil {
-		return fmt.Errorf("create token generator: %w", err)
+		return fmt.Errorf("build handler: %w", err)
 	}
 
 	protocols := new(http.Protocols)
@@ -50,7 +48,7 @@ func run() error {
 
 	server := &http.Server{
 		Addr:              ":8080",
-		Handler:           newHandler(generator),
+		Handler:           mux,
 		Protocols:         protocols,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
@@ -64,7 +62,24 @@ func run() error {
 	return nil
 }
 
-func newHandler(generator *jwtgen.Generator) http.Handler {
+func newMux() (*http.ServeMux, error) {
+	mux, err := jwtgen.NewServeMux(jwtgen.Config{
+		Issuer:         "service-gateway",
+		Audience:       "tolo-observation",
+		TokenUse:       "event_access",
+		TenantPublicID: "",
+		EventPublicID:  "",
+		Scope:          "",
+		OriginSub:      "",
+		Txn:            "",
+		Subject:        "",
+		KeyID:          "",
+		TTL:            10 * time.Minute,
+	})
+	if err != nil {
+		return nil, err
+	}
+
 	logCalls := connectrpc.ServerInterceptor(func(next connectrpc.ServerFunc) connectrpc.ServerFunc {
 		return func(ctx context.Context, spec connectrpc.Spec, stream connectrpc.ServerStream) error {
 			slog.InfoContext(ctx, "rpc called", "procedure", spec.Procedure)
@@ -73,92 +88,13 @@ func newHandler(generator *jwtgen.Generator) http.Handler {
 		}
 	})
 
-	mux := http.NewServeMux()
 	server := connectrpc.NewServer(logCalls)
 	graphv1connect.RegisterGraphSupplyServiceHandler(server, new(graphSupply))
 	flowv1connect.RegisterFlowControlServiceHandler(server, flowControl{})
 	operationv1connect.RegisterDeliveryCoordinationServiceHandler(server, new(deliveryCoordination))
 	connecthttp.Mount(mux, server)
 
-	mux.HandleFunc("GET /.well-known/jwks.json", func(w http.ResponseWriter, _ *http.Request) {
-		jwks, err := generator.JWKS()
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-
-			return
-		}
-
-		writeJSON(w, jwks)
-	})
-	mux.HandleFunc("POST /token", func(w http.ResponseWriter, r *http.Request) {
-		config, err := decodeTokenRequest(r.Body)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-
-			return
-		}
-
-		output, err := generator.Generate(config)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-
-			return
-		}
-
-		writeJSON(w, output)
-	})
-
-	return mux
-}
-
-type tokenRequest struct {
-	Audience       string `json:"audience"`
-	TokenUse       string `json:"token_use"`
-	TenantPublicID string `json:"tenant_id"`
-	EventPublicID  string `json:"event_id"`
-	Scope          string `json:"scope"`
-	TTL            string `json:"ttl"`
-}
-
-func decodeTokenRequest(body io.Reader) (jwtgen.Config, error) {
-	req := tokenRequest{
-		Audience:       "tolo-observation",
-		TokenUse:       "event_access",
-		TenantPublicID: "",
-		EventPublicID:  "",
-		Scope:          "",
-		TTL:            "10m",
-	}
-	if err := json.NewDecoder(body).Decode(&req); err != nil {
-		return jwtgen.Config{}, fmt.Errorf("decode token request: %w", err)
-	}
-
-	ttl, err := time.ParseDuration(req.TTL)
-	if err != nil {
-		return jwtgen.Config{}, fmt.Errorf("parse ttl: %w", err)
-	}
-
-	return jwtgen.Config{
-		Issuer:         "service-gateway",
-		Audience:       req.Audience,
-		TokenUse:       req.TokenUse,
-		TenantPublicID: req.TenantPublicID,
-		EventPublicID:  req.EventPublicID,
-		Scope:          req.Scope,
-		OriginSub:      "",
-		Txn:            "",
-		Subject:        "",
-		KeyID:          "",
-		TTL:            ttl,
-	}, nil
-}
-
-func writeJSON(w http.ResponseWriter, value any) {
-	w.Header().Set("Content-Type", "application/json")
-
-	if err := json.NewEncoder(w).Encode(value); err != nil {
-		slog.Error("write response failed", "error", err)
-	}
+	return mux, nil
 }
 
 type graphSupply struct {
