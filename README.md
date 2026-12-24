@@ -170,6 +170,7 @@ curl -s -X POST localhost:8080/tolo.observation.v1.MeasurementIngestService/Repo
 | `token_use` | `event_access` | `tenant_access`、`event_access`、`registration`、`service` のいずれか |
 | `tenant_id` | なし | テナントの公開 ID（16 文字 hex） |
 | `event_id` | なし | イベントの公開 ID（16 文字 hex） |
+| `subject` | なし | `sub` |
 | `scope` | なし | 空白区切りの scope |
 | `ttl` | `10m` | 有効期間。`time.ParseDuration` が解釈する形式を取る |
 
