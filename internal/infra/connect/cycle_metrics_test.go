@@ -12,6 +12,7 @@ import (
 const (
 	lastDownstreamStartMetric = "time_to_last_downstream_start_seconds"
 	endToEndMetric            = "cycle_end_to_end_duration_seconds"
+	pastStartDeadlineMetric   = "cycles_aborted_past_start_deadline"
 )
 
 func (f observationFlow) cycleSamples(t *testing.T) map[string]metricdata.HistogramDataPoint[float64] {
@@ -27,6 +28,10 @@ func (f observationFlow) cycleSamples(t *testing.T) map[string]metricdata.Histog
 
 	for _, scope := range collected.ScopeMetrics {
 		for _, recorded := range scope.Metrics {
+			if recorded.Name == pastStartDeadlineMetric {
+				continue
+			}
+
 			histogram, ok := recorded.Data.(metricdata.Histogram[float64])
 			if !ok || len(histogram.DataPoints) != 1 {
 				t.Fatalf("%s = %+v, want a histogram with one data point", recorded.Name, recorded.Data)

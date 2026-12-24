@@ -102,12 +102,43 @@ func TestCoalescedObservationCyclesRunTheFirstReportAndOneTrailingCyclePerInterv
 	})
 }
 
+func TestCoalescedObservationCyclesOutliveTheirCancelledReport(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		start := time.Now()
+		finished := make(chan error, 1)
+		cycles := application.NewCoalescedObservationCycles(cycleFunc(
+			func(ctx context.Context, _, _ string, _ time.Time) error {
+				time.Sleep(10 * time.Second)
+
+				finished <- ctx.Err()
+
+				return nil
+			},
+		), coalesceInterval)
+
+		ctx, cancel := context.WithCancel(context.Background())
+		if err := cycles.Run(ctx, testTenantPublicID, testEventPublicID, start); err != nil {
+			t.Errorf("Run() error = %v", err)
+		}
+
+		if waited := time.Since(start); waited != 0 {
+			t.Errorf("Run() returned after %s, want it not to wait for the first cycle", waited)
+		}
+
+		cancel()
+
+		if err := <-finished; err != nil {
+			t.Errorf("cycle context error = %v, want the cycle to survive its report's cancellation", err)
+		}
+	})
+}
+
 func TestCoalescedObservationCyclesOfOneEventNeverOverlap(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		recorder := newCycleRecorder(lasting(45 * time.Second))
 		cycles := application.NewCoalescedObservationCycles(recorder, coalesceInterval)
 
-		go reportAt(t, cycles, recorder.start, 0, testEventPublicID, 0)
+		reportAt(t, cycles, recorder.start, 0, testEventPublicID, 0)
 
 		reportAt(t, cycles, recorder.start, 10*time.Second, testEventPublicID, 1)
 		reportAt(t, cycles, recorder.start, 35*time.Second, testEventPublicID, 2)
@@ -141,10 +172,11 @@ func TestCoalescedObservationCyclesDoNotDelayOtherEvents(t *testing.T) {
 		})
 		cycles := application.NewCoalescedObservationCycles(recorder, coalesceInterval)
 
-		go reportAt(t, cycles, recorder.start, 0, testEventPublicID, 0)
+		reportAt(t, cycles, recorder.start, 0, testEventPublicID, 0)
 
 		synctest.Wait()
 		reportAt(t, cycles, recorder.start, 0, otherEventID, 1)
+		synctest.Wait()
 
 		want := []cycleRun{{eventID: otherEventID, report: 1, start: 0, end: 0}}
 		if got := recorder.recorded(); !slices.Equal(got, want) {
@@ -164,6 +196,7 @@ func TestCoalescedObservationCyclesRecoverFromAFailedTrailingCycle(t *testing.T)
 		reportAt(t, cycles, recorder.start, 0, testEventPublicID, 0)
 		reportAt(t, cycles, recorder.start, 10*time.Second, testEventPublicID, 1)
 		reportAt(t, cycles, recorder.start, 70*time.Second, testEventPublicID, 2)
+		synctest.Wait()
 
 		want := []cycleRun{
 			{eventID: testEventPublicID, report: 0, start: 0, end: 0},
@@ -185,6 +218,7 @@ func TestCoalescedObservationCyclesSurviveAPanickingTrailingCycle(t *testing.T) 
 		reportAt(t, cycles, recorder.start, 0, testEventPublicID, 0)
 		reportAt(t, cycles, recorder.start, 10*time.Second, testEventPublicID, 1)
 		reportAt(t, cycles, recorder.start, 70*time.Second, testEventPublicID, 2)
+		synctest.Wait()
 
 		want := []cycleRun{
 			{eventID: testEventPublicID, report: 0, start: 0, end: 0},

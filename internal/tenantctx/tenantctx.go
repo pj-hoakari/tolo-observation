@@ -18,6 +18,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	internaljwt "github.com/pj-hoakari/internal-jwt-handling"
 )
@@ -81,6 +82,15 @@ func EventPublicIDFromContext(ctx context.Context) (string, bool) {
 	}
 
 	return eventPublicID, true
+}
+
+func ExpiresAtFromContext(ctx context.Context) (time.Time, bool) {
+	claims, ok := internaljwt.ClaimsFromContext(ctx)
+	if !ok || claims.ExpiresAt == nil {
+		return time.Time{}, false
+	}
+
+	return claims.ExpiresAt.Time, true
 }
 
 // Ensure verifies that tenantPublicID matches the authenticated tenant carried

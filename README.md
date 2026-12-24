@@ -76,7 +76,7 @@ Compose は `guest-status` トピックのブローカーとして NATS JetStrea
 | `HEARTBEAT_LOSS_HOLD_THRESHOLD` | `0.8` | 切断を保留する、Heartbeat が同時に途絶えた端末の割合の閾値。0 より大きく 1 以下 |
 | `HEARTBEAT_LOSS_HOLD_MIN_DEVICES` | `10` | 保留を判定する母数の下限。母数は直前の `HEARTBEAT_TIMEOUT` の 2 倍の間に Heartbeat を送った、全テナントの登録済み端末 |
 | `HEARTBEAT_LOSS_HOLD_MAX_DURATION` | `5m` | 保留の上限時間。保留の開始からこの時間を過ぎたら、途絶が続く端末を通常どおり切断する |
-| `GRAPH_AUTHORING_URL` | なし（必須） | GraphSupplyService の呼び出し先。Service Gateway の internal listener（compose では `mockdeps` の `http://mockdeps:8080`）を指す。public listener は GraphSupplyService を拒否する。受領した内部 JWT をそのまま `Authorization` に載せて呼ぶ |
+| `GRAPH_AUTHORING_URL` | なし（必須） | GraphSupplyService の呼び出し先。Service Gateway の internal listener（compose では `mockdeps` の `http://mockdeps:8080`）を指す。public listener は GraphSupplyService を拒否する。受領した内部 JWT をそのまま `Authorization` に載せて呼ぶ。5 秒で応答がなければ、その呼び出しを失敗とする |
 | `FLOW_CONTROL_URL` | なし（必須） | FlowControlService の呼び出し先（compose では `http://mockdeps:8080`）。gRPC で、認証情報を付けずに呼ぶ |
 | `OPERATION_URL` | なし（必須） | DeliveryCoordinationService の呼び出し先。Service Gateway の internal listener（compose では `mockdeps` の `http://mockdeps:8080`）を指す。`GRAPH_AUTHORING_URL` と同じく、受領した内部 JWT をそのまま `Authorization` に載せて呼ぶ |
 | `OBSERVATION_WINDOW` | `1m` | スナップショットに含める計測値の期間（`window_end` がこの期間内のもの） |
@@ -109,6 +109,10 @@ Optimize が成功し、その結果を保存できた観測サイクルごと�
 | --- | --- | --- |
 | `time_to_last_downstream_start_seconds` | 最後の後段呼び出しの開始。Operation に送るものがあれば Operation、なければ Optimize | 内部 JWT の `exp` までの残り時間 |
 | `cycle_end_to_end_duration_seconds` | 後段呼び出しの完了 | 30 秒の配信 SLO |
+
+`ReportMeasurements` は計測値を保存したら応答し、観測サイクルはその後に同じプロセスで実行する  
+次の後段呼び出しを始める前に内部 JWT の `exp` を過ぎたサイクルは、残りの後段呼び出しを行わずに打ち切る。すでに始めた呼び出しは打ち切らない  
+打ち切ったサイクルは上のヒストグラムに記録せず、カウンター `cycles_aborted_past_start_deadline` で数える
 
 ### マイグレーション
 

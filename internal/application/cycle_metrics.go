@@ -11,6 +11,7 @@ import (
 type CycleMetrics struct {
 	timeToLastDownstreamStart metric.Float64Histogram
 	endToEndDuration          metric.Float64Histogram
+	pastStartDeadline         metric.Int64Counter
 }
 
 func NewCycleMetrics(provider metric.MeterProvider) (*CycleMetrics, error) {
@@ -37,9 +38,19 @@ func NewCycleMetrics(provider metric.MeterProvider) (*CycleMetrics, error) {
 		return nil, fmt.Errorf("create cycle_end_to_end_duration_seconds: %w", err)
 	}
 
+	pastStartDeadline, err := meter.Int64Counter(
+		"cycles_aborted_past_start_deadline",
+		metric.WithUnit("{cycle}"),
+		metric.WithDescription("Observation cycles aborted because the internal JWT expired before their next downstream call could start."),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("create cycles_aborted_past_start_deadline: %w", err)
+	}
+
 	return &CycleMetrics{
 		timeToLastDownstreamStart: timeToLastDownstreamStart,
 		endToEndDuration:          endToEndDuration,
+		pastStartDeadline:         pastStartDeadline,
 	}, nil
 }
 

@@ -112,6 +112,39 @@ func TestOverlappingObservationCyclesKeepTheDetectionStateTheFirstOneSaved(t *te
 	}
 }
 
+func waitForDeliveries(flow observationFlow, want int, timeout time.Duration) {
+	deadline := time.Now().Add(timeout)
+	for len(flow.operation.received("RequestProposalDelivery")) < want && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+func TestReportMeasurementsRespondsBeforeItsCycleFinishes(t *testing.T) {
+	flow := newObservationFlowWithCycles(t, func(cycle application.ObservationCycleRunner) application.ObservationCycleRunner {
+		return application.NewCoalescedObservationCycles(cycle, time.Minute)
+	})
+	flow.flow.respondWith(operationTestResult(), operationTestFeedback())
+
+	gate := make(chan chan struct{})
+	flow.flow.holdCalls(gate)
+
+	authorization, _ := reportForOperation(t, flow, "0c0c1e0000000003")
+
+	select {
+	case release := <-gate:
+		close(release)
+	case <-time.After(5 * time.Second):
+		t.Fatal("the cycle did not reach Optimize after ReportMeasurements() returned")
+	}
+
+	waitForDeliveries(flow, 1, 5*time.Second)
+
+	deliveries := flow.operation.received("RequestProposalDelivery")
+	if len(deliveries) != 1 || deliveries[0].authorization != authorization {
+		t.Errorf("RequestProposalDelivery calls = %+v, want one with the token that reported the measurements", deliveries)
+	}
+}
+
 func TestCoalescedObservationCyclesEvaluateTheNewestReportWithItsToken(t *testing.T) {
 	const (
 		eventID  = "0c0c1e0000000002"
@@ -139,14 +172,13 @@ func TestCoalescedObservationCyclesEvaluateTheNewestReportWithItsToken(t *testin
 		}
 	}
 
+	waitForDeliveries(flow, 1, 5*time.Second)
+
 	if requests, _ := flow.flow.received(); len(requests) != 1 {
 		t.Fatalf("Optimize received %d requests right after %d reports, want 1", len(requests), len(tokens))
 	}
 
-	deadline := time.Now().Add(interval + 5*time.Second)
-	for len(flow.operation.received("RequestProposalDelivery")) < 2 && time.Now().Before(deadline) {
-		time.Sleep(50 * time.Millisecond)
-	}
+	waitForDeliveries(flow, 2, interval+5*time.Second)
 
 	time.Sleep(interval)
 

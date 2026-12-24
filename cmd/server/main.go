@@ -32,6 +32,7 @@ const (
 	defaultHeartbeatTimeout         = 30 * time.Second
 	defaultObservationWindow        = time.Minute
 	defaultOptimizeTimeout          = 30 * time.Second
+	graphTimeout                    = 5 * time.Second
 	defaultOperationTimeout         = 5 * time.Second
 	defaultHoldThreshold            = 0.8
 	defaultHoldMinDevices           = 10
@@ -185,7 +186,10 @@ func run() error {
 		return err
 	}
 
-	graphs := connectinfra.NewGraphSupplyClient(http.DefaultClient, graphAuthoringURL)
+	graphs := connectinfra.NewGraphSupplyClient(
+		&http.Client{Transport: nil, CheckRedirect: nil, Jar: nil, Timeout: graphTimeout},
+		graphAuthoringURL,
+	)
 
 	cycle := application.NewObservationCycle(
 		graphs,

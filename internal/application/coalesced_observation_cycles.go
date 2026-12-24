@@ -38,16 +38,6 @@ func (c *CoalescedObservationCycles) Run(ctx context.Context, tenantPublicID, ev
 		c.events[eventID] = event
 	}
 
-	if !event.busy && time.Since(event.started) >= c.interval {
-		event.busy = true
-		event.started = time.Now()
-		c.mu.Unlock()
-
-		defer c.finish(event)
-
-		return c.cycle.Run(ctx, tenantPublicID, eventID, receivedAt)
-	}
-
 	detached := context.WithoutCancel(ctx)
 	event.pending = func() {
 		if err := c.cycle.Run(detached, tenantPublicID, eventID, receivedAt); err != nil {
